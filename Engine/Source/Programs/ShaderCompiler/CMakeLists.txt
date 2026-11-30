@@ -4,10 +4,12 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-26
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-11-30
 #
 
 cmake_minimum_required(VERSION 4.1)
+
+project(CE_ShaderCompiler LANGUAGES CXX VERSION 1.0.0)
 
 # region Headers
 
