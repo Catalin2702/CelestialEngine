@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-11-30
 //
 
 #include <Core/Render/Render.hpp>
@@ -148,7 +148,8 @@ struct Recorder {
 class FakeTexture final: public I_Texture {
 public:
 	explicit FakeTexture(const TextureDescriptor& descriptor):
-		_width(descriptor.width), _height(descriptor.height), _format(descriptor.format), _usage(descriptor.usage) {}
+		_width(descriptor.width), _height(descriptor.height), _mipLevelCount(descriptor.mipLevelCount), _format(descriptor.format),
+		_usage(descriptor.usage) {}
 
 public:
 	[[nodiscard]] u32 GetWidth() const override { return _width; }
@@ -156,11 +157,13 @@ public:
 	[[nodiscard]] std::pair<u32, u32> GetSize() const override { return {_width, _height}; }
 	[[nodiscard]] Types::PixelFormat GetFormat() const override { return _format; }
 	[[nodiscard]] Types::TextureUsage GetUsage() const override { return _usage; }
+	[[nodiscard]] u32 GetMipLevelCount() const override { return _mipLevelCount; }
 	[[nodiscard]] Types::GraphicsApi GetGraphicApi() const override { return FakeApi; }
 
 private:
 	u32 _width;
 	u32 _height;
+	u32 _mipLevelCount;
 	Types::PixelFormat _format;
 	Types::TextureUsage _usage;
 };

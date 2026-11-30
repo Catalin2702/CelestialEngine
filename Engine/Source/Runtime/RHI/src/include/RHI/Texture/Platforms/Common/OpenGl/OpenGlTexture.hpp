@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-11-30
 //
 
 #pragma once
@@ -23,8 +23,9 @@ namespace CE::RHI {
  * @class OpenGlTexture
  * @brief A GL texture object: a render target allocated empty, or an image uploaded at creation
  * @details One glTexImage2D either way, with a null pointer for a render target and the descriptor's texels for an
- *			image. The filters stay nearest and the wrap clamp, which is what the composite's texelFetch wants; a draw
- *			that samples binds an OpenGlSampler, and a sampler object bound to the unit overrides these parameters.
+ *			image; with more than one level, glGenerateMipmap then builds the rest of the chain from it. The filters
+ *			stay nearest and the wrap clamp, which is what the composite's texelFetch wants; a draw that samples binds
+ *			an OpenGlSampler, and a sampler object bound to the unit overrides these parameters.
  */
 class CE_RHI_API OpenGlTexture: public I_TextureBase<Types::GraphicsApi::OpenGL> {
 public:
@@ -45,6 +46,7 @@ public:
 	[[nodiscard]] std::pair<u32, u32> GetSize() const override { return {_width, _height}; }
 	[[nodiscard]] Types::PixelFormat GetFormat() const override { return _format; }
 	[[nodiscard]] Types::TextureUsage GetUsage() const override { return _usage; }
+	[[nodiscard]] u32 GetMipLevelCount() const override { return _mipLevelCount; }
 
 	[[nodiscard]] u32 GetTexture() const { return _nativeTexture; }
 
@@ -53,6 +55,7 @@ private:
 
 	u32 _width;
 	u32 _height;
+	u32 _mipLevelCount;
 
 	Types::PixelFormat _format;
 	Types::TextureUsage _usage;

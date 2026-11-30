@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-27
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-11-30
 //
 
 #include "RHI/Texture/Platforms/Common/OpenGl/OpenGlSampler.hpp"
@@ -20,7 +20,7 @@ namespace CE::RHI {
 OpenGlSampler::OpenGlSampler(const SamplerDescriptor& descriptor) {
 	glGenSamplers(1, &_nativeSampler);
 
-	glSamplerParameteri(_nativeSampler, GL_TEXTURE_MIN_FILTER, static_cast<GLint>(ToOpenGl(descriptor.minFilter)));
+	glSamplerParameteri(_nativeSampler, GL_TEXTURE_MIN_FILTER, static_cast<GLint>(ToOpenGlMinFilter(descriptor.minFilter, descriptor.mipFilter)));
 	glSamplerParameteri(_nativeSampler, GL_TEXTURE_MAG_FILTER, static_cast<GLint>(ToOpenGl(descriptor.magFilter)));
 	glSamplerParameteri(_nativeSampler, GL_TEXTURE_WRAP_S, static_cast<GLint>(ToOpenGl(descriptor.addressU)));
 	glSamplerParameteri(_nativeSampler, GL_TEXTURE_WRAP_T, static_cast<GLint>(ToOpenGl(descriptor.addressV)));

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-11-30
 //
 
 #pragma once
@@ -15,6 +15,8 @@
 #include "Define/DynamicLinker.hpp"
 #include "Types/Types.hpp"
 
+#include <algorithm>
+#include <bit>
 #include <span>
 #include <utility>
 #include <string_view>
@@ -23,15 +25,29 @@
 namespace CE::RHI {
 
 /**
+ * @brief The number of levels of a complete mip chain: the full size, then halved until 1x1
+ * @details Each level halves both sides, rounding down and never below 1, so the longest side decides how many there
+ *			are: floor(log2(max(width, height))) + 1, which is the bit width of that side. 1024x1024 has 11 levels, a
+ *			1x1 texture has 1, and a zero-sized one has none.
+ */
+[[nodiscard]] constexpr u32 GetFullMipLevelCount(const u32 width, const u32 height) {
+	return static_cast<u32>(std::bit_width(std::max(width, height)));
+}
+
+/**
  * @struct TextureDescriptor
  * @brief Everything a texture has to be told before it is allocated
- * @details Deliberately short. There is no mip count, no array length and no sampler here, because the only thing
- *			the engine allocates a texture for today is a render target it reads back once - and a field invented
- *			ahead of its first use is a guess that every backend then has to honour.
+ * @details Deliberately short. There is no array length and no sampler here: a field invented ahead of its first use
+ *			is a guess that every backend then has to honour. The mip count is here because images sampled smaller
+ *			than they are need it.
  */
 struct CE_RHI_API TextureDescriptor {
 	u32 width = 0;
 	u32 height = 0;
+
+	/// 1 for a texture that is only its full-size image. More than 1 asks for a mip chain the GPU builds from the
+	/// initial data at creation, so it needs initial data; GetFullMipLevelCount(width, height) is the whole chain.
+	u32 mipLevelCount = 1;
 
 	Types::PixelFormat format = Types::PixelFormat::RGBA8Unorm;
 	/// Both flags by default: a render target nobody can read is only useful as a depth buffer, and that case says so.
@@ -45,9 +61,18 @@ struct CE_RHI_API TextureDescriptor {
 	/// backend has copied it by the time CreateTexture returns.
 	std::span<const std::byte> initialData{};
 
-	// True when there is no initial data, or exactly enough of it for the whole texture - nothing in between.
+	/**
+	 * @brief True when there is no initial data, or exactly enough of it for the whole texture - nothing in between.
+	 */
 	[[nodiscard]] bool IsEmptyOrValidInitialData() const {
 		return initialData.empty() or initialData.size() == static_cast<size_t>(width) * height * Types::GetBytesPerPixel(format);
+	}
+
+	/**
+	* @brief True for at least one level and at most a full chain, and for a chain only with the image it is built from.
+	*/
+	[[nodiscard]] bool IsValidMipLevelCount() const {
+		return mipLevelCount >= 1 and mipLevelCount <= GetFullMipLevelCount(width, height) and (mipLevelCount == 1 or not initialData.empty());
 	}
 };
 
@@ -72,6 +97,7 @@ public:
 	[[nodiscard]] virtual std::pair<u32, u32> GetSize() const = 0;
 	[[nodiscard]] virtual Types::PixelFormat GetFormat() const = 0;
 	[[nodiscard]] virtual Types::TextureUsage GetUsage() const = 0;
+	[[nodiscard]] virtual u32 GetMipLevelCount() const = 0;
 
 	[[nodiscard]] virtual Types::GraphicsApi GetGraphicApi() const = 0;
 };

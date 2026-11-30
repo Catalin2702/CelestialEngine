@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-11-30
 //
 
 #include "RHI/Conversion/Platforms/Mac/Metal/MetalConversion.hpp"
@@ -233,6 +233,16 @@ MTL::SamplerMinMagFilter ToMetal(const FilterMode filterMode) {
 		case FilterMode::Linear:
 		default:
 			return MTL::SamplerMinMagFilterLinear;
+	}
+}
+
+MTL::SamplerMipFilter ToMetal(Types::MipFilter mipFilter) {
+	switch (mipFilter) {
+		case MipFilter::None: return MTL::SamplerMipFilterNotMipmapped;
+		case MipFilter::Nearest: return MTL::SamplerMipFilterNearest;
+		case MipFilter::Linear:
+		default:
+			return MTL::SamplerMipFilterLinear;
 	}
 }
 

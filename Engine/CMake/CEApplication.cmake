@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-27
+# Updated: 2026-11-30
 #
 
 # ce_configure_application(<target>
@@ -56,7 +56,7 @@ set(CE_APPLICATION_TEMPLATES_DIR "${CMAKE_CURRENT_LIST_DIR}/templates")
 # Lists the files of an application's content folder, as paths relative to it, sorted. Hidden files and folders -
 # any path component starting with '.' - are left out: .DS_Store, which Finder drops into every folder it opens, would
 # otherwise be shipped and sealed into the signed bundle. A function of its own so the rule can be tested without
-# configuring an application (Engine/Tests/CMake).
+# configuring an application (Engine/Tests/CMake/Applications).
 function(ce_collect_application_content dir out_var)
 	# LIST_DIRECTORIES false: only files, the folders are recreated from their paths. CONFIGURE_DEPENDS: a file added to
 	# or removed from the folder re-runs the configure step at the next build, so the list never goes stale. It only

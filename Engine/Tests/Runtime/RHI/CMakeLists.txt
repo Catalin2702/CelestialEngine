@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-24
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-27
+# Updated: 2026-11-30
 #
 
 enable_testing()
@@ -32,6 +32,7 @@ set(SOURCES
 
 	# Texture
 	src/RHI/Texture/SamplerDescriptorTests.cpp
+	src/RHI/Texture/TextureDescriptorTests.cpp
 )
 
 add_executable(CE_TestsRHI

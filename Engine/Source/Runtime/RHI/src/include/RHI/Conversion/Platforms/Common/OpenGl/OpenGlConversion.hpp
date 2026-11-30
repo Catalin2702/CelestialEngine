@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-11-30
 //
 
 #pragma once
@@ -99,6 +99,13 @@ CE_RHI_API u32 ToOpenGl(Types::FilterMode filterMode);
  * @brief Converts an AddressMode to the value glSamplerParameteri takes for GL_TEXTURE_WRAP_S / WRAP_T
  */
 CE_RHI_API u32 ToOpenGl(Types::AddressMode addressMode);
+
+/**
+ * @brief Converts a minification filter and a mip filter to the one value GL_TEXTURE_MIN_FILTER takes
+ * @details GL folds the two into a single enum (GL_LINEAR_MIPMAP_LINEAR is linear inside a level, linear between
+ *			levels), where Metal keeps them apart. MipFilter::None is the plain GL_NEAREST / GL_LINEAR.
+ */
+CE_RHI_API u32 ToOpenGlMinFilter(Types::FilterMode minFilter, Types::MipFilter mipFilter);
 
 /**
  * @brief Converts a ShaderType enum value to the corresponding OpenGL shader type constant

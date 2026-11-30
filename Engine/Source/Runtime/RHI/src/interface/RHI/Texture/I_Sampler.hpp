@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-27
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-11-30
 //
 
 #pragma once
@@ -29,6 +29,7 @@ namespace CE::RHI {
 struct CE_RHI_API SamplerDescriptor {
 	Types::FilterMode minFilter = Types::FilterMode::Linear;
 	Types::FilterMode magFilter = Types::FilterMode::Linear;
+	Types::MipFilter mipFilter = Types::MipFilter::Linear; ///< Trilinear by default: on a texture without a mip chain it reads level 0 like None would.
 
 	Types::AddressMode addressU = Types::AddressMode::ClampToEdge;
 	Types::AddressMode addressV = Types::AddressMode::ClampToEdge;

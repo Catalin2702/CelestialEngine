@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-11-30
 //
 
 #pragma once
@@ -34,6 +34,7 @@ enum PrimitiveTopologyClass: std::uintptr_t;
 using TextureUsage = NS::UInteger;
 enum VertexFormat: std::uintptr_t;
 enum SamplerMinMagFilter: std::uintptr_t;
+enum SamplerMipFilter: std::uintptr_t;
 enum SamplerAddressMode: std::uintptr_t;
 }
 
@@ -115,6 +116,11 @@ inline constexpr u32 METAL_VERTEX_BUFFER_INDEX = 0;
  * @brief Converts a filter mode into the Metal min/mag filter
  */
 [[nodiscard]] CE_RHI_API MTL::SamplerMinMagFilter ToMetal(Types::FilterMode filterMode);
+
+/**
+ * @brief Converts a mip filter into the Metal one; MipFilter::None is SamplerMipFilterNotMipmapped
+ */
+[[nodiscard]] CE_RHI_API MTL::SamplerMipFilter ToMetal(Types::MipFilter mipFilter);
 
 /**
  * @brief Converts an address mode into the Metal one

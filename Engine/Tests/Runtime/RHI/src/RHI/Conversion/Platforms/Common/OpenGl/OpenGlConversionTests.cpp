@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-11-30
 //
 
 #include <RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversion.hpp>
@@ -68,9 +68,8 @@ TEST_F(OpenGlTypesTest, ToOpenGlShaderType_UnmappedStage_ReturnsInvalid) {
 }
 
 /**
- * @brief Test that the sampler filters map onto the GL filters, never onto a mipmapped one
- * @details The engine's textures have a single level: a *_MIPMAP_* minification filter on them makes the texture
- *			incomplete, and OpenGL then samples black without reporting any error.
+ * @brief Test that the magnification filters map onto the GL filters, never onto a mipmapped one
+ * @details Magnification always reads level 0, and GL_TEXTURE_MAG_FILTER rejects the *_MIPMAP_* values.
  */
 TEST_F(OpenGlTypesTest, ToOpenGl_MapsSamplerFilters) {
 	EXPECT_EQ(ToOpenGl(FilterMode::Nearest), static_cast<u32>(GL_NEAREST));
@@ -89,13 +88,27 @@ TEST_F(OpenGlTypesTest, ToOpenGl_MapsSamplerAddressModes) {
 /**
  * @brief Test that an empty sampler descriptor converts to values glSamplerParameteri accepts
  * @details A field left out used to convert to 0: GL_INVALID_ENUM, and the sampler kept OpenGL's own mipmapped default
- *			filter, which makes a one-level texture sample black.
+ *			filter. The default minification is now trilinear, which a one-level texture reads correctly because
+ *			OpenGlTexture sets GL_TEXTURE_MAX_LEVEL to its last level.
  */
 TEST_F(OpenGlTypesTest, ToOpenGl_DefaultSamplerDescriptor_IsLinearAndClamped) {
 	constexpr CE::RHI::SamplerDescriptor descriptor{};
 
-	EXPECT_EQ(ToOpenGl(descriptor.minFilter), static_cast<u32>(GL_LINEAR));
+	EXPECT_EQ(ToOpenGlMinFilter(descriptor.minFilter, descriptor.mipFilter), static_cast<u32>(GL_LINEAR_MIPMAP_LINEAR));
 	EXPECT_EQ(ToOpenGl(descriptor.magFilter), static_cast<u32>(GL_LINEAR));
 	EXPECT_EQ(ToOpenGl(descriptor.addressU), static_cast<u32>(GL_CLAMP_TO_EDGE));
 	EXPECT_EQ(ToOpenGl(descriptor.addressV), static_cast<u32>(GL_CLAMP_TO_EDGE));
+}
+
+/**
+ * @brief Test that the min filter and the mip filter fold into the one GL minification value
+ * @details GL names them <inside a level>_MIPMAP_<between levels>; MipFilter::None is the plain filter.
+ */
+TEST_F(OpenGlTypesTest, ToOpenGlMinFilter_FoldsTheMipFilterIn) {
+	EXPECT_EQ(ToOpenGlMinFilter(FilterMode::Nearest, MipFilter::None), static_cast<u32>(GL_NEAREST));
+	EXPECT_EQ(ToOpenGlMinFilter(FilterMode::Linear, MipFilter::None), static_cast<u32>(GL_LINEAR));
+	EXPECT_EQ(ToOpenGlMinFilter(FilterMode::Nearest, MipFilter::Nearest), static_cast<u32>(GL_NEAREST_MIPMAP_NEAREST));
+	EXPECT_EQ(ToOpenGlMinFilter(FilterMode::Linear, MipFilter::Nearest), static_cast<u32>(GL_LINEAR_MIPMAP_NEAREST));
+	EXPECT_EQ(ToOpenGlMinFilter(FilterMode::Nearest, MipFilter::Linear), static_cast<u32>(GL_NEAREST_MIPMAP_LINEAR));
+	EXPECT_EQ(ToOpenGlMinFilter(FilterMode::Linear, MipFilter::Linear), static_cast<u32>(GL_LINEAR_MIPMAP_LINEAR));
 }

@@ -10,7 +10,10 @@ percorso interno dei sorgenti (`src/<Modulo>/<Area>/Platforms/<OS>/<API>/`).
 
 ```
 Engine/Tests/
-├── CMake/          # Test delle funzioni CMake (script cmake -P): ce_collect_application_content
+├── CMake/          # Test del codice CMake del motore (script cmake -P), due suite:
+│   ├── Runtime/        #   quello che configura il motore (Engine/CMake: CERenderBackends, ...)
+│   ├── Applications/   #   quello con cui si costruiscono app e programmi (CEApplication.cmake)
+│   └── Support/        #   il runner delle suite e i controlli condivisi (Expect.cmake), non sono test
 ├── Programs/
 │   └── ShaderCompiler/  # Test di CE_ShaderCompiler, eseguito come lo esegue la build (data/: shader di prova)
 └── Runtime/
@@ -95,8 +98,8 @@ Gli eseguibili stanno nella cartella di build, in `Out/<config>/Tests/`, e accet
 | `CE_TestsTools`    | `ToolsTests`  | `Engine;Tools`     |
 | `CE_TestsTypes`    | `TypesTests`  | `Engine;Types`     |
 | `CE_TestsUtility`  | `UtilityTests`| `Engine;Utility`   |
-| `cmake -P`         | `ApplicationContentTests` | `Engine;CMake` |
-| `CE_ShaderCompiler`| `ShaderCompiler.ValidShader`, `.BrokenShader`, `.UnknownStage` | `Engine;ShaderCompiler` |
+| `cmake -P`         | `CMakeRuntimeTests`, `CMakeApplicationTests` | `Engine;CMake` |
+| `CE_ShaderCompiler`| `ShaderCompilerTests` (shader valido, rotto, stadio sconosciuto) | `Engine;ShaderCompiler` |
 
 ## Cosa viene testato (e cosa no)
 
@@ -110,8 +113,10 @@ girare anche senza display. Questo determina cosa è coperto:
   niente per un comando senza texture), `Image::Load` attraverso il file system (un PNG su un mount temporaneo diventa
   RGBA8, riga in alto per prima; file non immagine, mancante o mount sconosciuto danno `nullopt`), e che le finestre
   siano superfici dell'RHI (`RHI::I_Surface`).
-- **RHI**: le parti che non toccano la GPU - `BufferLayout`, descrittori di pass e pipeline, `Viewport`, conversioni
-  verso OpenGL (filtri dei sampler senza mipmap, modalità di indirizzamento, un `SamplerDescriptor` vuoto lineare e
+- **RHI**: le parti che non toccano la GPU - `BufferLayout`, descrittori di pass e pipeline, `Viewport`, la catena di
+  mip di `TextureDescriptor` (`GetFullMipLevelCount` sul lato più lungo, `IsValidMipLevelCount`: da 1 alla catena
+  completa, più di un livello solo con `initialData`), conversioni verso OpenGL (filtro di minificazione che fonde il
+  `MipFilter`, filtro di ingrandimento, modalità di indirizzamento, un `SamplerDescriptor` vuoto trilineare e
   clampato) e i default di `SamplerDescriptor` - e che ogni umbrella dell'RHI compili da solo, senza header di Core. `CE_TestsRHI` linka `CE_RHI` e
   non `CE_Core`: se l'RHI tornasse a dipendere da Core, il test non linkerebbe più. Legge anche i file generati dalla
   build degli shader (`CE_SHADERS_GENERATED_DIR`): la riflessione deve avere i blocchi di costanti agli slot e con le
@@ -119,8 +124,13 @@ girare anche senza display. Questo determina cosa è coperto:
   vertex uguali agli ingressi del fragment; il GLSL deve essere 4.10 senza `binding`, l'MSL deve avere gli entry point
   e gli indici `buffer(1)`, `buffer(2)`, `texture(0)`; per `TexturedFragment` `baseColorTexture` è l'unica
   immagine campionata, a `BASE_COLOR_TEXTURE_SLOT`, con `texture(0)` e `sampler(0)` nell'MSL.
-- **CMake**: `ce_collect_application_content` su una cartella finta (file annidati, ordine, `.DS_Store` e `.git/`
-  esclusi), eseguita come script senza configurare un'applicazione.
+- **CMake**: due test, uno per suite, ognuno esegue tutti i file `*.cmake` della sua cartella in un processo `cmake -P`
+  a testa e riporta l'esito di ogni file (`ctest -L CMake -V` mostra le righe `[ OK ]` / `[ FAILED ]`).
+  - `CMakeRuntimeTests` (`Runtime/`): `RenderBackendsTests` - `CE_RENDER_BACKENDS` risolto in backend, default,
+    finestre derivate e feature vcpkg (maiuscole/minuscole, virgole, duplicati, `All`/`Native` espansi sul posto; nomi
+    sconosciuti, selezione vuota e backend non implementati rifiutati con il loro motivo).
+  - `CMakeApplicationTests` (`Applications/`): `ApplicationContentTests` - `ce_collect_application_content` su una
+    cartella finta (file annidati, ordine, `.DS_Store` e `.git/` esclusi), senza configurare un'applicazione.
 - **ShaderCompiler**: il programma su uno shader valido (tutte le uscite), uno con un errore (il messaggio indica
   `file:riga`) e un'estensione sconosciuta.
 - **Native**: i dispatcher AppKit/MetalKit, verificati sull'inoltro dei callback nativi (i
@@ -173,3 +183,11 @@ ce_embed_apple_modules_beside(CE_TestsMyModule Tests)
 ```
 
 4. Aggiungi la subdirectory in `Engine/Tests/CMakeLists.txt`: `add_subdirectory(Runtime/MyModule)`.
+
+### Aggiungere un test CMake
+
+Un file `<Nome>Tests.cmake` in `Engine/Tests/CMake/Runtime/` (codice che configura il motore) o
+`Engine/Tests/CMake/Applications/` (codice per app e programmi): la suite lo trova da sola, senza toccare nessun
+`CMakeLists.txt`. Riceve `CE_ENGINE_CMAKE_DIR`, `SUPPORT_DIR` e una `WORK_DIR` vuota tutta sua; include
+`${SUPPORT_DIR}/Expect.cmake` per `expect_equal`, `expect_match` e `run_cmake_script` (per il codice che si ferma
+con `FATAL_ERROR`, da eseguire in un processo a parte). Un `FATAL_ERROR` fa fallire il file.

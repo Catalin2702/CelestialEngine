@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-11-30
 //
 
 #include "SandboxLayer.hpp"
@@ -131,10 +131,12 @@ void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) 
 	if (not image) [[unlikely]]
 		return; // Image::Load has already said why.
 
-	// Sampled only: nothing renders into it, and saying so is what lets a backend skip render-target layouts.
+	// Sampled only: nothing renders into it, and saying so is what lets a backend skip render-target layouts. The whole
+	// mip chain, because the logo is drawn far smaller than its 1024 pixels.
 	_texture = graphicDevice.CreateTexture({
 		.width = image->width,
 		.height = image->height,
+		.mipLevelCount = RHI::GetFullMipLevelCount(image->width, image->height),
 		.format = image->format,
 		.usage = Types::TextureUsage::ShaderRead,
 		.debugName = "Logo",
@@ -144,6 +146,7 @@ void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) 
 	_sampler = graphicDevice.CreateSampler({
 		.minFilter = Types::FilterMode::Linear,
 		.magFilter = Types::FilterMode::Linear,
+		.mipFilter = Types::MipFilter::Linear,
 		.addressU = Types::AddressMode::ClampToEdge,
 		.addressV = Types::AddressMode::ClampToEdge,
 		.debugName = "LogoSampler"
@@ -153,10 +156,10 @@ void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) 
 	// first row, its top, on every backend: the top corners get v = 0, and nothing has to be flipped anywhere.
 	// clang-format off
 	constexpr std::array vertices{
-		-0.3f, -0.3f, 1.0f, 0.0f, 1.0f, // 0 bottom-left
-		+0.3f, -0.3f, 1.0f, 1.0f, 1.0f, // 1 bottom-right
-		+0.3f, +0.3f, 1.0f, 1.0f, 0.0f, // 2 top-right
-		-0.3f, +0.3f, 1.0f, 0.0f, 0.0f, // 3 top-left
+		-0.1f, -0.1f, 1.0f, 0.0f, 1.0f, // 0 bottom-left
+		+0.1f, -0.1f, 1.0f, 1.0f, 1.0f, // 1 bottom-right
+		+0.1f, +0.1f, 1.0f, 1.0f, 0.0f, // 2 top-right
+		-0.1f, +0.1f, 1.0f, 0.0f, 0.0f, // 3 top-left
 	};
 	// clang-format on
 

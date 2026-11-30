@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-11-30
 //
 
 #include "RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversion.hpp"
@@ -123,6 +123,18 @@ u32 ToOpenGl(const AddressMode addressMode) {
 		case AddressMode::ClampToEdge:
 		default:
 			return GL_CLAMP_TO_EDGE; // The default address mode, as on Metal
+	}
+}
+
+u32 ToOpenGlMinFilter(Types::FilterMode minFilter, Types::MipFilter mipFilter) {
+	const bool linear = minFilter != FilterMode::Nearest;
+
+	switch (mipFilter) {
+		case MipFilter::None: return linear ? GL_LINEAR : GL_NEAREST;
+		case MipFilter::Nearest: return linear ? GL_LINEAR_MIPMAP_NEAREST : GL_NEAREST_MIPMAP_NEAREST;
+		case MipFilter::Linear:
+		default:
+			return linear ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_LINEAR; // The default, as on Metal
 	}
 }
 

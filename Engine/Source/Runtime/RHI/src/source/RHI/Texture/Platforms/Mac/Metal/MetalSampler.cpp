@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-27
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-11-30
 //
 
 #include "RHI/Texture/Platforms/Mac/Metal/MetalSampler.hpp"
@@ -29,10 +29,7 @@ MetalSampler::MetalSampler(MTL::Device* nativeDevice, const SamplerDescriptor& d
 	const auto samplerDescriptor = NS::TransferPtr(MTL::SamplerDescriptor::alloc()->init());
 	samplerDescriptor->setMinFilter(ToMetal(descriptor.minFilter));
 	samplerDescriptor->setMagFilter(ToMetal(descriptor.magFilter));
-
-	// Said out loud although it is the default: the textures have one level, and the day they have more this is the
-	// line that has to change with them.
-	samplerDescriptor->setMipFilter(MTL::SamplerMipFilterNotMipmapped);
+	samplerDescriptor->setMipFilter(ToMetal(descriptor.mipFilter));
 	samplerDescriptor->setSAddressMode(ToMetal(descriptor.addressU));
 	samplerDescriptor->setTAddressMode(ToMetal(descriptor.addressV));
 

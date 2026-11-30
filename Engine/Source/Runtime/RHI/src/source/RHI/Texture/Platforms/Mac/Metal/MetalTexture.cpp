@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-11-30
 //
 
 #include "RHI/Texture/Platforms/Mac/Metal/MetalTexture.hpp"
@@ -18,8 +18,9 @@
 
 namespace CE::RHI {
 
-MetalTexture::MetalTexture(MTL::Device* nativeDevice, const TextureDescriptor& descriptor):
-	_width(descriptor.width), _height(descriptor.height), _format(descriptor.format), _usage(descriptor.usage) {
+MetalTexture::MetalTexture(MTL::Device* nativeDevice, MTL::CommandQueue* nativeCommandQueue, const TextureDescriptor& descriptor):
+	_width(descriptor.width), _height(descriptor.height), _mipLevelCount(descriptor.mipLevelCount),
+_format(descriptor.format), _usage(descriptor.usage) {
 	if (not nativeDevice or _width == 0 or _height == 0) [[unlikely]] {
 		constexpr auto error = "MetalTexture::MetalTexture: A texture needs a device and a non-zero size!";
 		CE_CORE_ERROR(error);
@@ -29,6 +30,13 @@ MetalTexture::MetalTexture(MTL::Device* nativeDevice, const TextureDescriptor& d
 	if (not descriptor.IsEmptyOrValidInitialData()) [[unlikely]] {
 		const auto error = std::format("MetalTexture::MetalTexture: {} bytes of initial data do not fill a {}x{} {} texture!",
 			descriptor.initialData.size(), _width, _height, _format);
+		CE_CORE_ERROR(error);
+		throw std::runtime_error(error);
+	}
+
+	if (not descriptor.IsValidMipLevelCount() or (_mipLevelCount > 1 and not nativeCommandQueue)) [[unlikely]] {
+		const auto error = std::format("MetalTexture::MetalTexture: {} mip levels for a {}x{} texture{}!", _mipLevelCount, _width,
+			_height, descriptor.initialData.empty() ? " without initial data" : nativeCommandQueue ? "" : " without a command queue");
 		CE_CORE_ERROR(error);
 		throw std::runtime_error(error);
 	}
@@ -47,6 +55,7 @@ MetalTexture::MetalTexture(MTL::Device* nativeDevice, const TextureDescriptor& d
 	textureDescriptor->setPixelFormat(ToMetal(_format));
 	textureDescriptor->setUsage(ToMetal(_usage));
 	textureDescriptor->setTextureType(MTL::TextureType2D);
+	textureDescriptor->setMipmapLevelCount(_mipLevelCount);
 	textureDescriptor->setMipmapLevelCount(1);
 	textureDescriptor->setStorageMode(storageMode);
 
@@ -64,6 +73,10 @@ MetalTexture::MetalTexture(MTL::Device* nativeDevice, const TextureDescriptor& d
 		_nativeTexture->replaceRegion(MTL::Region::Make2D(0, 0, _width, _height), 0, descriptor.initialData.data(), bytesPerRow);
 	}
 
+	// Level 0 is in place, so the rest of the chain can be computed from it.
+	if (_mipLevelCount > 1)
+		_GenerateMipmaps(nativeCommandQueue);
+
 	if (not descriptor.debugName.empty()) {
 		// NS::String::string reads up to a NUL, which a string_view does not promise: copy it into one that does.
 		const std::string label{descriptor.debugName};
@@ -72,5 +85,25 @@ MetalTexture::MetalTexture(MTL::Device* nativeDevice, const TextureDescriptor& d
 }
 
 MetalTexture::~MetalTexture() = default;
+
+void MetalTexture::_GenerateMipmaps(MTL::CommandQueue* nativeCommandQueue) const {
+	// The command buffer and the encoder come back autoreleased, and a texture can be created outside the frame's pool
+	// (a layer's OnAttach runs before the first Tick): this pool releases them when the function returns.
+	const auto autoreleasePool = NS::TransferPtr(NS::AutoreleasePool::alloc()->init());
+
+	MTL::CommandBuffer* const commandBuffer = nativeCommandQueue->commandBuffer();
+	if (not commandBuffer) [[unlikely]] {
+		constexpr auto error = "MetalTexture::_GenerateMipmaps: The queue handed back no command buffer!";
+		CE_CORE_ERROR(error);
+		throw std::runtime_error(error);
+	}
+
+	MTL::BlitCommandEncoder* const blitEncoder = commandBuffer->blitCommandEncoder();
+	blitEncoder->generateMipmaps(_nativeTexture.get());
+	blitEncoder->endEncoding();
+
+	// Not waited on: the frames that sample the texture are committed to this queue after it, and run after it.
+	commandBuffer->commit();
+}
 
 }

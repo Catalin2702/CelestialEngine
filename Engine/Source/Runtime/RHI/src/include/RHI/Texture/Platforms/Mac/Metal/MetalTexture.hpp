@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-11-30
 //
 
 #pragma once
@@ -19,6 +19,7 @@
 #include <Foundation/Foundation.hpp>
 
 namespace MTL {
+class CommandQueue;
 class Device;
 class Texture;
 }
@@ -31,6 +32,10 @@ class Texture;
  *			by a full-screen pass is the whole point. A texture created with initial data cannot be private - the CPU
  *			writes it - so it takes the storage mode the device lets the CPU reach: shared on unified memory, managed
  *			on a discrete GPU.
+ *
+ *			A mip chain is built by the GPU, with a blit command buffer committed to the device's queue before the
+ *			constructor returns: every frame's command buffer is committed to that same queue later, and a queue runs
+ *			its buffers in commit order, so no draw can sample the texture before its levels exist.
  */
 namespace CE::RHI {
 
@@ -39,9 +44,10 @@ public:
 	/**
 	 * @brief Allocates the texture described by the descriptor
 	 * @details Throws std::runtime_error when the allocation fails - at render-target sizes that only happens when the
-	 *			device is out of memory - or when the initial data does not fill the texture exactly.
+	 *			device is out of memory - when the initial data does not fill the texture exactly, or when the mip count
+	 *			is not one the texture can have. The queue is only used for a mip chain.
 	 */
-	MetalTexture(MTL::Device* nativeDevice, const TextureDescriptor& descriptor);
+	MetalTexture(MTL::Device* nativeDevice, MTL::CommandQueue* nativeCommandQueue, const TextureDescriptor& descriptor);
 
 	MetalTexture(const MetalTexture&) = delete;
 	MetalTexture(MetalTexture&&) noexcept = default;
@@ -59,15 +65,23 @@ public:
 	[[nodiscard]] std::pair<u32, u32> GetSize() const override { return {_width, _height}; }
 	[[nodiscard]] Types::PixelFormat GetFormat() const override { return _format; }
 	[[nodiscard]] Types::TextureUsage GetUsage() const override { return _usage; }
+	[[nodiscard]] u32 GetMipLevelCount() const override { return _mipLevelCount; }
 
 public:
 	[[nodiscard]] MTL::Texture* GetTexture() const { return _nativeTexture.get(); }
+
+private:
+	/**
+	 * @brief Encodes and commits the blit that fills levels 1 and up from level 0. Does not wait for it: see the class comment.
+	 */
+	void _GenerateMipmaps(MTL::CommandQueue* nativeCommandQueue) const;
 
 private:
 	NS::SharedPtr<MTL::Texture> _nativeTexture;
 
 	u32 _width = 0;
 	u32 _height = 0;
+	u32 _mipLevelCount = 1;
 
 	Types::PixelFormat _format = Types::PixelFormat::None;
 	Types::TextureUsage _usage = Types::TextureUsage::None;
