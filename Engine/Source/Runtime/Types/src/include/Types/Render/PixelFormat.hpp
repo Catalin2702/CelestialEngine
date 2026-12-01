@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-01
 //
 
 #pragma once
@@ -83,6 +83,32 @@ CE_TYPES_API bool HasStencil(PixelFormat pixelFormat);
  *			per-texel size, which is one reason none are in this enum yet.
  */
 CE_TYPES_API u32 GetBytesPerPixel(PixelFormat pixelFormat);
+
+/**
+ * @brief Checks whether a format stores colour through the sRGB curve
+ * @param pixelFormat The PixelFormat to check
+ * @return bool True for RGBA8UnormSrgb and BGRA8UnormSrgb, false otherwise
+ * @details The hardware decodes such a texel to a linear value when a shader reads it, encodes the value back when
+ *			a pass writes it, and blends in between on the linear values. The bytes in memory are the same as the
+ *			plain format's: only how they are read and written changes.
+ */
+CE_TYPES_API bool IsSrgb(PixelFormat pixelFormat);
+
+/**
+ * @brief Gets the sRGB twin of a format: the same bytes, read and written through the sRGB curve
+ * @param pixelFormat The format to convert
+ * @return PixelFormat RGBA8UnormSrgb for RGBA8Unorm, BGRA8UnormSrgb for BGRA8Unorm, the format itself otherwise
+ * @details Itself, not None, for a format with no twin: a float format already has the precision to hold linear
+ *			values as they are, so it is the right answer for "the format to store linear colour in" too.
+ */
+CE_TYPES_API PixelFormat WithSrgb(PixelFormat pixelFormat);
+
+/**
+ * @brief Gets the plain twin of an sRGB format: the same bytes, read and written as they are
+ * @param pixelFormat The format to convert
+ * @return PixelFormat RGBA8Unorm for RGBA8UnormSrgb, BGRA8Unorm for BGRA8UnormSrgb, the format itself otherwise
+ */
+CE_TYPES_API PixelFormat WithoutSrgb(PixelFormat pixelFormat);
 
 /**
  * @brief Names a PixelFormat, for fmt/spdlog and - through the formatter below - for std::format

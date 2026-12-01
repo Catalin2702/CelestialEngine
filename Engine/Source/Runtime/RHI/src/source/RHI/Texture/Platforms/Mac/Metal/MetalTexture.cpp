@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-30
+// Updated: 2026-12-01
 //
 
 #include "RHI/Texture/Platforms/Mac/Metal/MetalTexture.hpp"
@@ -56,7 +56,6 @@ _format(descriptor.format), _usage(descriptor.usage) {
 	textureDescriptor->setUsage(ToMetal(_usage));
 	textureDescriptor->setTextureType(MTL::TextureType2D);
 	textureDescriptor->setMipmapLevelCount(_mipLevelCount);
-	textureDescriptor->setMipmapLevelCount(1);
 	textureDescriptor->setStorageMode(storageMode);
 
 	_nativeTexture = NS::TransferPtr(nativeDevice->newTexture(textureDescriptor.get()));

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-01
 //
 
 #include "Types/Render/PixelFormat.hpp"
@@ -65,6 +65,28 @@ u32 GetBytesPerPixel(const PixelFormat pixelFormat) {
 
 		default:
 			return 0;
+	}
+}
+
+bool IsSrgb(const PixelFormat pixelFormat) {
+	return pixelFormat == PixelFormat::RGBA8UnormSrgb or pixelFormat == PixelFormat::BGRA8UnormSrgb;
+}
+
+PixelFormat WithSrgb(const PixelFormat pixelFormat) {
+	switch (pixelFormat) {
+		case PixelFormat::RGBA8Unorm: return PixelFormat::RGBA8UnormSrgb;
+		case PixelFormat::BGRA8Unorm: return PixelFormat::BGRA8UnormSrgb;
+		default:
+			return pixelFormat;
+	}
+}
+
+PixelFormat WithoutSrgb(const PixelFormat pixelFormat) {
+	switch (pixelFormat) {
+		case PixelFormat::RGBA8UnormSrgb: return PixelFormat::RGBA8Unorm;
+		case PixelFormat::BGRA8UnormSrgb: return PixelFormat::BGRA8Unorm;
+		default:
+			return pixelFormat;
 	}
 }
 

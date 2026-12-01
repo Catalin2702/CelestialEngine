@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-02-15
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-27
+# Updated: 2026-12-01
 #
 
 # region Headers
@@ -32,6 +32,7 @@ set(RENDER_HEADERS
 	src/include/Types/Render/AttachmentAction.hpp
 	src/include/Types/Render/BlendFactor.hpp
 	src/include/Types/Render/Camera.hpp
+	src/include/Types/Render/Color.hpp
 	src/include/Types/Render/Compare.hpp
 	src/include/Types/Render/CullMode.hpp
 	src/include/Types/Render/GraphicsApi.hpp
@@ -70,6 +71,7 @@ set(KEYCODE_SOURCES
 
 set(RENDER_SOURCES
 	src/source/Types/Render/BlendFactor.cpp
+	src/source/Types/Render/Color.cpp
 	src/source/Types/Render/GraphicsApi.cpp
 	src/source/Types/Render/PixelFormat.cpp
 	src/source/Types/Render/PrimitiveTopology.cpp
