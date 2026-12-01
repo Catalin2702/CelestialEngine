@@ -127,7 +127,7 @@ void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) 
 	using namespace CE;
 
 	// Shipped from Apps/Sandbox/Content/Textures by CONTENT in this directory's CMakeLists.txt.
-	const auto image = Core::Image::Load(IO::VirtualPath::Compose(IO::Mount::Resources, "Textures/Logo.png"));
+	const auto image = Core::Image::Load(IO::VirtualPath::Compose(IO::Mount::Resources, "Textures/Logo.png"), Types::ColorSpace::Srgb);
 	if (not image) [[unlikely]]
 		return; // Image::Load has already said why.
 

@@ -40,12 +40,17 @@ struct CE_CORE_API Image {
 	/**
 	 * @brief Decodes a PNG, JPEG, TGA or BMP file into RGBA8 texels
 	 * @param path Virtual path of the file, e.g. "resources://Textures/Logo.png"
+	 * @param colorSpace What the file's numbers mean: Srgb for colour (the image becomes RGBA8UnormSrgb, decoded to
+	 *		  linear when sampled), Linear for data such as normals and masks (RGBA8Unorm, read as stored)
 	 * @return std::optional<Image> The decoded image, or nothing when the file is missing or is not an image
 	 * @details Always four channels, whatever the file stores: the engine has no three-channel format (see
 	 *			PixelFormat), and one format for every image keeps the upload path free of conversions. A failure is
 	 *			logged here, with the decoder's own reason, and is not fatal: the caller decides what to draw instead.
+	 *
+	 *			The colour space has no default: a PNG can hold a photo or a normal map, and the bytes are identical
+	 *			in kind. Only the caller knows which one it asked for.
 	 */
-	[[nodiscard]] static std::optional<Image> Load(std::string_view path);
+	[[nodiscard]] static std::optional<Image> Load(std::string_view path, Types::ColorSpace colorSpace);
 };
 
 }

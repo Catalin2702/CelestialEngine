@@ -80,7 +80,7 @@ protected:
 TEST_F(ImageTest, Load_DecodesAPngIntoRgba8) {
 	Write("imagetest://Two.png", std::as_bytes(std::span{TwoTexelRgbPng}));
 
-	const auto image = Core::Image::Load("imagetest://Two.png");
+	const auto image = Core::Image::Load("imagetest://Two.png", Types::ColorSpace::Srgb);
 
 	ASSERT_TRUE(image.has_value());
 	EXPECT_EQ(image->width, 2u);

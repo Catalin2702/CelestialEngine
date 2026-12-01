@@ -33,7 +33,7 @@ using StbiPixels = std::unique_ptr<stbi_uc, StbiDeleter>;
 
 }
 
-std::optional<Image> Image::Load(const std::string_view path) {
+std::optional<Image> Image::Load(const std::string_view path, const Types::ColorSpace colorSpace) {
 	// The bytes come through the file system, never through stbi_load(path): a virtual path is not an OS path, and a
 	// mount may one day be an archive with no file on disk at all. The decoder only ever sees memory.
 	const auto ioImageBytes = IO::FileSystem::ReadBytes(path);
@@ -69,7 +69,8 @@ std::optional<Image> Image::Load(const std::string_view path) {
 	Image image{
 		.width = static_cast<u32>(width),
 		.height = static_cast<u32>(height),
-		.format = Types::PixelFormat::RGBA8Unorm,
+		// The same bytes either way: the format only tells the GPU whether to decode them when a shader reads them.
+		.format = colorSpace == Types::ColorSpace::Srgb ? Types::PixelFormat::RGBA8UnormSrgb : Types::PixelFormat::RGBA8Unorm,
 	};
 
 	const auto* imageBytes = reinterpret_cast<const std::byte*>(pixels.get());
