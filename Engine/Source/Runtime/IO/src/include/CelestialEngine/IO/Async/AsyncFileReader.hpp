@@ -1,0 +1,83 @@
+//
+// Module: CelestialEngine/Engine/Source/Runtime/IO/Async
+// File: AsyncFileReader.hpp
+// Created by: Catalin Chirosca
+// Created: 2026-12-02
+// Updated by: Catalin Chirosca
+// Updated: 2026-12-02
+//
+
+#pragma once
+
+#ifndef CE_IO_ASYNC_ASYNCFILEREADER_HPP
+#define CE_IO_ASYNC_ASYNCFILEREADER_HPP
+
+#include "CelestialEngine/IO/FileSystem/FileSystemError.hpp"
+#include "CelestialEngine/Async/Job/JobHandle.hpp"
+#include "CelestialEngine/Async/Job/JobPriority.hpp"
+#include "CelestialEngine/Async/Job/JobSystem.hpp"
+#include "CelestialEngine/Async/MainThread/MainThreadQueue.hpp"
+#include "CelestialEngine/Define/DynamicLinker.hpp"
+#include "CelestialEngine/Types/Var/Vars.hpp"
+
+#include <cstddef>
+#include <expected>
+#include <functional>
+#include <string_view>
+#include <vector>
+
+
+namespace CE::IO {
+
+/// What a read hands to its completion: the whole file, or why it could not be read - ReadBytes' own answer.
+using ReadResult = std::expected<std::vector<std::byte>, FileSystemError>;
+
+/// Called once, on the main thread, with the result of the read.
+using ReadCompletion = std::function<void(ReadResult)>;
+
+/**
+ * @class AsyncFileReader
+ * @brief Reads whole files on threads of its own and hands them back on the main thread
+ * @details A job system that only reads: each Read is a job whose work is FileSystem::ReadBytes. It has its own workers,
+ *			not the application's: a read spends its time waiting for the disk, and waiting on the workers computation
+ *			is queued for would hold that computation up for nothing.
+ *
+ *			Destroying the reader stops its workers after the read each one is doing, and drops every read not yet
+ *			started without calling its completion.
+ */
+class CE_IO_API AsyncFileReader {
+public:
+	/**
+	 * @param workerCount The threads reading in parallel: at least one. A couple are enough to keep one disk busy;
+	 *		  more only help with storage that serves many requests at once.
+	 * @param mainThreadQueue Where the completions go; must outlive the reader
+	 */
+	AsyncFileReader(const u32 workerCount, Async::MainThreadQueue& mainThreadQueue): _jobSystem(workerCount, mainThreadQueue) {}
+
+public:
+	/**
+	 * @brief Queues a read of a whole file
+	 * @param virtualPath The file, as FileSystem names it
+	 * @param priority Where the read goes among the waiting ones
+	 * @param completion Called once with the result, on the main thread; must not be empty
+	 * @return Async::JobHandle The read's handle: keep it as long as the result is wanted, since dropping it cancels the
+	 *		   read
+	 */
+	[[nodiscard]] Async::JobHandle Read(std::string_view virtualPath, Async::JobPriority priority, ReadCompletion completion);
+
+	/// As JobSystem::Pause: reads only pile up, to be taken in priority order on Resume
+	void Pause() { _jobSystem.Pause(); }
+
+	/// Lets the workers read again
+	void Resume() { _jobSystem.Resume(); }
+
+	/// The reads not finished yet: waiting, or being read right now
+	[[nodiscard]] u32 GetPendingCount() const { return _jobSystem.GetPendingCount(); }
+
+private:
+	Async::JobSystem _jobSystem;
+};
+
+}
+
+#endif //CE_IO_ASYNC_ASYNCFILEREADER_HPP

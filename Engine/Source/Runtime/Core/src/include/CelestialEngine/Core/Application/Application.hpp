@@ -17,9 +17,16 @@
 #include "CelestialEngine/Define/DynamicLinker.hpp"
 
 #include <array>
-#include <cstddef>
 #include <memory>
 
+namespace CE::Async {
+class JobSystem;
+class MainThreadQueue;
+}
+
+namespace CE::IO {
+class AsyncFileReader;
+}
 
 namespace CE::Core {
 
@@ -153,6 +160,19 @@ public:
 	[[nodiscard]] const I_EventHubDispatcher& GetEventHubDispatcher() const { return *_dispatcher; }
 	[[nodiscard]] I_EventHubDispatcher& GetEventHubDispatcher() { return *_dispatcher; }
 
+	// Declared, not included, here: Core's public headers include neither Async nor IO, and a client that calls these
+	// already has both through CE_Engine.
+
+	/// The queue the main thread drains at the start of every Tick: where every completion lands, and where anything
+	/// else meant for the main thread can be posted from any thread.
+	[[nodiscard]] Async::MainThreadQueue& GetMainThreadQueue() { return *_mainThreadQueue; }
+
+	/// The workers for computation - decoding, building data - whose completions run at the start of every Tick.
+	[[nodiscard]] Async::JobSystem& GetJobSystem() { return *_jobSystem; }
+
+	/// Reads files on threads of its own, so a wait on the disk never holds the job system's workers.
+	[[nodiscard]] IO::AsyncFileReader& GetFileReader() { return *_fileReader; }
+
 	[[nodiscard]] static Application& Get();
 	[[nodiscard]] static const Application& GetConst();
 
@@ -236,6 +256,13 @@ private:
 	/// @details Declared after _renderer on purpose: members are destroyed in reverse order, so the client - and anything
 	///			 it might still hold - goes before the device that created it.
 	std::unique_ptr<I_ApplicationClient> _client;
+
+	/// @brief Where the workers of the two below post their completions; drained at the start of Tick.
+	/// @details Declared before them on purpose: destroyed after them, so it is still there while their workers finish
+	///			 the job they are running - and post its completion - before being joined.
+	std::unique_ptr<Async::MainThreadQueue> _mainThreadQueue;
+	std::unique_ptr<Async::JobSystem> _jobSystem; ///< The computation workers, see GetJobSystem
+	std::unique_ptr<IO::AsyncFileReader> _fileReader; ///< The reading workers, see GetFileReader
 
 	std::weak_ptr<I_ImGuiLayer> _imguiLayer;
 

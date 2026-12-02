@@ -17,6 +17,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -51,6 +52,17 @@ struct CE_CORE_API Image {
 	 *			in kind. Only the caller knows which one it asked for.
 	 */
 	[[nodiscard]] static std::optional<Image> Load(std::string_view path, Types::ColorSpace colorSpace);
+
+	/**
+	 * @brief Decodes an image file already in memory: Load without the reading
+	 * @param bytes The whole file, as FileSystem::ReadBytes or an asynchronous read hands it over
+	 * @param colorSpace As for Load
+	 * @param name What the bytes are, for the log when they cannot be decoded - usually the path they came from
+	 * @return std::optional<Image> The decoded image, or nothing when the bytes are not an image the decoder knows
+	 * @details For bytes that arrived some other way than a blocking read: the completion of an AsyncFileReader read
+	 *			decodes here, on the thread that runs it.
+	 */
+	[[nodiscard]] static std::optional<Image> Decode(std::span<const std::byte> bytes, Types::ColorSpace colorSpace, std::string_view name);
 };
 
 }

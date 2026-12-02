@@ -9,8 +9,10 @@
 
 #include "CelestialEngine/Core/Application/Application.hpp"
 
+#include "CelestialEngine/Async/Async.hpp"
 #include "CelestialEngine/Core/Config/Config.hpp"
 #include "CelestialEngine/Core/Core.hpp"
+#include "CelestialEngine/IO/Async/AsyncFileReader.hpp"
 #include "CelestialEngine/Tools/Tools.hpp"
 #include "CelestialEngine/Utility/Utility.hpp"
 
@@ -30,6 +32,7 @@
 #include <array>
 #include <cassert>
 #include <chrono>
+#include <thread>
 #include <utility>
 
 
@@ -40,6 +43,17 @@ namespace {
 // A copy each time (Config hands out no references, see Config.hpp); called a handful of times outside the frame loop.
 Types::WindowProps Props() { return Config::GetWindowProps(); }
 
+// Two: one disk is kept busy by a couple of requests in flight, and a slow read (a large file, a cold cache) does not
+// hold up a small one queued behind it.
+constexpr u32 FileReaderWorkerCount = 2;
+
+// Every core but one, the main thread's: computation scales with the cores, and the main thread has a frame to run.
+// hardware_concurrency may answer 0 when it cannot tell, hence the floor of one.
+u32 JobWorkerCount() {
+	const u32 cores = std::thread::hardware_concurrency();
+	return cores > 1 ? cores - 1 : 1;
+}
+
 }
 
 std::atomic<Application*> Application::_instance = nullptr;
@@ -49,7 +63,11 @@ Application::Application(std::unique_ptr<I_ApplicationClient> client):
 	_platform(I_Platform::MakePlatform(Props().windowApi)),
 	_window(I_Window::MakeWindow(*_platform)),
 	_runLoop(I_RunLoop::MakeRunLoop(*_platform)),
-	_client(std::move(client)) {
+	_client(std::move(client)),
+	_mainThreadQueue(std::make_unique<Async::MainThreadQueue>()),
+	_jobSystem(std::make_unique<Async::JobSystem>(JobWorkerCount(), *_mainThreadQueue)),
+	_fileReader(std::make_unique<IO::AsyncFileReader>(FileReaderWorkerCount, *_mainThreadQueue))
+{
 	assert(_instance == nullptr and "Application::Application: An application already exists!");
 
 	if (not _client) [[unlikely]] {
@@ -169,6 +187,10 @@ void Application::End() {
 }
 
 void Application::Tick(const f32 deltaTime) {
+	// First thing in the frame: what the workers finished since the last one reaches its owner before anyone updates,
+	// on this thread - so a completion may create GPU resources and touch layers without a lock.
+	_mainThreadQueue->Drain();
+
 	Events::AppTickEvent tickEvent{deltaTime};
 	_dispatcher->DispatchAppTickEvent(tickEvent);
 

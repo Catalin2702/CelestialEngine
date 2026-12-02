@@ -349,9 +349,14 @@ target_link_libraries(CE_Core PUBLIC
 
 target_link_libraries(CE_Core PRIVATE
 	CE_Internal
+
+	# Like IO: Application.hpp only declares the Async classes it holds, and clients get the module from CE_Engine.
+	CE_Async
+
 	# No public header of Core includes IO (main() and the ImGui layers use it from .cpp files); clients that want the
 	# file system get it from CE_Engine.
 	CE_IO
+
 	# Only Image.cpp includes stb_image.h, and no public header does: PRIVATE keeps it off the include path of every
 	# target that links CE_Core.
 	CE_Vendor_Stb

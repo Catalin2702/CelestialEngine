@@ -14,10 +14,12 @@
 
 namespace Sandbox {
 
-SandboxLayer::SandboxLayer(CE::Core::I_Renderer& renderer):
+SandboxLayer::SandboxLayer(CE::Core::I_Renderer& renderer, CE::Async::JobSystem& jobSystem, CE::IO::AsyncFileReader& fileReader):
 	I_Layer("Sandbox"),
-	_renderer(renderer) {
-}
+	_renderer(renderer),
+	_jobSystem(jobSystem),
+	_fileReader(fileReader)
+{}
 
 void SandboxLayer::OnAttach() {
 	using namespace CE::IO;
@@ -37,6 +39,9 @@ void SandboxLayer::OnAttach() {
 }
 
 void SandboxLayer::OnDetach() {
+	// First: a logo still on its way would otherwise arrive at a layer that has let its device resources go.
+	_logoLoad.Cancel();
+
 	// Released here, at a moment the application controls, rather than whenever the last owner of the layer lets go.
 	_pipeline.reset();
 	_vertexBuffer.reset();
@@ -129,22 +134,12 @@ void SandboxLayer::_CreateCube(CE::RHI::I_GraphicDevice& graphicDevice) {
 void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) {
 	using namespace CE;
 
-	// Shipped from Apps/Sandbox/Content/Textures by CONTENT in this directory's CMakeLists.txt.
-	const auto image = Core::Image::Load(IO::VirtualPath::Compose(IO::Mount::Resources, "Textures/Logo.png"), Types::ColorSpace::Srgb);
-	if (not image) [[unlikely]]
-		return; // Image::Load has already said why.
-
-	// Sampled only: nothing renders into it, and saying so is what lets a backend skip render-target layouts. The whole
-	// mip chain, because the logo is drawn far smaller than its 1024 pixels.
-	_texture = graphicDevice.CreateTexture({
-		.width = image->width,
-		.height = image->height,
-		.mipLevelCount = RHI::GetFullMipLevelCount(image->width, image->height),
-		.format = image->format,
-		.usage = Types::TextureUsage::ShaderRead,
-		.debugName = "Logo",
-		.initialData = image->pixels,
-	});
+	// Shipped from Apps/Sandbox/Content/Textures by CONTENT in this directory's CMakeLists.txt. Read, then decoded, away
+	// from the frame: the quad is drawn from the frame _OnLogoDecoded creates the texture in. Capturing `this` in the
+	// completion is safe because _logoLoad cancels it when the layer detaches.
+	_logoLoad = _fileReader.get().Read(IO::VirtualPath::Compose(IO::Mount::Resources, "Textures/Logo.png"), Async::JobPriority::Normal,
+		[this](IO::ReadResult bytes) { _OnLogoRead(std::move(bytes)); }
+	);
 
 	_sampler = graphicDevice.CreateSampler({
 		.minFilter = Types::FilterMode::Linear,
@@ -193,6 +188,40 @@ void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) 
 	pipelineDescriptor.formats.colorCount = 1;
 
 	_texturedPipeline = graphicDevice.CreatePipelineState(pipelineDescriptor);
+}
+void SandboxLayer::_OnLogoRead(CE::IO::ReadResult bytes) {
+	using namespace CE;
+
+	if (not bytes) [[unlikely]] {
+		CE_WARN("SandboxLayer::_OnLogoRead: Cannot read the logo ({})", bytes.error());
+		return;
+	}
+
+	// Decoded on a worker: a 1024-pixel PNG takes a few milliseconds, which the frame does not have to give. The work
+	// owns the bytes (moved in) and captures nothing else; only the completion, back on this thread, touches the
+	// layer. Reassigning _logoLoad drops the read's handle, which has nothing left to cancel.
+	_logoLoad = _jobSystem.get().Submit(Async::JobPriority::Normal,
+		[bytes = std::move(*bytes)] { return Core::Image::Decode(bytes, Types::ColorSpace::Srgb, IO::VirtualPath::Compose(IO::Mount::Resources, "Textures/Logo.png")); },
+		[this](const std::optional<Core::Image>& image) { _OnLogoDecoded(image); }
+	);
+}
+void SandboxLayer::_OnLogoDecoded(const std::optional<CE::Core::Image>& image) {
+	using namespace CE;
+
+	if (not image) [[unlikely]]
+		return; // Image::Decode has already said why.
+
+	// Sampled only: nothing renders into it, and saying so is what lets a backend skip render-target layouts. The whole
+	// mip chain, because the logo is drawn far smaller than its 1024 pixels.
+	_texture = _renderer.get().GetGraphicDevice().CreateTexture({
+		.width = image->width,
+		.height = image->height,
+		.mipLevelCount = RHI::GetFullMipLevelCount(image->width, image->height),
+		.format = image->format,
+		.usage = Types::TextureUsage::ShaderRead,
+		.debugName = "Logo",
+		.initialData = image->pixels,
+	});
 }
 
 }

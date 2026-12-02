@@ -35,7 +35,7 @@ public:
 	void OnInit(Core::Application& application) override {
 		_PushCamera(application);
 
-		application.PushLayer(std::make_shared<SandboxLayer>(application.GetRenderer()));
+		application.PushLayer(std::make_shared<SandboxLayer>(application.GetRenderer(), application.GetJobSystem(), application.GetFileReader()));
 	}
 
 	void OnUpdate(Core::Application&, f32) override {}

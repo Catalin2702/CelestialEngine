@@ -42,9 +42,13 @@ std::optional<Image> Image::Load(const std::string_view path, const Types::Color
 		return std::nullopt;
 	}
 
+	return Decode(*ioImageBytes, colorSpace, path);
+}
+
+std::optional<Image> Image::Decode(const std::span<const std::byte> bytes, const Types::ColorSpace colorSpace, const std::string_view name) {
 	// stb measures its input with an int.
-	if (ioImageBytes->size() > static_cast<size_t>(std::numeric_limits<i32>::max())) [[unlikely]] {
-		CE_CORE_ERROR("Image::Load: '{}' is {} bytes, more than the decoder can read!", path, ioImageBytes->size());
+	if (bytes.size() > static_cast<size_t>(std::numeric_limits<i32>::max())) [[unlikely]] {
+		CE_CORE_ERROR("Image::Load: '{}' is {} bytes, more than the decoder can read!", name, bytes.size());
 		return std::nullopt;
 	}
 
@@ -58,11 +62,11 @@ std::optional<Image> Image::Load(const std::string_view path, const Types::Color
 	// No vertical flip. stb hands back the top row first, and on every backend v = 0 reads the first row uploaded -
 	// so v = 0 is the top of the image everywhere, and the quad's UVs say so instead of the loader turning it round.
 	const StbiPixels pixels{stbi_load_from_memory(
-		reinterpret_cast<const stbi_uc*>(ioImageBytes->data()), static_cast<i32>(ioImageBytes->size()),
+		reinterpret_cast<const stbi_uc*>(bytes.data()), static_cast<i32>(bytes.size()),
 		&width, &height, &channelsInFile, RequestedChannels
 	)};
 	if (not pixels) [[unlikely]] {
-		CE_CORE_ERROR("Image::Load: Cannot decode '{}' ({})", path, stbi_failure_reason());
+		CE_CORE_ERROR("Image::Load: Cannot decode '{}' ({})", name, stbi_failure_reason());
 		return std::nullopt;
 	}
 

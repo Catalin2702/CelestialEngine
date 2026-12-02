@@ -12,6 +12,7 @@
 #ifndef CE_ENGINE_MODULES_IO_SRC_INCLUDE_IO_HPP
 #define CE_ENGINE_MODULES_IO_SRC_INCLUDE_IO_HPP
 
+#include "CelestialEngine/IO/Async/AsyncFileReader.hpp"
 #include "CelestialEngine/IO/FileSystem/FileSystem.hpp"
 
 #endif //CE_ENGINE_MODULES_IO_SRC_INCLUDE_IO_HPP
