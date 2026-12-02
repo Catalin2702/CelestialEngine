@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-05
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
 #include <Types/Render/PixelFormat.hpp>
@@ -116,6 +116,72 @@ TEST_F(PixelFormatTest, GetBytesPerPixel_PackedFormatsFitInOneWord) {
  */
 TEST_F(PixelFormatTest, GetBytesPerPixel_NoneIsZero) {
 	EXPECT_EQ(GetBytesPerPixel(PixelFormat::None), 0u);
+}
+
+// ============================================================================
+// sRGB Tests
+// ============================================================================
+
+/**
+ * @brief Test that only the two 8-bit sRGB formats are reported as sRGB
+ * @details Float formats store linear light as it is and need no curve; the plain 8-bit formats are what the sRGB ones
+ *			are twins of, and must not be mistaken for them - OpenGL turns encoding on from this answer.
+ */
+TEST_F(PixelFormatTest, IsSrgb_TrueOnlyForTheSrgbFormats) {
+	EXPECT_TRUE(IsSrgb(PixelFormat::RGBA8UnormSrgb));
+	EXPECT_TRUE(IsSrgb(PixelFormat::BGRA8UnormSrgb));
+
+	EXPECT_FALSE(IsSrgb(PixelFormat::RGBA8Unorm));
+	EXPECT_FALSE(IsSrgb(PixelFormat::BGRA8Unorm));
+	EXPECT_FALSE(IsSrgb(PixelFormat::RGBA16Float));
+	EXPECT_FALSE(IsSrgb(PixelFormat::Depth32Float));
+	EXPECT_FALSE(IsSrgb(PixelFormat::None));
+}
+
+/**
+ * @brief Test that WithSrgb gives the sRGB twin of the 8-bit colour formats, keeping the channel order
+ * @details The renderer builds its scene target from the swapchain's format through this: a BGRA swapchain must give
+ *			a BGRA scene target, or the composite would swap red and blue.
+ */
+TEST_F(PixelFormatTest, WithSrgb_GivesTheTwinWithTheSameChannelOrder) {
+	EXPECT_EQ(WithSrgb(PixelFormat::RGBA8Unorm), PixelFormat::RGBA8UnormSrgb);
+	EXPECT_EQ(WithSrgb(PixelFormat::BGRA8Unorm), PixelFormat::BGRA8UnormSrgb);
+}
+
+/**
+ * @brief Test that WithSrgb leaves alone a format that already is sRGB, or has no twin
+ * @details A float target already holds linear values with enough precision: the scene would be stored in it as it is,
+ *			so "itself" is the right answer, and None would make the renderer fail to build its target.
+ */
+TEST_F(PixelFormatTest, WithSrgb_LeavesOtherFormatsUnchanged) {
+	EXPECT_EQ(WithSrgb(PixelFormat::RGBA8UnormSrgb), PixelFormat::RGBA8UnormSrgb);
+	EXPECT_EQ(WithSrgb(PixelFormat::RGBA16Float), PixelFormat::RGBA16Float);
+	EXPECT_EQ(WithSrgb(PixelFormat::R8Unorm), PixelFormat::R8Unorm);
+	EXPECT_EQ(WithSrgb(PixelFormat::Depth32Float), PixelFormat::Depth32Float);
+	EXPECT_EQ(WithSrgb(PixelFormat::None), PixelFormat::None);
+}
+
+/**
+ * @brief Test that WithoutSrgb undoes WithSrgb, and leaves every other format as it is
+ * @details It is the format of the view the ImGui overlay draws through on Metal: the same bytes, written as they are.
+ */
+TEST_F(PixelFormatTest, WithoutSrgb_IsTheInverseOfWithSrgb) {
+	EXPECT_EQ(WithoutSrgb(PixelFormat::RGBA8UnormSrgb), PixelFormat::RGBA8Unorm);
+	EXPECT_EQ(WithoutSrgb(PixelFormat::BGRA8UnormSrgb), PixelFormat::BGRA8Unorm);
+	EXPECT_EQ(WithoutSrgb(PixelFormat::BGRA8Unorm), PixelFormat::BGRA8Unorm);
+	EXPECT_EQ(WithoutSrgb(PixelFormat::RGBA16Float), PixelFormat::RGBA16Float);
+
+	for (const auto format: {PixelFormat::RGBA8Unorm, PixelFormat::BGRA8Unorm})
+		EXPECT_EQ(WithoutSrgb(WithSrgb(format)), format) << std::format("{}", format);
+}
+
+/**
+ * @brief Test that a format and its sRGB twin take the same number of bytes
+ * @details The twin is a different way of reading the same memory, which is what lets Metal view one as the other.
+ */
+TEST_F(PixelFormatTest, WithSrgb_KeepsTheSize) {
+	EXPECT_EQ(GetBytesPerPixel(WithSrgb(PixelFormat::RGBA8Unorm)), GetBytesPerPixel(PixelFormat::RGBA8Unorm));
+	EXPECT_EQ(GetBytesPerPixel(WithSrgb(PixelFormat::BGRA8Unorm)), GetBytesPerPixel(PixelFormat::BGRA8Unorm));
 }
 
 // ============================================================================

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-27
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-12-02
 //
 
 #include <Core/Render/Texture/Image.hpp>
@@ -80,7 +80,7 @@ protected:
 TEST_F(ImageTest, Load_DecodesAPngIntoRgba8) {
 	Write("imagetest://Two.png", std::as_bytes(std::span{TwoTexelRgbPng}));
 
-	const auto image = Core::Image::Load("imagetest://Two.png", Types::ColorSpace::Srgb);
+	const auto image = Core::Image::Load("imagetest://Two.png", Types::ColorSpace::Linear);
 
 	ASSERT_TRUE(image.has_value());
 	EXPECT_EQ(image->width, 2u);
@@ -94,25 +94,44 @@ TEST_F(ImageTest, Load_DecodesAPngIntoRgba8) {
 }
 
 /**
+ * @brief Test that the colour space picks the format and leaves the bytes alone
+ * @details Srgb and Linear decode to the very same bytes; only the format differs, which is what tells the GPU to
+ *			decode the texels when a shader reads them. Converting the bytes on the CPU instead would lose levels in
+ *			the darks, which is what the sRGB encoding is there to keep.
+ */
+TEST_F(ImageTest, Load_ColorSpaceChoosesTheFormatNotTheBytes) {
+	Write("imagetest://Two.png", std::as_bytes(std::span{TwoTexelRgbPng}));
+
+	const auto colour = Core::Image::Load("imagetest://Two.png", Types::ColorSpace::Srgb);
+	const auto data = Core::Image::Load("imagetest://Two.png", Types::ColorSpace::Linear);
+
+	ASSERT_TRUE(colour.has_value());
+	ASSERT_TRUE(data.has_value());
+	EXPECT_EQ(colour->format, Types::PixelFormat::RGBA8UnormSrgb);
+	EXPECT_EQ(data->format, Types::PixelFormat::RGBA8Unorm);
+	EXPECT_EQ(colour->pixels, data->pixels);
+}
+
+/**
  * @brief Test that a file which is not an image gives nothing, not an exception
  */
 TEST_F(ImageTest, Load_NotAnImage_ReturnsNothing) {
 	constexpr std::string_view text = "not an image";
 	Write("imagetest://Text.png", std::as_bytes(std::span{text}));
 
-	EXPECT_FALSE(Core::Image::Load("imagetest://Text.png").has_value());
+	EXPECT_FALSE(Core::Image::Load("imagetest://Text.png", Types::ColorSpace::Srgb).has_value());
 }
 
 /**
  * @brief Test that a missing file gives nothing, not an exception
  */
 TEST_F(ImageTest, Load_MissingFile_ReturnsNothing) {
-	EXPECT_FALSE(Core::Image::Load("imagetest://Missing.png").has_value());
+	EXPECT_FALSE(Core::Image::Load("imagetest://Missing.png", Types::ColorSpace::Srgb).has_value());
 }
 
 /**
  * @brief Test that a path through a mount that does not exist gives nothing
  */
 TEST_F(ImageTest, Load_UnknownMount_ReturnsNothing) {
-	EXPECT_FALSE(Core::Image::Load("nowhere://Logo.png").has_value());
+	EXPECT_FALSE(Core::Image::Load("nowhere://Logo.png", Types::ColorSpace::Srgb).has_value());
 }

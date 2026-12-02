@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-08-13
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-02
 #
 
 enable_testing()
@@ -20,6 +20,7 @@ set(KEYCODE_SOURCES
 
 set(RENDER_SOURCES
 	src/Types/Render/BlendFactorTests.cpp
+	src/Types/Render/ColorTests.cpp
 	src/Types/Render/GraphicsApiTests.cpp
 	src/Types/Render/PixelFormatTests.cpp
 	src/Types/Render/ShaderTests.cpp

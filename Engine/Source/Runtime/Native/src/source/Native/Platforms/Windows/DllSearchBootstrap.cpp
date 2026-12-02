@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-18
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-12-02
 //
 
 // Registers the executable's DLL/ subfolder as an additional DLL search directory before any

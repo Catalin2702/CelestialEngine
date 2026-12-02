@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-30
+// Updated: 2026-12-02
 //
 
 #include <Core/Render/Render.hpp>
@@ -490,6 +490,8 @@ TEST_F(ForwardRendererTest, Construction_CompositeTargetsTheSwapchainFormat) {
 
 /**
  * @brief Test that the scene colour is sized from the swapchain and reports the format pipelines must declare
+ * @details The format is the swapchain's sRGB twin (BGRA8UnormSrgb under BGRA8Unorm): the scene is shaded in linear
+ *			light and stored through the sRGB curve, and the composite encodes once for the plain swapchain.
  */
 TEST_F(ForwardRendererTest, BeginFrame_SizesTheSceneTargetToTheSwapchain) {
 	const auto renderer = MakeRenderer();
@@ -502,7 +504,8 @@ TEST_F(ForwardRendererTest, BeginFrame_SizesTheSceneTargetToTheSwapchain) {
 	EXPECT_EQ(sceneColor->GetWidth(), DefaultWidth);
 	EXPECT_EQ(sceneColor->GetHeight(), DefaultHeight);
 	EXPECT_EQ(sceneColor->GetFormat(), renderer->GetSceneColorFormat());
-	EXPECT_EQ(renderer->GetSceneColorFormat(), DefaultColorFormat);
+	EXPECT_EQ(renderer->GetSceneColorFormat(), Types::PixelFormat::BGRA8UnormSrgb);
+	EXPECT_EQ(Types::WithoutSrgb(renderer->GetSceneColorFormat()), DefaultColorFormat);
 }
 
 /**

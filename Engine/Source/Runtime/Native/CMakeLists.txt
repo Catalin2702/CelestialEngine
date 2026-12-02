@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-27
+# Updated: 2026-12-02
 #
 
 cmake_minimum_required(VERSION 4.1)
@@ -99,7 +99,7 @@ if(APPLE)
 		CE_APPLE_EXPORTS
 	)
 
-	# The root is src/include/Native/Platforms, not src/include: the headers keep being included as <Apple/...>.
+	# The root is src/include, like every other module: the headers are included as "Native/Platforms/Apple/...".
 	target_include_directories(CE_Apple PUBLIC
 		src/include/
 	)

@@ -4,10 +4,10 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <Apple/MetalCpp/AppKit/NsViewEventDispatcher.hpp>
+#include "Native/Platforms/Apple/MetalCpp/AppKit/NsViewEventDispatcher.hpp"
 
 #include <Tools/Tools.hpp>
 

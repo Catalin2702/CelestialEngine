@@ -2,9 +2,9 @@
 // Module: CelestialEngine/Engine/Source/Runtime/Native/Apple/MetalCpp/AppKit
 // File: NsWindowColorSpace.cpp
 // Created by: Catalin Chirosca
-// Created: 2026-12-01
+// Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-01
+// Updated: 2026-12-02
 //
 
 #include "Native/Platforms/Apple/MetalCpp/AppKit/NsWindowColorSpace.hpp"

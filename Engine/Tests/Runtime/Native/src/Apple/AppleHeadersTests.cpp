@@ -4,13 +4,13 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
 // The Apple umbrellas have to compile with nothing included before them.
-#include <Apple/MetalCpp/MetalCpp.hpp>
+#include "Native/Platforms/Apple/MetalCpp/MetalCpp.hpp"
 
-#include <Apple/Apple.hpp>
+#include "Native/Platforms/Apple/Apple.hpp"
 
 #include <gtest/gtest.h>
 

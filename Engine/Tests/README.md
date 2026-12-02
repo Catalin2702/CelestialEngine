@@ -109,9 +109,9 @@ girare anche senza display. Questo determina cosa è coperto:
 - **Core**: il parsing della riga di comando (compreso il valore di un'opzione sconosciuta, saltato con lei) e `Config`, lo stato dell'input (guidato dagli eventi dell'hub, non
   dal polling del sistema operativo), lo stack dei layer, la conversione dei tasti verso ImGui e il bridge verso il
   backend Metal di ImGui (solo che le funzioni esistano e linkino), la traduzione degli eventi degli hub (`GlfwEventHubDispatcher`, `CocoaEventHubDispatcher`), il
-  `ForwardRenderer` su device e swapchain finti (texture e sampler di un comando legati a `BASE_COLOR_TEXTURE_SLOT`,
+  `ForwardRenderer` su device e swapchain finti (target della scena gemello sRGB del formato della swapchain, texture e sampler di un comando legati a `BASE_COLOR_TEXTURE_SLOT`,
   niente per un comando senza texture), `Image::Load` attraverso il file system (un PNG su un mount temporaneo diventa
-  RGBA8, riga in alto per prima; file non immagine, mancante o mount sconosciuto danno `nullopt`), e che le finestre
+  RGBA8, riga in alto per prima; lo spazio colore sceglie il formato, `RGBA8UnormSrgb` o `RGBA8Unorm`, e non tocca i byte; file non immagine, mancante o mount sconosciuto danno `nullopt`), e che le finestre
   siano superfici dell'RHI (`RHI::I_Surface`).
 - **RHI**: le parti che non toccano la GPU - `BufferLayout`, descrittori di pass e pipeline, `Viewport`, la catena di
   mip di `TextureDescriptor` (`GetFullMipLevelCount` sul lato più lungo, `IsValidMipLevelCount`: da 1 alla catena
@@ -135,6 +135,7 @@ girare anche senza display. Questo determina cosa è coperto:
   `file:riga`) e un'estensione sconosciuta.
 - **Native**: i dispatcher AppKit/MetalKit, verificati sull'inoltro dei callback nativi (i
   puntatori `NS::Event` / `MTK::View` non vengono mai dereferenziati dai dispatcher, quindi bastano indirizzi finti).
+- **Types**: oltre a interi, key code e enum, la curva sRGB di `Types/Render/Color.hpp` (estremi fissi, 0.5 ↔ 0.214 / 0.735, tratto lineare vicino al nero, continuità ai raccordi, ogni byte 0-255 sopravvive a decodifica + codifica, alpha intatto, nomi di `ColorSpace`) e i gemelli sRGB di `PixelFormat` (`IsSrgb`, `WithSrgb` che tiene l'ordine dei canali e lascia stare float/depth/`None`, `WithoutSrgb` suo inverso, stessa dimensione).
 - **Events / Types / Define / Tools / Utility**: interamente coperti, non dipendono dalla piattaforma.
 - **IO**: `VirtualPath` senza disco, `FileSystem` su una cartella temporanea montata per ogni test. `Initialize` non
   viene chiamato: monterebbe le cartelle vere dell'utente (`~/Library/Application Support`, `~/Library/Caches`).

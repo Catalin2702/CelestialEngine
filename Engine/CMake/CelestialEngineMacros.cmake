@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-02-15
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-27
+# Updated: 2026-12-02
 #
 
 # The engine's build entry point: CE_Config and CE_Internal, the output layout (Out/, Modules/), the module
@@ -450,7 +450,7 @@ function(ce_enable_dll_bootstrap TARGET_NAME)
 	endif ()
 
 	target_sources(${TARGET_NAME} PRIVATE
-		"${CE_ENGINE_ROOT_DIR}/Source/Runtime/Native/src/source/Platforms/Windows/DllSearchBootstrap.cpp"
+		"${CE_ENGINE_ROOT_DIR}/Source/Runtime/Native/src/source/Native/Platforms/Windows/DllSearchBootstrap.cpp"
 	)
 
 	target_link_options(${TARGET_NAME} PRIVATE
