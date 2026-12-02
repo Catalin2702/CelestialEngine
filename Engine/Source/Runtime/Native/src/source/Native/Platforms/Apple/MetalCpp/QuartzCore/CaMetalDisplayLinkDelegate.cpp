@@ -7,7 +7,7 @@
 // Updated: 2026-11-27
 //
 
-#include "Apple/MetalCpp/QuartzCore/CaMetalDisplayLinkDelegate.hpp"
+#include "Native/Platforms/Apple/MetalCpp/QuartzCore/CaMetalDisplayLinkDelegate.hpp"
 
 #include <cassert>
 

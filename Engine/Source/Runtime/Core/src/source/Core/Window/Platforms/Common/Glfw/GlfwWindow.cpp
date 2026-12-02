@@ -25,6 +25,8 @@
 // exclusive monitor fullscreen (which hides the title-bar controls).
 #if CE_PLATFORM_MACOS
 	#define GLFW_EXPOSE_NATIVE_COCOA
+	#include "Native/Platforms/Apple/MetalCpp/AppKit/NsWindowColorSpace.hpp"
+
 	#include <GLFW/glfw3native.h>
 
 	#include <AppKit/AppKit.hpp>
@@ -368,6 +370,13 @@ void GlfwWindow::_InitWindow(const GlfwPlatform& platform) {
 
 	_AdoptNativeWindow();
 	_CacheSizes();
+
+#if CE_PLATFORM_MACOS
+	// The renderer writes sRGB pixels; without this macOS sends them to the display as they are, and the same colour
+	// comes out more saturated on a wide-gamut panel than it does through the Cocoa window, whose layer is tagged.
+	if (auto* const nsWindow = reinterpret_cast<NS::Window*>(glfwGetCocoaWindow(_glfwWindow.get()))) [[likely]]
+		Native::SetSrgbColorSpace(*nsWindow);
+#endif
 
 	// OpenGL has no entry points until a context is current and the loader has resolved them, and both are per-context
 	// facts the window owns - GLFW documents this exact sequence right after glfwCreateWindow. Every gl* call in the

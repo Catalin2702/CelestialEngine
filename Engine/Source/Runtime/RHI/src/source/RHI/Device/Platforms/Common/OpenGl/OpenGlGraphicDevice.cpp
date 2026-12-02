@@ -141,6 +141,16 @@ std::unique_ptr<I_CommandEncoder> OpenGlGraphicDevice::BeginRenderPass(const Ren
 		}
 	}
 
+	// On Metal an sRGB attachment always encodes what a pass writes, and blends on the decoded values. OpenGL does the
+	// same only while GL_FRAMEBUFFER_SRGB is on, and that switch is global: turned on for a pass into an sRGB target,
+	// off for everything else. Off matters as much as on: macOS can count the window's own framebuffer as sRGB, and
+	// the composite, which encodes in its shader, would then be encoded twice. Before the load actions, because a
+	// clear goes through the same conversion as a draw.
+	if (const auto* const colorTarget = descriptor.colors[0].target; colorTarget and Types::IsSrgb(colorTarget->GetFormat()))
+		glEnable(GL_FRAMEBUFFER_SRGB);
+	else
+		glDisable(GL_FRAMEBUFFER_SRGB);
+
 	ApplyLoadActions(descriptor);
 
 	if (_uniformBuffers[0] == 0)

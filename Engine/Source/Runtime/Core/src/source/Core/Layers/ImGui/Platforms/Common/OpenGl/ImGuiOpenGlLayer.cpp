@@ -105,6 +105,11 @@ void ImGuiOpenGlLayer::End() {
 
 	glViewport(0, 0, static_cast<int>(width), static_cast<int>(height));
 
+	// ImGui's colours are sRGB values and it blends them as they are, so its bytes must land in the scene target
+	// untouched. The scene pass left encoding on; with it off the sRGB target takes ImGui's values as stored bytes,
+	// and the composite's decode and re-encode hand them to the screen unchanged. The next pass sets the switch again.
+	glDisable(GL_FRAMEBUFFER_SRGB);
+
 	ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 }
 

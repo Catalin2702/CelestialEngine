@@ -61,6 +61,7 @@ class CE_CORE_API ImGuiMetalLayer final: public I_ImGuiLayer {
 	};
 
 	struct MetalFrameContext {
+		/// The scene target seen without the sRGB curve (see _PlainSceneView): what the overlay's pass draws into.
 		MTL::Texture* sceneTexture = nullptr;
 		/// Borrowed from the device: it is the frame's buffer, shared with every other pass.
 		MTL::CommandBuffer* commandBuffer = nullptr;
@@ -164,6 +165,16 @@ protected:
 	void _OnViewResized(Events::WindowResizeEvent& event) const override;
 
 private:
+	/**
+	 * @brief Gets the scene target as a texture of its plain twin format, the one the overlay draws into
+	 * @details ImGui's colours are sRGB values, blended as they are. Drawn into the sRGB scene target directly they
+	 *			would be encoded once more on write and come out washed out; through a BGRA8Unorm view of the same
+	 *			memory they land as the bytes ImGui meant, and the composite's decode and re-encode give them back
+	 *			unchanged. The view is a second way of reading the same texels, not a copy.
+	 */
+	[[nodiscard]] MTL::Texture* _PlainSceneView(MTL::Texture* sceneTexture);
+
+private:
 	/// The two halves of what used to be MetalContext: the device the ImGui backend allocates its font atlas and its
 	/// buffers on, and the swapchain that owns this frame's drawable. Borrowed - the renderer owns both, and it
 	/// outlives every layer.
@@ -172,6 +183,11 @@ private:
 
 	std::optional<std::reference_wrapper<const CocoaWindow>> _window; ///< Cached Cocoa window for the display size
 	MetalFrameContext _frameContext;    ///< Cached frame context for the current frame
+
+	/// The plain-format view of the scene target and the texture it was made from, remade when the renderer replaces
+	/// the target (a resize). Owned: a view keeps its texture alive, and this one is dropped with the layer.
+	NS::SharedPtr<MTL::Texture> _plainSceneView;
+	const MTL::Texture* _plainSceneViewSource = nullptr;
 
 	/// Owning tokens, ordered to match the enum above. The hub itself is not kept: each token already knows the
 	/// dispatcher it came from, so releasing the array is the whole of unsubscribing - including when the array is

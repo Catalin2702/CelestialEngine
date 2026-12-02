@@ -7,7 +7,7 @@
 // Updated: 2026-11-27
 //
 
-#include "Apple/MetalCpp/AppKit/NsWindowEventDispatcher.hpp"
+#include "Native/Platforms/Apple/MetalCpp/AppKit/NsWindowEventDispatcher.hpp"
 
 namespace CE::Native {
 

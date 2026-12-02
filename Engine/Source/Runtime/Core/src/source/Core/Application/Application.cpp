@@ -21,7 +21,7 @@
 
 // The pool is the platform's, not Metal's: AppKit autoreleases on every macOS frame, GLFW's NSWindow included.
 #if CE_PLATFORM_MACOS
-	#include "Apple/MetalCpp/Foundation/NsAutoreleasePool.hpp"
+	#include "Native/Platforms/Apple/MetalCpp/Foundation/NsAutoreleasePool.hpp"
 #endif
 
 #include "Types/Math/Glm.hpp"
@@ -360,9 +360,9 @@ void Application::_InitRenderer() {
 #endif
 
 	_renderer = I_Renderer::MakeRenderer(*_window, Props().graphicsApi);
-	_renderer->SetClearColor(glm::vec4{
+	_renderer->SetClearColor(Types::SrgbToLinear(glm::vec4{
 		0.1_f32, 0.1_f32, 0.1_f32, 1.0_f32
-	});
+	}));
 }
 
 void Application::_OnFrame() {

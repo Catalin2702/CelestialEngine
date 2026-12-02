@@ -12,7 +12,7 @@
 #ifndef CE_CORE_WINDOW_MAC_COCOAPLATFORM_HPP
 #define CE_CORE_WINDOW_MAC_COCOAPLATFORM_HPP
 
-#include "Apple/MetalCpp/AppKit/NsApplicationDelegate.hpp"
+#include "Native/Platforms/Apple/MetalCpp/AppKit/NsApplicationDelegate.hpp"
 #include "Core/Window/I_Platform.hpp"
 #include "Define/DynamicLinker.hpp"
 

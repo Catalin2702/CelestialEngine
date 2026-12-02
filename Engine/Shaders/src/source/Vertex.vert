@@ -14,23 +14,23 @@
 // them explicit, and they are what the back ends translate into each API's own slots.
 
 // The vertex buffer's elements, in BufferLayout order: element i is location i (and [[attribute(i)]] in Metal).
-layout(location = 0) in vec3 inputPosition;
-layout(location = 1) in vec4 inputColor;
+layout (location = 0) in vec3 inputPosition;
+layout (location = 1) in vec4 inputColor;
 
 // binding = Types::CAMERA_CONSTANTS_SLOT and Types::OBJECT_CONSTANTS_SLOT (Types/Render/ShaderConstants.hpp). The
 // block names are what OpenGL binds them by, so they stay the C++ struct names.
-layout(set = 0, binding = 1, std140) uniform CameraConstants {
-    mat4 viewProjection;
+layout (set = 0, binding = 1, std140) uniform CameraConstants {
+	mat4 viewProjection;
 } camera;
 
-layout(set = 0, binding = 2, std140) uniform ObjectConstants {
-    mat4 transform;
+layout (set = 0, binding = 2, std140) uniform ObjectConstants {
+	mat4 transform;
 } object;
 
 // Read by Fragment.frag at the same location.
-layout(location = 0) out vec4 color;
+layout (location = 0) out vec4 color;
 
 void main() {
-    color = inputColor;
-    gl_Position = camera.viewProjection * object.transform * vec4(inputPosition, 1.0);
+	color = inputColor;
+	gl_Position = camera.viewProjection * object.transform * vec4(inputPosition, 1.0);
 }

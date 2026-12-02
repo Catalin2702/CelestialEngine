@@ -105,6 +105,8 @@ public:
 
 	/**
 	 * @brief Sets the colour a default pass clears its target to
+	 * @param color Linear, like every colour the renderer takes: a colour picked on screen goes through
+	 *		  Types::SrgbToLinear first
 	 */
 	virtual void SetClearColor(glm::vec4 color) = 0;
 

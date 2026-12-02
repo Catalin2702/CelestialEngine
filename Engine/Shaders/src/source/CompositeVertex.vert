@@ -11,9 +11,9 @@
 
 // The composite pass's full-screen quad. Same vertex layout as the scene shaders, so the quad needs no BufferLayout of
 // its own; the colour is declared and unused.
-layout(location = 0) in vec3 inputPosition;
-layout(location = 1) in vec4 inputColor;
+layout (location = 0) in vec3 inputPosition;
+layout (location = 1) in vec4 inputColor;
 
 void main() {
-    gl_Position = vec4(inputPosition, 1.0);
+	gl_Position = vec4(inputPosition, 1.0);
 }

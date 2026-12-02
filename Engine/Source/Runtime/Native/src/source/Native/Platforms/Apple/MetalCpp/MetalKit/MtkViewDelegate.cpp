@@ -7,7 +7,7 @@
 // Updated: 2026-11-27
 //
 
-#include "Apple/MetalCpp/MetalKit/MtkViewDelegate.hpp"
+#include "Native/Platforms/Apple/MetalCpp/MetalKit/MtkViewDelegate.hpp"
 
 #include <cassert>
 

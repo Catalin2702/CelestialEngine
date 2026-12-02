@@ -32,9 +32,12 @@ ForwardRenderer::ForwardRenderer(std::unique_ptr<RHI::I_GraphicDevice> graphicDe
 	assert(_swapchain != nullptr and "ForwardRenderer::ForwardRenderer: The renderer was given no swapchain.");
 	assert(_graphicDevice->GetGraphicApi() == _swapchain->GetGraphicApi() and "ForwardRenderer::ForwardRenderer: The device and the swapchain were created for different graphics APIs.");
 
-	// The scene is rendered at the swapchain's own format, so the composite is a straight copy and every pipeline
-	// written against the back buffer keeps working unchanged. It is the format to change for HDR, and the only one.
-	_sceneColorFormat = _swapchain->GetColorFormat();
+	// The swapchain's layout with the sRGB curve: the scene is shaded in linear light, and an 8-bit target that stored
+	// linear values as they are would spend most of its 256 levels on highlights the eye barely tells apart, and band
+	// in the darks. Stored through the curve, the levels go where the eye needs them; the hardware decodes on read and
+	// encodes on write, and blending happens in between, on linear values. The composite encodes once more, for the
+	// swapchain, which stays plain. It is still the one format to change for HDR (RGBA16Float has no twin and is kept).
+	_sceneColorFormat = Types::WithSrgb(_swapchain->GetColorFormat());
 
 	// Up front, not on the first composite: it is built once, from shaders shipped in the bundle and a format already
 	// known here, so it either works for the whole run or for none of it. Building it inside the frame would turn a

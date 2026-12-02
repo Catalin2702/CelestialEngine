@@ -13,6 +13,7 @@
 #include "Core/Core.hpp"
 #include "Events/Events.hpp"
 #include "IO/FileSystem/FileSystem.hpp"
+#include "RHI/Conversion/Platforms/Mac/Metal/MetalConversion.hpp"
 #include "RHI/Device/Platforms/Mac/Metal/MetalGraphicDevice.hpp"
 #include "RHI/Swapchain/Platforms/Mac/Metal/MetalSwapchain.hpp"
 #include "RHI/Texture/Platforms/Mac/Metal/MetalTexture.hpp"
@@ -104,7 +105,7 @@ void ImGuiMetalLayer::Begin(const f32 deltaTime) {
 		return;
 	}
 
-	_frameContext.sceneTexture = static_cast<const RHI::MetalTexture*>(sceneColor)->GetTexture();
+	_frameContext.sceneTexture = _PlainSceneView(static_cast<const RHI::MetalTexture*>(sceneColor)->GetTexture());
 
 	// The frame's buffer, shared with the renderer's passes rather than one of our own: the overlay is another pass of
 	// the same frame, and Metal only orders a pass that loads against a pass that wrote within one command buffer.
@@ -297,6 +298,21 @@ void ImGuiMetalLayer::_OnViewResized(Events::WindowResizeEvent& event) const {
 
 	io.DisplaySize = ImVec2(static_cast<f32>(event.GetWidth()) / safeScale, static_cast<f32>(event.GetHeight()) / safeScale);
 	io.DisplayFramebufferScale = ImVec2(safeScale, safeScale);
+}
+MTL::Texture* ImGuiMetalLayer::_PlainSceneView(MTL::Texture* sceneTexture) {
+	const auto plainFormat = RHI::ToMetal(Types::WithoutSrgb(RHI::FromMetal(sceneTexture->pixelFormat())));
+
+	// A target that is not sRGB needs no view: ImGui can draw into it as it is.
+	if (plainFormat == sceneTexture->pixelFormat())
+		return sceneTexture;
+
+	// Once per target, not per frame: the renderer keeps the same texture until the window is resized.
+	if (sceneTexture != _plainSceneViewSource) {
+		_plainSceneView = NS::TransferPtr(sceneTexture->newTextureView(plainFormat));
+		_plainSceneViewSource = sceneTexture;
+	}
+
+	return _plainSceneView.get();
 }
 
 }

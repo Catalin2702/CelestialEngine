@@ -14,7 +14,7 @@
 
 #include "Define/DynamicLinker.hpp"
 
-#include "Apple/MetalCpp/MetalCpp.hpp"
+#include "Native/Platforms/Apple/MetalCpp/MetalCpp.hpp"
 #include "RHI/Surface/Mac/Metal/I_MetalSurface.hpp"
 #include "Core/Window/I_Window.hpp"
 #include "Types/Window/WindowProps.hpp"

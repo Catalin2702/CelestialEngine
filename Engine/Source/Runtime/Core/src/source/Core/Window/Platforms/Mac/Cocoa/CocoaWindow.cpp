@@ -21,6 +21,7 @@
 #include <objc/message.h>
 #include <objc/runtime.h>
 
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -29,6 +30,14 @@
 namespace CE::Core {
 
 namespace {
+
+struct CGColorSpaceDestructor {
+	void operator () (CGColorSpace* colorSpace) const {
+		CGColorSpaceRelease(colorSpace);
+	}
+};
+
+using CGColorSpacePtr = std::unique_ptr<CGColorSpace, CGColorSpaceDestructor>;
 
 // metal-cpp exposes no NSUserDefaults wrapper, so the fullscreen flag is persisted through the Obj-C runtime directly. This
 // mirrors what setFrameAutosaveName already does for the windowed frame, but for the native-fullscreen state (which AppKit only
@@ -101,11 +110,11 @@ f32 CocoaWindow::GetContentScale() const {
 }
 
 u32 CocoaWindow::GetRefreshRate() const {
-	auto* const window = _Native();
+	const auto* const window = _Native();
 	if (not window) [[unlikely]]
 		return 0;
 
-	auto* const screen = window->screen();
+	const auto* const screen = window->screen();
 	if (not screen) [[unlikely]]
 		return 0;
 
@@ -259,6 +268,13 @@ void CocoaWindow::_CreateView() {
 	// on setNeedsDisplay.
 	_view->setPaused(true);
 	_view->setEnableSetNeedsDisplay(false);
+
+	// The renderer writes sRGB pixels, and this is what tells macOS so, which then converts them for the display the
+	// window is on. MTKView already defaults to sRGB: set anyway, because the GLFW window makes the same promise
+	// explicitly and the two backends must not differ on a default that a future MetalKit could change.
+	if (const CGColorSpacePtr srgb{CGColorSpaceCreateWithName(kCGColorSpaceSRGB)}; srgb) [[likely]] {
+		_view->setColorSpace(srgb.get());
+	}
 
 	// Input arrives here rather than at the window: AppKit sends key and mouse events to the first responder, which is
 	// the view installed below.

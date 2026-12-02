@@ -11,48 +11,50 @@ cmake_minimum_required(VERSION 4.1)
 
 add_library(CE_Native INTERFACE)
 
-# One folder per platform under src/include/Platforms and src/source/Platforms: Apple (CE_Apple, below) and Windows
+# One folder per platform under src/include/Native/Platforms and src/source/Native/Platforms: Apple (CE_Apple, below) and Windows
 # (DllSearchBootstrap.cpp, compiled into each executable by ce_enable_dll_bootstrap, not into a library).
 if(APPLE)
 	set(APPLE_HEADERS
-		src/include/Platforms/Apple/Apple.hpp
+		src/include/Native/Platforms/Apple/Apple.hpp
 	)
 
 	# CE_Apple is the platform layer - AppKit, Foundation, MetalKit, QuartzCore through metal-cpp, and metal-cpp's own
 	# implementation - built whatever the backends. It knows no ImGui: the bridge to ImGui's Metal backend lives in Core,
 	# beside the layer that uses it, so the RHI (which links CE_Apple for metal-cpp) does not drag ImGui along.
 	set(METALCPP_HEADERS
-		src/include/Platforms/Apple/MetalCpp/MetalCpp.hpp
+		src/include/Native/Platforms/Apple/MetalCpp/MetalCpp.hpp
 
 		# AppKit
-		src/include/Platforms/Apple/MetalCpp/AppKit/NsApplicationDelegate.hpp
-		src/include/Platforms/Apple/MetalCpp/AppKit/NsViewEventDispatcher.hpp
-		src/include/Platforms/Apple/MetalCpp/AppKit/NsWindowEventDispatcher.hpp
+		src/include/Native/Platforms/Apple/MetalCpp/AppKit/NsApplicationDelegate.hpp
+		src/include/Native/Platforms/Apple/MetalCpp/AppKit/NsViewEventDispatcher.hpp
+		src/include/Native/Platforms/Apple/MetalCpp/AppKit/NsWindowColorSpace.hpp
+		src/include/Native/Platforms/Apple/MetalCpp/AppKit/NsWindowEventDispatcher.hpp
 
 		# Foundation
-		src/include/Platforms/Apple/MetalCpp/Foundation/NsAutoreleasePool.hpp
+		src/include/Native/Platforms/Apple/MetalCpp/Foundation/NsAutoreleasePool.hpp
 
 		# MetalKit
-		src/include/Platforms/Apple/MetalCpp/MetalKit/MtkViewDelegate.hpp
+		src/include/Native/Platforms/Apple/MetalCpp/MetalKit/MtkViewDelegate.hpp
 
 		# QuartzCore
-		src/include/Platforms/Apple/MetalCpp/QuartzCore/CaMetalDisplayLinkDelegate.hpp
+		src/include/Native/Platforms/Apple/MetalCpp/QuartzCore/CaMetalDisplayLinkDelegate.hpp
 	)
 
 	set(METALCPP_SOURCES
 		# AppKit
-		src/source/Platforms/Apple/MetalCpp/AppKit/NsApplicationDelegate.cpp
-		src/source/Platforms/Apple/MetalCpp/AppKit/NsViewEventDispatcher.cpp
-		src/source/Platforms/Apple/MetalCpp/AppKit/NsWindowEventDispatcher.cpp
+		src/source/Native/Platforms/Apple/MetalCpp/AppKit/NsApplicationDelegate.cpp
+		src/source/Native/Platforms/Apple/MetalCpp/AppKit/NsViewEventDispatcher.cpp
+		src/source/Native/Platforms/Apple/MetalCpp/AppKit/NsWindowColorSpace.cpp
+		src/source/Native/Platforms/Apple/MetalCpp/AppKit/NsWindowEventDispatcher.cpp
 
 		# Implementation
-		src/source/Platforms/Apple/MetalCpp/Implementation/MetalCppImplementation.cpp
+		src/source/Native/Platforms/Apple/MetalCpp/Implementation/MetalCppImplementation.cpp
 
 		# MetalKit
-		src/source/Platforms/Apple/MetalCpp/MetalKit/MtkViewDelegate.cpp
+		src/source/Native/Platforms/Apple/MetalCpp/MetalKit/MtkViewDelegate.cpp
 
 		# QuartzCore
-		src/source/Platforms/Apple/MetalCpp/QuartzCore/CaMetalDisplayLinkDelegate.cpp
+		src/source/Native/Platforms/Apple/MetalCpp/QuartzCore/CaMetalDisplayLinkDelegate.cpp
 	)
 
 	set(HEADERS
@@ -97,9 +99,9 @@ if(APPLE)
 		CE_APPLE_EXPORTS
 	)
 
-	# The root is src/include/Platforms, not src/include: the headers keep being included as <Apple/...>.
+	# The root is src/include/Native/Platforms, not src/include: the headers keep being included as <Apple/...>.
 	target_include_directories(CE_Apple PUBLIC
-		src/include/Platforms
+		src/include/
 	)
 
 	# Built into the build tree like every other module library, so nothing lands next to

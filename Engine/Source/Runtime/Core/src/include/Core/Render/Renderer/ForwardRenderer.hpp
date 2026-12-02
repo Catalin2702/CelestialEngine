@@ -94,8 +94,9 @@ public:
 
 	/**
 	 * @brief Gets the colour format a pipeline drawing into the scene must declare
-	 * @details Asked rather than taken from the swapchain, which is what every pipeline used to do: the two agree
-	 *			today and stop agreeing the moment the scene target becomes RGBA16Float for HDR.
+	 * @details Asked rather than taken from the swapchain, which is what every pipeline used to do: the scene is the
+	 *			swapchain's format with the sRGB curve (BGRA8UnormSrgb under a BGRA8Unorm swapchain), and becomes
+	 *			RGBA16Float the day the renderer goes HDR.
 	 */
 	[[nodiscard]] Types::PixelFormat GetSceneColorFormat() const override { return _sceneColorFormat; }
 

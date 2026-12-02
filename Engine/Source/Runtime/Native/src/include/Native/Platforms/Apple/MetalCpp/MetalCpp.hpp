@@ -22,14 +22,14 @@
 #ifndef CE_NATIVE_APPLE_METALCPP_METALCPP_HPP
 #define CE_NATIVE_APPLE_METALCPP_METALCPP_HPP
 
-#include "Apple/MetalCpp/AppKit/NsApplicationDelegate.hpp"
-#include "Apple/MetalCpp/AppKit/NsViewEventDispatcher.hpp"
-#include "Apple/MetalCpp/AppKit/NsWindowEventDispatcher.hpp"
+#include "Native/Platforms/Apple/MetalCpp/AppKit/NsApplicationDelegate.hpp"
+#include "Native/Platforms/Apple/MetalCpp/AppKit/NsViewEventDispatcher.hpp"
+#include "Native/Platforms/Apple/MetalCpp/AppKit/NsWindowEventDispatcher.hpp"
 
-#include "Apple/MetalCpp/Foundation/NsAutoreleasePool.hpp"
+#include "Native/Platforms/Apple/MetalCpp/Foundation/NsAutoreleasePool.hpp"
 
-#include "Apple/MetalCpp/MetalKit/MtkViewDelegate.hpp"
+#include "Native/Platforms/Apple/MetalCpp/MetalKit/MtkViewDelegate.hpp"
 
-#include "Apple/MetalCpp/QuartzCore/CaMetalDisplayLinkDelegate.hpp"
+#include "Native/Platforms/Apple/MetalCpp/QuartzCore/CaMetalDisplayLinkDelegate.hpp"
 
 #endif //CE_NATIVE_APPLE_METALCPP_METALCPP_HPP
