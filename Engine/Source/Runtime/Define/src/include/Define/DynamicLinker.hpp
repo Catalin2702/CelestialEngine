@@ -32,7 +32,7 @@
 #endif
 
 /**
- * @def CE_CORE_API / CE_EVENTS_API / CE_IO_API / CE_RHI_API / CE_TOOLS_API / CE_TYPES_API / CE_UTILITY_API / CE_APPLE_API
+ * @def CE_ASYNC_API / CE_CORE_API / CE_EVENTS_API / CE_IO_API / CE_RHI_API / CE_TOOLS_API / CE_TYPES_API / CE_UTILITY_API / CE_APPLE_API
  * @brief Per-module export/import macros
  * @details Each shared-library module defines its own CE_<MODULE>_EXPORTS (PRIVATE compile
  *			definition) only while building that module. Every other module, which only ever
@@ -40,6 +40,13 @@
  *			shared macro cannot work here: a module that exports its own classes would also
  *			(incorrectly) export classes it merely includes from another module.
  */
+
+#ifdef CE_ASYNC_EXPORTS
+	#define CE_ASYNC_API CE_API_EXPORT
+#else
+	#define CE_ASYNC_API CE_API_IMPORT
+#endif
+
 #ifdef CE_CORE_EXPORTS
 	#define CE_CORE_API CE_API_EXPORT
 #else

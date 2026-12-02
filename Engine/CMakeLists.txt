@@ -45,6 +45,7 @@ if (APPLE)
 endif ()
 
 # Runtime: the module libraries every application links
+add_subdirectory(Source/Runtime/Async)
 add_subdirectory(Source/Runtime/Core)
 add_subdirectory(Source/Runtime/Define)
 add_subdirectory(Source/Runtime/Events)
@@ -73,6 +74,7 @@ add_library(CE_Engine INTERFACE
 
 # Modules
 target_link_libraries(CE_Engine INTERFACE
+	CE_Async
 	CE_Config
 	CE_Core
 	CE_Define

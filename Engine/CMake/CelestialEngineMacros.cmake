@@ -245,6 +245,7 @@ endfunction()
 # (.dll / .so) is redirected into the DLL/ subfolder below, so Out/<config>/ only holds
 # executables.
 set(CE_MODULE_DLL_NAMES
+	CE_Async
 	CE_Core
 	CE_Events
 	CE_IO

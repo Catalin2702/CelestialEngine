@@ -1,0 +1,93 @@
+#
+# Module: CelestialEngine/Engine/Source/Runtime/Async
+# File: CMakeLists.txt
+# Created by: Catalin Chirosca
+# Created: 2026-12-02
+# Updated by: Catalin Chirosca
+# Updated: 2026-12-02
+#
+
+# region Headers
+
+set(JOB_HEADERS
+
+)
+
+set(MAINTHREAD_HEADERS
+
+)
+
+set(HEADERS
+	${JOB_HEADERS}
+	${MAINTHREAD_HEADERS}
+
+	src/include/Async/Async.hpp
+)
+
+# endregion
+
+# region Sources
+
+set(JOB_SOURCES
+
+)
+
+set(MAINTHREAD_SOURCES
+
+)
+
+set(SOURCES
+	${JOB_SOURCES}
+	${MAINTHREAD_SOURCES}
+)
+
+# endregion
+
+add_library(CE_Async SHARED
+	${HEADERS}
+	${SOURCES}
+)
+
+set_target_properties(CE_Async PROPERTIES
+	LINKER_LANGUAGE CXX
+	VERSION ${PROJECT_VERSION}
+	SOVERSION ${PROJECT_VERSION}
+)
+
+# Keeps Out/<config>/ down to just executables: the library goes to its DLL/ subfolder on Windows and Linux, and to
+# <build>/Modules/<config>/ on macOS (see ce_set_module_library_output)
+ce_set_module_library_output(CE_Async)
+
+# Lets it find its own sibling module libraries wherever it ends up (DLL/, beside a Tests/*.exe, or
+# CelestialEngine.app/Contents/Frameworks)
+ce_configure_module_library_rpath(CE_Async)
+
+# Work on other threads, and the way back to the main one - knowing nothing of what the work is: no file system, no
+# graphics, no logger. Types for the integer aliases (u32) the headers use; nothing else, so IO, Core and a command-line
+# tool can all build on it.
+target_link_libraries(CE_Async PUBLIC
+	CE_Config
+	CE_Define
+	CE_Types
+)
+
+# The worker threads. Nothing to link on macOS, where threads are part of the C library; on Linux with an older glibc
+# this is what brings in pthread. PRIVATE: std::jthread in the headers needs no library of its own, the threads are
+# started and joined in JobSystem.cpp.
+find_package(Threads REQUIRED)
+target_link_libraries(CE_Async PRIVATE
+	Threads::Threads
+)
+
+target_include_directories(CE_Async PUBLIC
+	src/include
+)
+
+# Engine-internal: unlocks the CE_CORE_* logging macros (see CE_Internal in CelestialEngineMacros.cmake)
+target_link_libraries(CE_Async PRIVATE
+	CE_Internal
+)
+
+target_compile_definitions(CE_Async PRIVATE
+	CE_ASYNC_EXPORTS
+)
