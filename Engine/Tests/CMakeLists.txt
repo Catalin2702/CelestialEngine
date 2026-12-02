@@ -20,6 +20,7 @@ find_package(GTest CONFIG REQUIRED)
 
 enable_testing()
 
+add_subdirectory(Runtime/Async)
 add_subdirectory(Runtime/Core)
 add_subdirectory(Runtime/Define)
 add_subdirectory(Runtime/Events)

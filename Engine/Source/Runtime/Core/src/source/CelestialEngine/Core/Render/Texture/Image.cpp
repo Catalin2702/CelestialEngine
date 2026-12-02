@@ -48,7 +48,7 @@ std::optional<Image> Image::Load(const std::string_view path, const Types::Color
 std::optional<Image> Image::Decode(const std::span<const std::byte> bytes, const Types::ColorSpace colorSpace, const std::string_view name) {
 	// stb measures its input with an int.
 	if (bytes.size() > static_cast<size_t>(std::numeric_limits<i32>::max())) [[unlikely]] {
-		CE_CORE_ERROR("Image::Load: '{}' is {} bytes, more than the decoder can read!", name, bytes.size());
+		CE_CORE_ERROR("Image::Decode: '{}' is {} bytes, more than the decoder can read!", name, bytes.size());
 		return std::nullopt;
 	}
 
@@ -66,7 +66,7 @@ std::optional<Image> Image::Decode(const std::span<const std::byte> bytes, const
 		&width, &height, &channelsInFile, RequestedChannels
 	)};
 	if (not pixels) [[unlikely]] {
-		CE_CORE_ERROR("Image::Load: Cannot decode '{}' ({})", name, stbi_failure_reason());
+		CE_CORE_ERROR("Image::Decode: Cannot decode '{}' ({})", name, stbi_failure_reason());
 		return std::nullopt;
 	}
 

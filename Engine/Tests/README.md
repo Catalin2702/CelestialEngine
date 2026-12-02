@@ -17,11 +17,12 @@ Engine/Tests/
 ├── Programs/
 │   └── ShaderCompiler/  # Test di CE_ShaderCompiler, eseguito come lo esegue la build (data/: shader di prova)
 └── Runtime/
+    ├── Async/      # Test per CE_Async (JobHandle, JobPriority, MainThreadQueue, JobSystem: priorità, pausa, cancellazione, distruzione)
     ├── Core/       # Test per CE_Core (CMD, Config, Input, Layers e helper ImGui, bridge ImGui-Metal, Hub e codici tasto GLFW/Cocoa,
     │               #   camera, ForwardRenderer con un RHI finto, decodifica delle immagini)
     ├── Define/     # Test per CE_Define (BIND_FN_*)
     ├── Events/     # Test per CE_Events (eventi e macro EVENT_CLASS_*)
-    ├── IO/         # Test per CE_IO (VirtualPath: Parse, Compose, Mount; FileSystem su cartelle temporanee)
+    ├── IO/         # Test per CE_IO (VirtualPath: Parse, Compose, Mount; FileSystem su cartelle temporanee; AsyncFileReader)
     ├── Native/     # Test per CE_Native (dispatcher AppKit/MetalKit)
     ├── RHI/        # Test per CE_RHI (header, BufferLayout, descrittori, Viewport, conversioni OpenGL dei sampler e degli altri tipi, riflessione degli shader)
     ├── Tools/      # Test per CE_Tools (logging)
@@ -89,6 +90,7 @@ Gli eseguibili stanno nella cartella di build, in `Out/<config>/Tests/`, e accet
 
 | Eseguibile         | Test CTest    | Label              |
 |--------------------|---------------|--------------------|
+| `CE_TestsAsync`    | `AsyncTests`  | `Engine;Async`     |
 | `CE_TestsCore`     | `CoreTests`   | `Engine;Core`      |
 | `CE_TestsDefine`   | `DefineTests` | `Engine;Define`    |
 | `CE_TestsEvents`   | `EventsTests` | `Engine;Events`    |
@@ -111,7 +113,7 @@ girare anche senza display. Questo determina cosa è coperto:
   backend Metal di ImGui (solo che le funzioni esistano e linkino), la traduzione degli eventi degli hub (`GlfwEventHubDispatcher`, `CocoaEventHubDispatcher`), il
   `ForwardRenderer` su device e swapchain finti (target della scena gemello sRGB del formato della swapchain, texture e sampler di un comando legati a `BASE_COLOR_TEXTURE_SLOT`,
   niente per un comando senza texture), `Image::Load` attraverso il file system (un PNG su un mount temporaneo diventa
-  RGBA8, riga in alto per prima; lo spazio colore sceglie il formato, `RGBA8UnormSrgb` o `RGBA8Unorm`, e non tocca i byte; file non immagine, mancante o mount sconosciuto danno `nullopt`), e che le finestre
+  RGBA8, riga in alto per prima; lo spazio colore sceglie il formato, `RGBA8UnormSrgb` o `RGBA8Unorm`, e non tocca i byte; file non immagine, mancante o mount sconosciuto danno `nullopt`), `Image::Decode` su byte già in memoria (stessa immagine di `Load`; byte che non sono un'immagine o vuoti danno `nullopt`), e che le finestre
   siano superfici dell'RHI (`RHI::I_Surface`).
 - **RHI**: le parti che non toccano la GPU - `BufferLayout`, descrittori di pass e pipeline, `Viewport`, la catena di
   mip di `TextureDescriptor` (`GetFullMipLevelCount` sul lato più lungo, `IsValidMipLevelCount`: da 1 alla catena
@@ -139,6 +141,16 @@ girare anche senza display. Questo determina cosa è coperto:
 - **Events / Types / Define / Tools / Utility**: interamente coperti, non dipendono dalla piattaforma.
 - **IO**: `VirtualPath` senza disco, `FileSystem` su una cartella temporanea montata per ogni test. `Initialize` non
   viene chiamato: monterebbe le cartelle vere dell'utente (`~/Library/Application Support`, `~/Library/Caches`).
+  `AsyncFileReader`: i byte arrivano al completamento sul thread che svuota la `MainThreadQueue`, un file mancante dà
+  `NotFound`, il percorso viene copiato (la stringa del chiamante può cambiare subito), la priorità viene rispettata e
+  un job cancellato non chiama il completamento.
+- **Async**: tutto senza GPU né finestre. `JobHandle` vuoto e move-only, nomi e ordine di `JobPriority`; la
+  `MainThreadQueue` esegue una volta, in ordine, sul thread di `Drain`, salta i token fermati (anche fermati da un task
+  dello stesso `Drain`), rimanda al `Drain` successivo quello che un task posta, e non chiama niente nel distruttore; il
+  `JobSystem` consegna risultati e `void`, serve per priorità e poi per ordine d'arrivo, rispetta `Pause`/`Resume`,
+  cancella prima, durante e dopo il lavoro (anche distruggendo, spostando o riassegnando l'handle), e nel distruttore
+  scarta i job in attesa e aspetta quello in corso. Un test di carico (4 worker, 64 job) controlla che ogni job giri
+  una volta sola.
 
 Non sono coperti da test automatici i componenti che richiedono una finestra o una GPU reale: `GlfwWindow`,
 `CocoaWindow`, `Application`, le piattaforme (`GlfwPlatform`, `CocoaPlatform`), i device e le swapchain

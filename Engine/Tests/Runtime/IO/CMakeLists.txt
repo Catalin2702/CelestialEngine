@@ -4,13 +4,16 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-24
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-02
 #
 
 enable_testing()
 
 set(SOURCES
 	src/IOHeadersTests.cpp
+
+	# Async
+	src/IO/Async/AsyncFileReaderTests.cpp
 
 	# FileSystem
 	src/IO/FileSystem/FileSystemTests.cpp

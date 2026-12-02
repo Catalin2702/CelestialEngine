@@ -21,4 +21,5 @@ TEST(IOHeadersTest, Umbrella_ExposesTheModule) {
 	EXPECT_TRUE(std::is_class_v<CE::IO::FileSystem>);
 	EXPECT_TRUE(std::is_class_v<CE::IO::VirtualPath>);
 	EXPECT_TRUE(std::is_enum_v<CE::IO::FileSystemError>);
+	EXPECT_TRUE(std::is_class_v<CE::IO::AsyncFileReader>);
 }

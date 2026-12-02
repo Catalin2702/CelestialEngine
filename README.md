@@ -7,7 +7,8 @@
 ## 🚀 Key Features
 * **Modern C++ Core:** Gestione della memoria tramite smart pointers e custom allocators.
 * **RHI (`CE_RHI`):** modulo a sé con device, buffer, pipeline, shader e swapchain per OpenGL e Metal; il renderer in `CE_Core` lo usa solo tramite interfacce, e le finestre gli offrono una `RHI::I_Surface`.
-* **Virtual File System (`CE_IO`):** percorsi `engine://`, `resources://` (sola lettura, file distribuiti con l'app) e `config://`, `cache://` (lettura/scrittura, per applicazione); errori tramite `std::expected`, scritture atomiche.
+* **Virtual File System (`CE_IO`):** percorsi `engine://`, `resources://` (sola lettura, file distribuiti con l'app) e `config://`, `cache://` (lettura/scrittura, per applicazione); errori tramite `std::expected`, scritture atomiche; letture asincrone con `IO::AsyncFileReader`, su thread propri.
+* **Lavoro asincrono (`CE_Async`):** `JobSystem` con priorità e worker fissi, cancellazione RAII con `JobHandle` (`std::stop_source`), e `MainThreadQueue` per riportare i risultati sul thread principale all'inizio di ogni `Tick`; il Sandbox carica il logo leggendo, decodificando e creando la texture senza bloccare il frame.
 * **Shader scritti una volta sola:** sorgenti GLSL in stile Vulkan (`Engine/Shaders`), compilati durante la build da `CE_ShaderCompiler` (glslang → SPIR-V → SPIRV-Cross) in MSL per Metal (poi `.metallib`) e GLSL 4.10 per OpenGL, con un file di riflessione per shader che i test confrontano con le costanti C++.
 * **Contenuto dell'applicazione:** `ce_configure_application(... CONTENT <dir>)` copia i file dell'app in `Resources/Content`, letti tramite `resources://`.
 

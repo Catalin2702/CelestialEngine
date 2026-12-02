@@ -135,3 +135,36 @@ TEST_F(ImageTest, Load_MissingFile_ReturnsNothing) {
 TEST_F(ImageTest, Load_UnknownMount_ReturnsNothing) {
 	EXPECT_FALSE(Core::Image::Load("nowhere://Logo.png", Types::ColorSpace::Srgb).has_value());
 }
+
+// ============================================================================
+// Decode Tests
+// ============================================================================
+
+/**
+ * @brief Test that bytes already in memory decode like the same file loaded from disk
+ * @details What an asynchronous read hands over: Decode must give the same image as Load, with no file system involved.
+ */
+TEST_F(ImageTest, Decode_MatchesLoad) {
+	const auto bytes = std::as_bytes(std::span{TwoTexelRgbPng});
+	Write("imagetest://Two.png", bytes);
+
+	const auto decoded = Core::Image::Decode(bytes, Types::ColorSpace::Srgb, "TwoTexelRgbPng");
+	const auto loaded = Core::Image::Load("imagetest://Two.png", Types::ColorSpace::Srgb);
+
+	ASSERT_TRUE(decoded.has_value());
+	ASSERT_TRUE(loaded.has_value());
+	EXPECT_EQ(decoded->width, loaded->width);
+	EXPECT_EQ(decoded->height, loaded->height);
+	EXPECT_EQ(decoded->format, loaded->format);
+	EXPECT_EQ(decoded->pixels, loaded->pixels);
+}
+
+/**
+ * @brief Test that bytes which are not an image decode to nothing, and that nothing at all does too
+ */
+TEST_F(ImageTest, Decode_NotAnImage_ReturnsNothing) {
+	constexpr std::string_view text = "not an image";
+
+	EXPECT_FALSE(Core::Image::Decode(std::as_bytes(std::span{text}), Types::ColorSpace::Srgb, "text").has_value());
+	EXPECT_FALSE(Core::Image::Decode({}, Types::ColorSpace::Srgb, "empty").has_value());
+}
