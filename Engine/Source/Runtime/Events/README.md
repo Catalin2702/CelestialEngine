@@ -1,30 +1,32 @@
 # CE_Events
 
-I tipi degli eventi che l'engine fa passare dagli hub ai layer: tastiera, mouse, finestra, applicazione, render.
+The event types the engine passes from the hubs to the layers: keyboard, mouse, window, application, render.
 
 Umbrella: `<CelestialEngine/Events/Events.hpp>`.
 
-## Contenuto
+## Contents
 
-| Header | Eventi |
+| Header | Events |
 |--------|--------|
-| `Events/I_Event.hpp` | La base: `GetEventType`, `GetName`, `IsInCategory`, `Consume` / `IsHandled`, `IsMutable`, `ToString`; `EventType` ed `EventCategory`. |
-| `Events/KeyEvent.hpp` | `KeyPressedEvent` (con il conteggio delle ripetizioni), `KeyReleasedEvent`, `KeyTypedEvent`. |
+| `Events/I_Event.hpp` | The base: `GetEventType`, `GetName`, `IsInCategory`, `Consume` / `IsHandled`, `IsMutable`, `ToString`; `EventType` and `EventCategory`. |
+| `Events/KeyEvent.hpp` | `KeyPressedEvent` (with its repeat count), `KeyReleasedEvent`, `KeyTypedEvent`. |
 | `Events/MouseEvent.hpp` | `MouseButtonPressedEvent`, `MouseButtonReleasedEvent`, `MouseMovedEvent`, `MouseDraggedEvent`, `MouseWheelScrolledEvent`. |
 | `Events/WindowEvent.hpp` | `WindowResizeEvent`, `WindowCloseEvent`, `WindowFocusEvent`, `WindowCursorModeEvent`. |
 | `Events/ApplicationEvent.hpp` | `AppTickEvent`, `AppUpdateEvent`, `AppRenderEvent`. |
 | `Events/RenderEvent.hpp` | `VSyncEvent`. |
-| `Events/GenericEvent.hpp` | `ErrorEvent` (codice e descrizione). |
-| `Events/EventMacros.hpp` | `EVENT_CLASS_TYPE` ed `EVENT_CLASS_CATEGORY`, che scrivono i metodi di tipo e di categoria di un evento nuovo. |
+| `Events/GenericEvent.hpp` | `ErrorEvent` (code and description). |
+| `Events/EventMacros.hpp` | `EVENT_CLASS_TYPE` and `EVENT_CLASS_CATEGORY`, which write a new event's type and category methods. |
 
-## Regole d'uso
+## Usage rules
 
-Un evento immutabile non si può consumare: `Consume` lo lascia non gestito, così arriva a tutti i layer.
+An immutable event cannot be consumed: `Consume` leaves it unhandled, so it reaches every layer.
 
-## Dipendenze
+## Dependencies
 
-PUBLIC `CE_Config`, `CE_Define`, `CE_Types` (codici tasto, modalità del cursore).
+PUBLIC `CE_Config`, `CE_Define`, `CE_Types` (key codes, cursor modes).
 
 ---
 
-← [README principale](../../../../README.md) · [Test del modulo](../../../../Engine/Tests/Runtime/Events/README.md)
+← [Main README](../../../../README.md) · [Module tests](../../../../Engine/Tests/Runtime/Events/README.md)
+
+<br><br>

@@ -1,25 +1,27 @@
-# Test CMake
+# CMake tests
 
-Test del codice CMake dell'engine, eseguiti con `cmake -P` senza configurare un progetto. Label `Engine;CMake`.
+Tests of the engine's CMake code, run with `cmake -P` without configuring a project. Label `Engine;CMake`.
 
 ```bash
-ctest --preset test-preset-clang-multi -C Debug -L CMake -V   # -V mostra le righe [ OK ] / [ FAILED ] di ogni file
+ctest --preset test-preset-clang-multi -C Debug -L CMake -V   # -V shows each file's [ OK ] / [ FAILED ] line
 ```
 
-| Cartella | Test CTest | Cosa copre |
-|----------|------------|------------|
-| `Runtime/` | `CMakeRuntimeTests` | Il CMake che configura l'engine. `RenderBackendsTests`: `CE_RENDER_BACKENDS` risolto in backend, default, finestre derivate e feature vcpkg (maiuscole e minuscole, virgole, duplicati, `All` e `Native` espansi sul posto); nomi sconosciuti, selezione vuota e backend non implementati rifiutati, ognuno con il suo motivo. |
-| `Applications/` | `CMakeApplicationTests` | Il CMake con cui si costruiscono app e programmi. `ApplicationContentTests`: `ce_collect_application_content` su una cartella finta (file annidati, ordine, `.DS_Store` e `.git/` esclusi). |
-| `Support/` | - | Non sono test: `RunCMakeTests.cmake` è il runner delle suite, `Expect.cmake` contiene i controlli condivisi. |
+| Folder | CTest test | What it covers |
+|--------|------------|----------------|
+| `Runtime/` | `CMakeRuntimeTests` | The CMake that configures the engine. `RenderBackendsTests`: `CE_RENDER_BACKENDS` resolved into backends, default, derived window backends and vcpkg features (case, commas, duplicates, `All` and `Native` expanded in place); unknown names, an empty selection and unimplemented backends refused, each with its reason. |
+| `Applications/` | `CMakeApplicationTests` | The CMake applications and programs are built with. `ApplicationContentTests`: `ce_collect_application_content` on a fake folder (nested files, order, `.DS_Store` and `.git/` left out). |
+| `Support/` | - | Not tests: `RunCMakeTests.cmake` runs the suites, `Expect.cmake` holds the shared checks. |
 
-## Aggiungere un test
+## Adding a test
 
-Un file `<Nome>Tests.cmake` in `Runtime/` o in `Applications/`: la suite lo trova da sola, senza toccare nessun
-`CMakeLists.txt`. Ogni file gira in un suo processo `cmake -P` e riceve `CE_ENGINE_CMAKE_DIR`, `SUPPORT_DIR` e una
-`WORK_DIR` vuota tutta sua. Include `${SUPPORT_DIR}/Expect.cmake` per `expect_equal`, `expect_match` e
-`run_cmake_script` (per il codice che si ferma con `FATAL_ERROR`, da eseguire in un processo a parte). Un `FATAL_ERROR`
-fa fallire il file.
+A `<Name>Tests.cmake` file in `Runtime/` or `Applications/`: the suite finds it by itself, with no `CMakeLists.txt` to
+touch. Each file runs in its own `cmake -P` process and gets `CE_ENGINE_CMAKE_DIR`, `SUPPORT_DIR` and an empty
+`WORK_DIR` of its own. It includes `${SUPPORT_DIR}/Expect.cmake` for `expect_equal`, `expect_match` and
+`run_cmake_script` (for code that stops with `FATAL_ERROR`, to run in a separate process). A `FATAL_ERROR` fails the
+file.
 
 ---
 
-← [Tutti i test](../README.md)
+← [All tests](../README.md)
+
+<br><br>

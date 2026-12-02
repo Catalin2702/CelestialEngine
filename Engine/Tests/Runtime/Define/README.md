@@ -1,16 +1,18 @@
-# Test di `CE_Define`
+# `CE_Define` tests
 
-Eseguibile `CE_TestsDefine`, test CTest `DefineTests`, label `Engine;Define`.
+Executable `CE_TestsDefine`, CTest test `DefineTests`, label `Engine;Define`.
 
 ```bash
 ctest --preset test-preset-clang-multi -C Debug -L Define
 ./.exclude/build/clang/Out/Debug/Tests/CE_TestsDefine --gtest_filter='<Suite>.*'
 ```
 
-| File | Cosa copre |
-|------|------------|
-| `src/CompilationTests.cpp` | Le macro `BIND_FN_*`: creano una lambda utilizzabile come `std::function`, inoltrano gli argomenti (perfect forwarding), e le varianti `_ON` legano un'istanza diversa da `this`. |
+| File | What it covers |
+|------|----------------|
+| `src/CompilationTests.cpp` | The `BIND_FN_*` macros: they make a lambda usable as a `std::function`, forward the arguments (perfect forwarding), and the `_ON` variants bind an instance other than `this`. |
 
 ---
 
-← [Tutti i test](../../README.md) · [Modulo `CE_Define`](../../../Source/Runtime/Define/README.md)
+← [All tests](../../README.md) · [`CE_Define` module](../../../Source/Runtime/Define/README.md)
+
+<br><br>

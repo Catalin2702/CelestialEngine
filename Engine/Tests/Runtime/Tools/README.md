@@ -1,19 +1,21 @@
-# Test di `CE_Tools`
+# `CE_Tools` tests
 
-Eseguibile `CE_TestsTools`, test CTest `ToolsTests`, label `Engine;Tools`.
+Executable `CE_TestsTools`, CTest test `ToolsTests`, label `Engine;Tools`.
 
 ```bash
 ctest --preset test-preset-clang-multi -C Debug -L Tools
 ./.exclude/build/clang/Out/Debug/Tests/CE_TestsTools --gtest_filter='<Suite>.*'
 ```
 
-| File | Cosa copre |
-|------|------------|
-| `src/Tools/Log/LogTests.cpp` | `Log::Init` e `Shutdown` ripetuti o fuori ordine non danno errori. Un nome inutilizzabile non rompe niente. Una seconda `Init` con un altro nome tiene i logger della prima. Core e client sono due logger distinti e validi dopo `Init`. |
+| File | What it covers |
+|------|----------------|
+| `src/Tools/Log/LogTests.cpp` | Repeated or out-of-order `Log::Init` and `Shutdown` raise no error. An unusable name breaks nothing. A second `Init` with another name keeps the first one's loggers. Core and client are two distinct loggers, both valid after `Init`. |
 
-I test chiamano `Log::Init()` senza nome, quindi scrivono solo su stderr e mai nel file di log di un'applicazione,
-nemmeno in Dist.
+The tests call `Log::Init()` with no name, so they write to stderr only and never to an application's log file, not
+even in Dist.
 
 ---
 
-← [Tutti i test](../../README.md) · [Modulo `CE_Tools`](../../../Source/Runtime/Tools/README.md)
+← [All tests](../../README.md) · [`CE_Tools` module](../../../Source/Runtime/Tools/README.md)
+
+<br><br>

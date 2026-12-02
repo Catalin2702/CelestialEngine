@@ -1,24 +1,25 @@
-# Test di `CE_Async`
+# `CE_Async` tests
 
-Eseguibile `CE_TestsAsync`, test CTest `AsyncTests`, label `Engine;Async`.
+Executable `CE_TestsAsync`, CTest test `AsyncTests`, label `Engine;Async`.
 
 ```bash
 ctest --preset test-preset-clang-multi -C Debug -L Async
 ./.exclude/build/clang/Out/Debug/Tests/CE_TestsAsync --gtest_filter='<Suite>.*'
 ```
 
-Tutti senza GPU né finestre, con thread veri.
+All without GPU or windows, on real threads.
 
-| File | Cosa copre |
-|------|------------|
-| `src/AsyncHeadersTests.cpp` | L'umbrella espone tutto il modulo e non tira dentro né IO né spdlog. `JobHandle` è move-only; `JobSystem` e `MainThreadQueue` non si copiano né si spostano. |
-| `src/Async/Job/JobHandleTests.cpp` | Un handle costruito vuoto non è valido. Nomi e ordine di `JobPriority`. |
-| `src/Async/MainThread/MainThreadQueueTests.cpp` | `Drain` esegue ogni task una volta, in ordine, sul thread che svuota. Salta i token fermati, anche quelli fermati da un task dello stesso `Drain`. Quello che un task posta gira al `Drain` successivo. Il distruttore non chiama niente. |
-| `src/Async/Job/JobSystemTests.cpp` | Consegna di un risultato e di `void`. Il lavoro gira su un worker, il completamento sul thread di `Drain`, una volta sola. `Submit` da dentro un completamento. Ordine per priorità e poi d'arrivo (C B D A). `Pause` / `Resume`. Cancellazione prima, durante e dopo il lavoro: con `Cancel`, distruggendo l'handle, spostandolo o riassegnandolo. Il distruttore scarta i job in attesa e aspetta quello in corso. Un test di carico (4 worker, 64 job) controlla che ogni job giri una volta sola. |
+| File | What it covers |
+|------|----------------|
+| `src/AsyncHeadersTests.cpp` | The umbrella exposes the whole module and pulls in neither IO nor spdlog. `JobHandle` is move-only; `JobSystem` and `MainThreadQueue` can be neither copied nor moved. |
+| `src/Async/Job/JobHandleTests.cpp` | A default-constructed handle is not valid. `JobPriority`'s names and order. |
+| `src/Async/MainThread/MainThreadQueueTests.cpp` | `Drain` runs each task once, in order, on the draining thread. It skips stopped tokens, even those stopped by a task of the same `Drain`. What a task posts runs at the next `Drain`. The destructor calls nothing. |
+| `src/Async/Job/JobSystemTests.cpp` | Delivery of a result and of `void`. The work runs on a worker, the completion on the `Drain` thread, once. `Submit` from inside a completion. Priority first, then arrival order (C B D A). `Pause` / `Resume`. Cancellation before, during and after the work: with `Cancel`, or by destroying, moving or reassigning the handle. The destructor drops the waiting jobs and waits for the running one. A load test (4 workers, 64 jobs) checks that every job runs exactly once. |
 
-L'ordine per priorità si verifica con un solo worker tenuto in pausa: così tutti i job sono in coda prima che il primo
-parta.
+The priority order is checked with one paused worker: so every job is queued before the first one starts.
 
 ---
 
-← [Tutti i test](../../README.md) · [Modulo `CE_Async`](../../../Source/Runtime/Async/README.md)
+← [All tests](../../README.md) · [`CE_Async` module](../../../Source/Runtime/Async/README.md)
+
+<br><br>

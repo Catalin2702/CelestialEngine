@@ -1,45 +1,47 @@
 # CE_Core
 
-Il modulo che tiene insieme l'applicazione: la `Application` con il suo loop, la piattaforma e la finestra, l'input, i
-layer, ImGui e il renderer costruito sopra l'RHI. È l'unico modulo che usa ImGui.
+The module that holds the application together: the `Application` and its loop, the platform and the window, input,
+layers, ImGui and the renderer built on the RHI. It is the only module that uses ImGui.
 
-Umbrella: `<CelestialEngine/Core/Core.hpp>`, più un umbrella per sotto-modulo (`Core/Render/Render.hpp`, `Core/Layers/Layers.hpp`, ...).
+Umbrella: `<CelestialEngine/Core/Core.hpp>`, plus one per sub-module (`Core/Render/Render.hpp`, `Core/Layers/Layers.hpp`, ...).
 
-## Contenuto
+## Contents
 
-| Cartella | Cosa contiene |
-|----------|---------------|
-| `Application/` | `Application`, l'unica, qualunque sia la piattaforma; `I_ApplicationClient`, che ogni eseguibile implementa e restituisce da `CE::CreateApplicationClient()`; `ApplicationSpecification`. |
-| `CMD/`, `Config/` | `InitFromCommandLine` (opzioni della finestra: `-g`, `-wa`, `-w`, `-h`), `ValidateWindowProps`, e `Config`, thread-safe. |
-| `Window/` | `I_Window` e le implementazioni `GlfwWindow` (`Platforms/Common/Glfw`) e `CocoaWindow` (`Platforms/Mac/Cocoa`); `MacMenuBar`. Le finestre implementano `RHI::I_Surface`. |
+| Folder | What it holds |
+|--------|---------------|
+| `Application/` | `Application`, the only one whatever the platform; `I_ApplicationClient`, which every executable implements and returns from `CE::CreateApplicationClient()`; `ApplicationSpecification`. |
+| `CMD/`, `Config/` | `InitFromCommandLine` (window options: `-g`, `-wa`, `-w`, `-h`), `ValidateWindowProps`, and the thread-safe `Config`. |
+| `Window/` | `I_Window` and its implementations `GlfwWindow` (`Platforms/Common/Glfw`) and `CocoaWindow` (`Platforms/Mac/Cocoa`); `MacMenuBar`. The windows implement `RHI::I_Surface`. |
 | `RunLoop/` | `I_RunLoop`, `PacedRunLoop`. |
-| `Hub/` | Gli hub degli eventi: traducono gli eventi di GLFW e di Cocoa in `CE_Events` (con le tabelle dei codici tasto). |
-| `Input/` | `Input`, `InputState`, `KeyShortcut`: lo stato dell'input aggiornato dagli eventi dell'hub. |
-| `Layers/` | `I_Layer`, `LayerStack`, `SceneLayer` (la camera), il layer ImGui e i suoi helper (`ImGuiKeyFromKeyboard`, ...), il bridge verso il backend Metal di ImGui. |
-| `Render/` | Camera (rig, proiezioni, controller come `FreeCameraController` e `MouseLook`), `I_Renderer` / `ForwardRenderer`, `DrawCommand`, `RenderStats`, `Image` (`Load` dal file system, `Decode` da byte in memoria; spazio colore sempre esplicito). |
+| `Hub/` | The event hubs: they turn GLFW's and Cocoa's events into `CE_Events` (with the key code tables). |
+| `Input/` | `Input`, `InputState`, `KeyShortcut`: the input state, updated by the hub's events. |
+| `Layers/` | `I_Layer`, `LayerStack`, `SceneLayer` (the camera), the ImGui layer and its helpers (`ImGuiKeyFromKeyboard`, ...), the bridge to ImGui's Metal backend. |
+| `Render/` | Cameras (rig, projections, controllers such as `FreeCameraController` and `MouseLook`), `I_Renderer` / `ForwardRenderer`, `DrawCommand`, `RenderStats`, `Image` (`Load` from the file system, `Decode` from bytes in memory; the colour space is always explicit). |
 
-## Come la usa un'applicazione
+## How an application uses it
 
-L'applicazione non scrive `main()` (vedi [Launch](../../Launch/README.md)): implementa `I_ApplicationClient` e
-l'engine la chiama in punti fissi.
+An application does not write `main()` (see [Launch](../../Launch/README.md)): it implements `I_ApplicationClient`, and
+the engine calls it at fixed points.
 
-- `GetSpecification()`: nel costruttore dell'`Application`, prima che esistano finestra e renderer.
-- `OnInit(app)`: finestra e renderer sono pronti. Qui si aggiungono i layer.
-- `OnUpdate(app, dt)`: a ogni `Tick`, dopo che la `MainThreadQueue` è stata svuotata e prima dei layer. È il punto sicuro
-  per aggiungere o togliere layer.
-- `OnShutdown(app)`: in `End()`, con hub e renderer ancora vivi.
+- `GetSpecification()`: in the `Application` constructor, before the window and the renderer exist.
+- `OnInit(app)`: window and renderer are ready. Push the layers here.
+- `OnUpdate(app, dt)`: every `Tick`, after the `MainThreadQueue` has been drained and before the layers. The safe place
+  to push or pop layers.
+- `OnShutdown(app)`: in `End()`, with the hub and the renderer still alive.
 
-I layer disegnano la scena in `OnRenderScene(I_Renderer&)` e l'interfaccia in `OnRender()`, dentro il frame di ImGui.
+Layers draw the scene in `OnRenderScene(I_Renderer&)` and the UI in `OnRender()`, inside the ImGui frame.
 
-L'`Application` possiede anche il lavoro asincrono: `GetMainThreadQueue()`, `GetJobSystem()` (calcolo: tanti worker
-quanti i core meno uno, almeno uno) e `GetFileReader()` (`IO::AsyncFileReader`, con due thread suoi).
+The `Application` also owns the asynchronous machinery: `GetMainThreadQueue()`, `GetJobSystem()` (compute: as many
+workers as cores minus one, at least one) and `GetFileReader()` (`IO::AsyncFileReader`, with two threads of its own).
 
-## Dipendenze
+## Dependencies
 
 PUBLIC `CE_Config`, `CE_Define`, `CE_Events`, `CE_Native`, `CE_RHI`, `CE_Tools`, `CE_Types`, `CE_Utility`,
-`CE_Vendor_ImGui`. PRIVATE `CE_Async`, `CE_IO`, stb, e le librerie di terze parti di ogni backend compilato (GLFW,
-glad, i backend di ImGui). Le applicazioni ricevono Async e IO da `CE_Engine`.
+`CE_Vendor_ImGui`. PRIVATE `CE_Async`, `CE_IO`, stb, and the third parties of every compiled backend (GLFW, glad,
+ImGui's backends). Applications get Async and IO from `CE_Engine`.
 
 ---
 
-← [README principale](../../../../README.md) · [Test del modulo](../../../../Engine/Tests/Runtime/Core/README.md)
+← [Main README](../../../../README.md) · [Module tests](../../../../Engine/Tests/Runtime/Core/README.md)
+
+<br><br>

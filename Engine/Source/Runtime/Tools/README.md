@@ -1,28 +1,30 @@
 # CE_Tools
 
-Il logging dell'engine, su spdlog.
+The engine's logging, on spdlog.
 
 Umbrella: `<CelestialEngine/Tools/Tools.hpp>`.
 
-## Contenuto
+## Contents
 
-`Tools/Log/Log.hpp`: `Log::Init`, `Log::Shutdown`, `GetCoreLogger` / `GetClientLogger`, `LogCoreCritical`. Le macro per
-scrivere sono in `CE_Define` (`Log.hpp`, `CoreLog.hpp`).
+`Tools/Log/Log.hpp`: `Log::Init`, `Log::Shutdown`, `GetCoreLogger` / `GetClientLogger`, `LogCoreCritical`. The macros
+that write are in `CE_Define` (`Log.hpp`, `CoreLog.hpp`).
 
-## Comportamento
+## Behaviour
 
-- Due logger, **core** (engine) e **client** (applicazione).
-- `Log::Init(name)` lo chiama `main()` con `CE_APPLICATION_NAME`. In Dist i CRITICAL vanno su stderr e in un file
-  dell'applicazione: `~/Library/Logs/<app>/<app>.log` su macOS, `%LOCALAPPDATA%/<app>/Logs/` su Windows,
-  `$XDG_STATE_HOME/<app>/` su Linux.
-- `Log::Init()` senza nome (quello che chiamano i test) scrive solo su stderr. Lo stesso vale per un nome inutilizzabile
-  (vuoto, `.`, `..`, o con `/ \ : "`).
-- Vince il primo `Init`: le chiamate successive non cambiano i logger.
+- Two loggers, **core** (engine) and **client** (application).
+- `main()` calls `Log::Init(name)` with `CE_APPLICATION_NAME`. In Dist, CRITICAL goes to stderr and to a file of the
+  application: `~/Library/Logs/<app>/<app>.log` on macOS, `%LOCALAPPDATA%/<app>/Logs/` on Windows,
+  `$XDG_STATE_HOME/<app>/` on Linux.
+- `Log::Init()` with no name (what the tests call) writes to stderr only. So does an unusable name (empty, `.`, `..`,
+  or containing `/ \ : "`).
+- The first `Init` wins: later calls do not change the loggers.
 
-## Dipendenze
+## Dependencies
 
 PUBLIC `CE_Config`, `CE_Define`, spdlog; PRIVATE `CE_Internal`.
 
 ---
 
-← [README principale](../../../../README.md) · [Test del modulo](../../../../Engine/Tests/Runtime/Tools/README.md)
+← [Main README](../../../../README.md) · [Module tests](../../../../Engine/Tests/Runtime/Tools/README.md)
+
+<br><br>

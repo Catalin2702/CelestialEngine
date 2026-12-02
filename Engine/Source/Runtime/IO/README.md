@@ -1,41 +1,43 @@
 # CE_IO
 
-Il file system dell'engine: ogni file si legge e si scrive attraverso un percorso virtuale `<mount>://<relativo>`, mai
-costruendo a mano il percorso dentro il bundle.
+The engine's file system: every file is read and written through a virtual path `<mount>://<relative>`, never by
+building the path inside the bundle by hand.
 
 Umbrella: `<CelestialEngine/IO/IO.hpp>`.
 
-## Mount
+## Mounts
 
-`main()` monta le posizioni standard con `FileSystem::Initialize(argv[0], CE_APPLICATION_NAME)`:
+`main()` mounts the standard locations with `FileSystem::Initialize(argv[0], CE_APPLICATION_NAME)`:
 
-| Mount | Accesso | Dove (macOS) | Per cosa |
-|-------|---------|--------------|----------|
-| `engine://` | sola lettura | `Contents/Resources/Engine` | quello che distribuisce l'engine: gli shader |
-| `resources://` | sola lettura | `Contents/Resources/Content` | quello che distribuisce l'applicazione (`CONTENT` di `ce_configure_application`) |
-| `config://` | lettura e scrittura | `~/Library/Application Support/<app>` | dati dell'utente: impostazioni, `imgui.ini` |
-| `cache://` | lettura e scrittura | `~/Library/Caches/<app>` | solo dati ricostruibili |
+| Mount | Access | Where (macOS) | For |
+|-------|--------|---------------|-----|
+| `engine://` | read-only | `Contents/Resources/Engine` | what the engine ships: the shaders |
+| `resources://` | read-only | `Contents/Resources/Content` | what the application ships (`CONTENT` of `ce_configure_application`) |
+| `config://` | read-write | `~/Library/Application Support/<app>` | user data: settings, `imgui.ini` |
+| `cache://` | read-write | `~/Library/Caches/<app>` | rebuildable data only |
 
-## Contenuto
+## Contents
 
-| Header | Cosa offre |
-|--------|------------|
-| `IO/FileSystem/FileSystem.hpp` | `Initialize`, `Mount` / `Unmount` / `IsMounted`, `Exists`, `ReadBytes` / `ReadText`, `WriteBytes` / `WriteText` (scritture atomiche), `ToNativePath`. |
-| `IO/FileSystem/VirtualPath.hpp` | Scomposizione e composizione dei percorsi virtuali. |
-| `IO/FileSystem/FileSystemError.hpp` | Gli errori, restituiti come `std::expected<T, FileSystemError>`. |
-| `IO/Async/AsyncFileReader.hpp` | `AsyncFileReader(threads, MainThreadQueue&)`: `Read(virtualPath, priority, completion)` legge su un `JobSystem` suo e consegna il risultato (`ReadResult`) sul thread principale; restituisce un `Async::JobHandle`. `Pause`, `Resume`, `GetPendingCount`. |
+| Header | What it offers |
+|--------|----------------|
+| `IO/FileSystem/FileSystem.hpp` | `Initialize`, `Mount` / `Unmount` / `IsMounted`, `Exists`, `ReadBytes` / `ReadText`, `WriteBytes` / `WriteText` (atomic writes), `ToNativePath`. |
+| `IO/FileSystem/VirtualPath.hpp` | Parsing and composing virtual paths. |
+| `IO/FileSystem/FileSystemError.hpp` | The errors, returned as `std::expected<T, FileSystemError>`. |
+| `IO/Async/AsyncFileReader.hpp` | `AsyncFileReader(threads, MainThreadQueue&)`: `Read(virtualPath, priority, completion)` reads on a `JobSystem` of its own and delivers the result (`ReadResult`) on the main thread; it returns an `Async::JobHandle`. `Pause`, `Resume`, `GetPendingCount`. |
 
-## Regole d'uso
+## Usage rules
 
-- Il file system non lancia eccezioni e non scrive nel log quando una lettura fallisce: decide il chiamante.
-- `ToNativePath` serve solo alle API che aprono il file da sole (il loader delle librerie Metal, l'ini di ImGui).
-- Il lettore asincrono usa thread propri, così un disco lento non occupa i worker di calcolo.
+- The file system neither throws nor logs a failed read: the caller decides.
+- `ToNativePath` is only for APIs that open the file themselves (Metal's library loader, ImGui's ini).
+- The asynchronous reader uses threads of its own, so a slow disk never holds the compute workers.
 
-## Dipendenze
+## Dependencies
 
-PUBLIC `CE_Async`, `CE_Config`, `CE_Define`, `CE_Types`; PRIVATE `CE_Internal`, `CE_Tools` (solo per il log di
-`Initialize`). Non conosce né finestre né backend né ImGui, quindi lo può usare anche uno strumento da riga di comando.
+PUBLIC `CE_Async`, `CE_Config`, `CE_Define`, `CE_Types`; PRIVATE `CE_Internal`, `CE_Tools` (only for `Initialize`'s
+log). It knows no window, no backend and no ImGui, so a command-line tool can use it too.
 
 ---
 
-← [README principale](../../../../README.md) · [Test del modulo](../../../../Engine/Tests/Runtime/IO/README.md)
+← [Main README](../../../../README.md) · [Module tests](../../../../Engine/Tests/Runtime/IO/README.md)
+
+<br><br>

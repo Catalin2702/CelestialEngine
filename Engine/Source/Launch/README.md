@@ -1,23 +1,27 @@
 # Launch
 
-L'ingresso dell'engine, per le applicazioni. Non è una libreria con dei sorgenti suoi: i suoi due file vengono usati da
-`CE_Engine` e da `ce_configure_application`.
+What an application imports to run on the engine. It is not a library with sources of its own: its two files are used
+by `CE_Engine` and by `ce_configure_application`.
 
-| File | Ruolo |
-|------|-------|
-| `src/include/CelestialEngine/CelestialEngine.hpp` | L'umbrella di tutto l'engine (Async, Core, Define, Events, IO, RHI, ...) e gli alias di comodo (`Application`, `Log`, `FileSystem`, `Input`, ...). La sua cartella è la directory di include di `CE_Engine`. |
-| `src/source/CelestialEngine/EntryPoint.cpp` | `main()`: inizializza il log, legge la riga di comando (`Core::InitFromCommandLine`), monta il file system (`IO::FileSystem::Initialize`), costruisce l'`Application` attorno a `CE::CreateApplicationClient()` e la esegue. |
+| File | Role |
+|------|------|
+| `src/include/CelestialEngine/CelestialEngine.hpp` | The umbrella of the whole engine: it includes the umbrella of every module an application uses (Async, Core, Define, Events, IO, RHI, Tools, Types, Utility) and nothing else. Its folder is `CE_Engine`'s include directory. |
+| `src/source/CelestialEngine/EntryPoint.cpp` | `main()`: initialises the log, reads the command line (`Core::InitFromCommandLine`), mounts the file system (`IO::FileSystem::Initialize`), builds the `Application` around `CE::CreateApplicationClient()` and runs it. |
 
-## Regole d'uso
+## Usage rules
 
-- **Un'applicazione non definisce `main()`.** `ce_configure_application` aggiunge `EntryPoint.cpp` ai sorgenti
-  dell'eseguibile. Deve stare lì perché macOS non prende il punto d'ingresso da una dylib, e perché ha bisogno del
-  `CE_APPLICATION_NAME` di quell'applicazione. Chi porta un suo `main()` usa `ce_configure_application(... NO_ENTRY_POINT)`.
-- L'applicazione definisce solo `CE::CreateApplicationClient()`. Va scritta qualificata (`... CE::CreateApplicationClient() {`)
-  o dentro `namespace CE { }`. Con `using namespace CE` a livello globale diventa un'altra funzione e il link fallisce.
-- `<CelestialEngine/CelestialEngine.hpp>` include tutto. Per compilare meno, includere l'umbrella del modulo che serve
-  (`<CelestialEngine/Core/Core.hpp>`) o l'header singolo.
+- **An application does not define `main()`.** `ce_configure_application` adds `EntryPoint.cpp` to the executable's
+  sources. It must be there because macOS never takes the entry point from a dylib, and because it needs that
+  application's `CE_APPLICATION_NAME`. An executable that brings its own `main()` uses
+  `ce_configure_application(... NO_ENTRY_POINT)`.
+- The application defines only `CE::CreateApplicationClient()`. Write it qualified (`... CE::CreateApplicationClient() {`)
+  or inside `namespace CE { }`. Under `using namespace CE` at global scope it becomes a different function and the link
+  fails.
+- `<CelestialEngine/CelestialEngine.hpp>` includes everything. To compile less, include the umbrella of the module you
+  need (`<CelestialEngine/Core/Core.hpp>`) or the single header.
 
 ---
 
-← [README principale](../../../README.md)
+← [Main README](../../../README.md)
+
+<br><br>

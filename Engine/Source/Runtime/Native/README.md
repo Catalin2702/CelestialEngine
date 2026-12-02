@@ -1,29 +1,30 @@
 # CE_Native
 
-Lo strato sottile verso il sistema operativo, per quello che le librerie multipiattaforma non coprono. `CE_Native` è
-un target `INTERFACE` che porta la parte della piattaforma su cui si compila.
+The thin layer over the operating system, for what the cross-platform libraries do not cover. `CE_Native` is an
+`INTERFACE` target that brings the part for the platform being built.
 
-## Piattaforme
+## Platforms
 
-- **Apple** (`Native/Platforms/Apple/`, libreria `CE_Apple`, umbrella `Native/Platforms/Apple/Apple.hpp`): wrapper
-  AppKit, MetalKit e QuartzCore scritti con metal-cpp:
+- **Apple** (`Native/Platforms/Apple/`, library `CE_Apple`, umbrella `Native/Platforms/Apple/Apple.hpp`): AppKit,
+  MetalKit and QuartzCore wrappers written with metal-cpp:
   - `NsApplicationDelegate`, `NsWindowEventDispatcher`, `NsViewEventDispatcher`, `NsWindowColorSpace` (AppKit);
   - `MtkViewDelegate` (MetalKit), `CaMetalDisplayLinkDelegate` (QuartzCore), `NsAutoreleasePool` (Foundation).
 
-  `CE_Apple` compila anche l'implementazione di metal-cpp (`NS_PRIVATE_IMPLEMENTATION`): è l'unica libreria che lo fa,
-  e tutte le chiamate Metal dell'engine linkano quella.
-- **Windows** (`Native/Platforms/Windows/DllSearchBootstrap.cpp`): insegna all'eseguibile dove cercare le DLL dei
-  moduli. Non sta in una libreria: `ce_enable_dll_bootstrap` lo compila dentro ogni eseguibile.
+  `CE_Apple` also compiles metal-cpp's implementation (`NS_PRIVATE_IMPLEMENTATION`): it is the only library that does,
+  and every Metal call in the engine links against it.
+- **Windows** (`Native/Platforms/Windows/DllSearchBootstrap.cpp`): teaches the executable where to look for the
+  modules' DLLs. It is in no library: `ce_enable_dll_bootstrap` compiles it into each executable.
 
-## Regole d'uso
+## Usage rules
 
-I dispatcher inoltrano i callback nativi a un `Utility::Dispatcher`: non leggono gli oggetti nativi che ricevono.
+The dispatchers forward the native callbacks to a `Utility::Dispatcher`: they never read the native objects they get.
 
-## Dipendenze
+## Dependencies
 
-`CE_Apple`: PUBLIC `CE_Config`, `CE_Define`, `CE_Utility`, metal-cpp; PRIVATE `CE_Internal`. Niente ImGui, niente
-`CE_Tools`.
+`CE_Apple`: PUBLIC `CE_Config`, `CE_Define`, `CE_Utility`, metal-cpp; PRIVATE `CE_Internal`. No ImGui, no `CE_Tools`.
 
 ---
 
-← [README principale](../../../../README.md) · [Test del modulo](../../../../Engine/Tests/Runtime/Native/README.md)
+← [Main README](../../../../README.md) · [Module tests](../../../../Engine/Tests/Runtime/Native/README.md)
+
+<br><br>

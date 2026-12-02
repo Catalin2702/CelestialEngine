@@ -1,22 +1,24 @@
-# Test di `CE_IO`
+# `CE_IO` tests
 
-Eseguibile `CE_TestsIO`, test CTest `IOTests`, label `Engine;IO`.
+Executable `CE_TestsIO`, CTest test `IOTests`, label `Engine;IO`.
 
 ```bash
 ctest --preset test-preset-clang-multi -C Debug -L IO
 ./.exclude/build/clang/Out/Debug/Tests/CE_TestsIO --gtest_filter='<Suite>.*'
 ```
 
-I test montano una cartella temporanea con `FileSystem::Mount` e non chiamano mai `Initialize`: monterebbe le cartelle
-vere dell'utente (`~/Library/Application Support`, `~/Library/Caches`).
+The tests mount a temporary folder with `FileSystem::Mount` and never call `Initialize`: it would mount the user's real
+folders (`~/Library/Application Support`, `~/Library/Caches`).
 
-| File | Cosa copre |
-|------|------------|
-| `src/IOHeadersTests.cpp` | L'umbrella espone `FileSystem`, `VirtualPath` e `AsyncFileReader`. |
-| `src/IO/FileSystem/VirtualPathTests.cpp` | Scomposizione e composizione dei percorsi virtuali, senza disco. |
-| `src/IO/FileSystem/FileSystemTests.cpp` | Lettura e scrittura su una cartella temporanea montata per ogni test. Gli errori tornano come valori (cartella del mount mancante, mount sconosciuto, file o cartella mancante). Una scrittura sostituisce il file senza lasciare residui. Un mount in sola lettura e un percorso che esce dal mount vengono rifiutati. |
-| `src/IO/Async/AsyncFileReaderTests.cpp` | I byte arrivano al completamento sul thread che svuota la `MainThreadQueue`. Un file mancante dà `NotFound`. Il percorso viene copiato, quindi la stringa del chiamante può cambiare subito. La priorità viene rispettata, e un job cancellato non chiama il completamento. |
+| File | What it covers |
+|------|----------------|
+| `src/IOHeadersTests.cpp` | The umbrella exposes `FileSystem`, `VirtualPath` and `AsyncFileReader`. |
+| `src/IO/FileSystem/VirtualPathTests.cpp` | Parsing and composing virtual paths, with no disk. |
+| `src/IO/FileSystem/FileSystemTests.cpp` | Reading and writing on a temporary folder mounted for each test. Errors come back as values (missing mount folder, unknown mount, missing file or folder). A write replaces the file with no leftovers. A read-only mount and a path escaping the mount are refused. |
+| `src/IO/Async/AsyncFileReaderTests.cpp` | The bytes reach the completion on the thread that drains the `MainThreadQueue`. A missing file gives `NotFound`. The path is copied, so the caller's string may change right away. Priority is respected, and a cancelled job never calls its completion. |
 
 ---
 
-← [Tutti i test](../../README.md) · [Modulo `CE_IO`](../../../Source/Runtime/IO/README.md)
+← [All tests](../../README.md) · [`CE_IO` module](../../../Source/Runtime/IO/README.md)
+
+<br><br>

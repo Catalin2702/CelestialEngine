@@ -1,26 +1,26 @@
 # CelestialEngine Tests
 
-Questa directory contiene i test dell'engine. Sta dentro `Engine/` perché i test appartengono all'engine: lo seguono
-se viene incluso da un altro progetto, e si disattivano con `-DCE_BUILD_TESTS=OFF`.
+This folder holds the engine's tests. It sits inside `Engine/` because the tests belong to the engine: they follow it
+when another project includes it, and `-DCE_BUILD_TESTS=OFF` turns them off.
 
-## Struttura
+## Layout
 
-L'albero dei test rispecchia quello di `Engine/Source/Runtime/`: ogni modulo del motore ha la sua directory con lo stesso
-percorso interno dei sorgenti (`src/<Modulo>/<Area>/Platforms/<OS>/<API>/`).
+The test tree mirrors `Engine/Source/Runtime/`: every engine module has its folder, with the same inner path as its
+sources (`src/<Module>/<Area>/Platforms/<OS>/<API>/`).
 
 ```
 Engine/Tests/
-├── CMake/                 # Test del codice CMake del motore (script cmake -P)
+├── CMake/                 # Tests of the engine's CMake code (cmake -P scripts)
 ├── Programs/
-│   └── ShaderCompiler/    # Test di CE_ShaderCompiler
+│   └── ShaderCompiler/    # Tests of CE_ShaderCompiler
 └── Runtime/
-    └── <Modulo>/          # Un eseguibile CE_Tests<Modulo> per modulo
+    └── <Module>/          # One CE_Tests<Module> executable per module
 ```
 
-Cosa copre ogni cartella sta nel suo README:
+What each folder covers is in its own README:
 
-| Test | Copre |
-|------|-------|
+| Tests | Cover |
+|-------|-------|
 | [`Runtime/Async`](Runtime/Async/README.md) | [`CE_Async`](../Source/Runtime/Async/README.md) |
 | [`Runtime/Core`](Runtime/Core/README.md) | [`CE_Core`](../Source/Runtime/Core/README.md) |
 | [`Runtime/Define`](Runtime/Define/README.md) | [`CE_Define`](../Source/Runtime/Define/README.md) |
@@ -31,101 +31,86 @@ Cosa copre ogni cartella sta nel suo README:
 | [`Runtime/Tools`](Runtime/Tools/README.md) | [`CE_Tools`](../Source/Runtime/Tools/README.md) |
 | [`Runtime/Types`](Runtime/Types/README.md) | [`CE_Types`](../Source/Runtime/Types/README.md) |
 | [`Runtime/Utility`](Runtime/Utility/README.md) | [`CE_Utility`](../Source/Runtime/Utility/README.md) |
-| [`CMake`](CMake/README.md) | il CMake dell'engine |
+| [`CMake`](CMake/README.md) | the engine's CMake |
 | [`Programs/ShaderCompiler`](Programs/ShaderCompiler/README.md) | [`CE_ShaderCompiler`](../Source/Programs/ShaderCompiler/README.md) |
 
-## Eseguire i Test
+## Running the tests
 
-I comandi vanno lanciati dalla directory di build (per esempio `.exclude/build/clang`).
+With the presets, from the source folder:
 
-### Tutti i test del progetto
+```bash
+ctest --preset test-preset-clang-multi -C Debug             # every test
+ctest --preset test-preset-clang-multi -C Debug -L Core     # one module
+ctest --preset test-preset-clang-multi -C Debug --rerun-failed
+```
+
+From a build folder (for example `.exclude/build/clang`), `-C <config>` is mandatory:
 
 ```bash
 cd .exclude/build/clang
 ctest -C Debug --output-on-failure
-# oppure
-cmake --build . --target RunAllTests
+ctest -C Debug -L Engine --output-on-failure     # engine tests only
+cmake --build . --target RunEngineTests          # the same, as a target
 ```
 
-### Solo i test di Engine
+One label per module:
 
 ```bash
-ctest -C Debug -L Engine --output-on-failure
-# oppure
-cmake --build . --target RunEngineTests
+ctest -C Debug -L Async    --output-on-failure
+ctest -C Debug -L Core     --output-on-failure
+ctest -C Debug -L Define   --output-on-failure
+ctest -C Debug -L Events   --output-on-failure
+ctest -C Debug -L IO       --output-on-failure
+ctest -C Debug -L Native   --output-on-failure
+ctest -C Debug -L RHI      --output-on-failure
+ctest -C Debug -L Tools    --output-on-failure
+ctest -C Debug -L Types    --output-on-failure
+ctest -C Debug -L Utility  --output-on-failure
+ctest -C Debug -L CMake    --output-on-failure   # the engine's CMake functions
+ctest -C Debug -L ShaderCompiler --output-on-failure
 ```
 
-### Test specifici per modulo
+### A single test case
 
-```bash
-ctest -C Debug -L Async --output-on-failure    # Solo test Async
-ctest -C Debug -L Core --output-on-failure     # Solo test Core
-ctest -C Debug -L Define --output-on-failure   # Solo test Define
-ctest -C Debug -L Events --output-on-failure   # Solo test Events
-ctest -C Debug -L IO --output-on-failure       # Solo test IO
-ctest -C Debug -L Native --output-on-failure   # Solo test Native
-ctest -C Debug -L RHI --output-on-failure      # Solo test RHI
-ctest -C Debug -L Tools --output-on-failure    # Solo test Tools
-ctest -C Debug -L Types --output-on-failure    # Solo test Types
-ctest -C Debug -L Utility --output-on-failure  # Solo test Utility
-ctest -C Debug -L CMake --output-on-failure    # Solo test delle funzioni CMake
-ctest -C Debug -L ShaderCompiler --output-on-failure  # Solo test di CE_ShaderCompiler
-```
-
-### Test con output verbose
-
-```bash
-ctest --verbose
-```
-
-### Solo test falliti
-
-```bash
-ctest --rerun-failed --output-on-failure
-```
-
-### Un singolo caso di test
-
-Gli eseguibili stanno nella cartella di build, in `Out/<config>/Tests/`, e accettano i filtri di GoogleTest:
+The executables live in the build folder, in `Out/<config>/Tests/`, and accept GoogleTest's filters:
 
 ```bash
 ./.exclude/build/clang/Out/Debug/Tests/CE_TestsCore --gtest_filter='InputTest.*'
 ```
 
-## Eseguibili e Label
+## Executables and labels
 
-| Eseguibile         | Test CTest    | Label              |
+| Executable         | CTest test    | Label              |
 |--------------------|---------------|--------------------|
 | `CE_TestsAsync`    | `AsyncTests`  | `Engine;Async`     |
 | `CE_TestsCore`     | `CoreTests`   | `Engine;Core`      |
 | `CE_TestsDefine`   | `DefineTests` | `Engine;Define`    |
 | `CE_TestsEvents`   | `EventsTests` | `Engine;Events`    |
 | `CE_TestsIO`       | `IOTests`     | `Engine;IO`        |
-| `CE_TestsNative`   | `NativeTests` (solo Apple) | `Engine;Native` |
+| `CE_TestsNative`   | `NativeTests` (Apple only) | `Engine;Native` |
 | `CE_TestsRHI`      | `RHITests`    | `Engine;RHI`       |
 | `CE_TestsTools`    | `ToolsTests`  | `Engine;Tools`     |
 | `CE_TestsTypes`    | `TypesTests`  | `Engine;Types`     |
 | `CE_TestsUtility`  | `UtilityTests`| `Engine;Utility`   |
 | `cmake -P`         | `CMakeRuntimeTests`, `CMakeApplicationTests` | `Engine;CMake` |
-| `CE_ShaderCompiler`| `ShaderCompilerTests` (shader valido, rotto, stadio sconosciuto) | `Engine;ShaderCompiler` |
+| `CE_ShaderCompiler`| `ShaderCompilerTests` | `Engine;ShaderCompiler` |
 
-## Cosa viene testato (e cosa no)
+## What is tested (and what is not)
 
-I test sono **headless**: nessuno di essi apre una finestra, inizializza GLFW o crea un device Metal, così possono
-girare anche senza display. Cosa copre ogni modulo è nel README della sua cartella (tabella sopra).
+The tests are **headless**: none of them opens a window, initialises GLFW or creates a Metal device, so they run with
+no display too. What each module's tests cover is in its folder's README (table above).
 
-Non sono coperti da test automatici i componenti che richiedono una finestra o una GPU reale: `GlfwWindow`,
-`CocoaWindow`, `Application`, le piattaforme (`GlfwPlatform`, `CocoaPlatform`), i device e le swapchain
-(`OpenGlGraphicDevice`, `MetalGraphicDevice`, `OpenGlSwapchain`, `MetalSwapchain`), l'esecuzione degli shader sulla
-GPU e i layer ImGui concreti. Le parti *logiche* di quei percorsi (conversione dei codici tasto, creazione e instradamento
-degli eventi, gestione dello stato) sono però testate attraverso gli hub e i moduli Types/Native.
+What needs a real window or GPU has no automated test: `GlfwWindow`, `CocoaWindow`, `Application`, the platforms
+(`GlfwPlatform`, `CocoaPlatform`), the devices and swapchains (`OpenGlGraphicDevice`, `MetalGraphicDevice`,
+`OpenGlSwapchain`, `MetalSwapchain`), running the shaders on the GPU and the concrete ImGui layers. The *logical* parts
+of those paths (key code conversion, event creation and routing, state handling) are tested through the hubs and the
+Types/Native modules.
 
-## Aggiungere Nuovi Test
+## Adding tests
 
-1. Crea il file di test in `Engine/Tests/Runtime/<Modulo>/src/...`, rispecchiando il percorso del sorgente testato.
-2. Aggiungilo alla lista `SOURCES` del `CMakeLists.txt` del modulo (i file specifici per macOS vanno nel blocco
-   `$<$<PLATFORM_ID:Darwin>:...>`).
-3. Se si tratta di un modulo nuovo, crea il suo `CMakeLists.txt`:
+1. Create the test file in `Engine/Tests/Runtime/<Module>/src/...`, mirroring the path of the source it tests.
+2. Add it to the `SOURCES` list of the module's `CMakeLists.txt`.
+3. For a new module, write its `CMakeLists.txt`:
 
 ```cmake
 set(SOURCES
@@ -157,12 +142,16 @@ ce_set_dll_search_rpath(CE_TestsMyModule "../DLL")
 ce_embed_apple_modules_beside(CE_TestsMyModule Tests)
 ```
 
-4. Aggiungi la subdirectory in `Engine/Tests/CMakeLists.txt`: `add_subdirectory(Runtime/MyModule)`.
+4. Add the folder in `Engine/Tests/CMakeLists.txt`: `add_subdirectory(Runtime/MyModule)` (inside `if (APPLE)` when, as
+   for Native, every test is Apple-only).
 
-### Aggiungere un test CMake
+### Adding a CMake test
 
-Vedi [CMake/README.md](CMake/README.md#aggiungere-un-test): basta un file `<Nome>Tests.cmake`, senza toccare nessun `CMakeLists.txt`.
+See [CMake/README.md](CMake/README.md#adding-a-test): one `<Name>Tests.cmake` file is enough, with no `CMakeLists.txt`
+to touch.
 
 ---
 
-← [README principale](../../README.md)
+← [Main README](../../README.md)
+
+<br><br>

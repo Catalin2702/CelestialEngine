@@ -1,20 +1,22 @@
-# Test di `CE_Native`
+# `CE_Native` tests
 
-Eseguibile `CE_TestsNative`, test CTest `NativeTests`, label `Engine;Native`.
+Executable `CE_TestsNative`, CTest test `NativeTests`, label `Engine;Native`.
 
 ```bash
 ctest --preset test-preset-clang-multi -C Debug -L Native
 ./.exclude/build/clang/Out/Debug/Tests/CE_TestsNative --gtest_filter='<Suite>.*'
 ```
 
-| File | Cosa copre |
-|------|------------|
-| `src/Apple/AppleHeadersTests.cpp` | L'umbrella espone i wrapper di metal-cpp. |
-| `src/Apple/MetalCpp/AppKit/NsWindowEventDispatcherTests.cpp`, `NsViewEventDispatcherTests.cpp`, `src/Apple/MetalCpp/MetalKit/MtkViewDelegateTests.cpp` | I dispatcher inoltrano ogni callback nativo ai loro ascoltatori. I dispatcher non leggono mai i puntatori `NS::Event` / `MTK::View`, quindi bastano indirizzi finti: niente finestra, niente device. |
+| File | What it covers |
+|------|----------------|
+| `src/Apple/AppleHeadersTests.cpp` | The umbrella exposes the metal-cpp wrappers. |
+| `src/Apple/MetalCpp/AppKit/NsWindowEventDispatcherTests.cpp`, `NsViewEventDispatcherTests.cpp`, `src/Apple/MetalCpp/MetalKit/MtkViewDelegateTests.cpp` | The dispatchers forward every native callback to their listeners. They never read the `NS::Event` / `MTK::View` pointers, so fake addresses are enough: no window, no device. |
 
-`Engine/Tests/CMakeLists.txt` aggiunge questa cartella solo su Apple: altrove non ci sarebbe niente da testare, quindi
-non esistono né l'eseguibile né il test CTest `NativeTests`.
+`Engine/Tests/CMakeLists.txt` adds this folder on Apple only: elsewhere there would be nothing to test, so neither the
+executable nor the `NativeTests` CTest test exists.
 
 ---
 
-← [Tutti i test](../../README.md) · [Modulo `CE_Native`](../../../Source/Runtime/Native/README.md)
+← [All tests](../../README.md) · [`CE_Native` module](../../../Source/Runtime/Native/README.md)
+
+<br><br>

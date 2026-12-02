@@ -1,21 +1,23 @@
-# Test di `CE_ShaderCompiler`
+# `CE_ShaderCompiler` tests
 
-Test CTest `ShaderCompilerTests`, label `Engine;ShaderCompiler`. `ShaderCompilerTests.cmake` è uno script `cmake -P`
-che esegue `CE_ShaderCompiler` come lo esegue la build e riporta l'esito di ogni caso.
+CTest test `ShaderCompilerTests`, label `Engine;ShaderCompiler`. `ShaderCompilerTests.cmake` is a `cmake -P` script that
+runs `CE_ShaderCompiler` the way the build runs it and reports each case.
 
 ```bash
 ctest --preset test-preset-clang-multi -C Debug -L ShaderCompiler -V
 ```
 
-| Caso | Shader di prova (`data/`) | Cosa deve succedere |
-|------|---------------------------|---------------------|
-| shader valido | `Valid.vert` | Escono tutte le uscite: SPIR-V, MSL, GLSL e riflessione. |
-| shader con un errore | `Broken.frag` | Il programma fallisce e il messaggio indica `file:riga`. |
-| stadio sconosciuto | `Unknown.comp` | Il programma rifiuta l'estensione. |
+| Case | Test shader (`data/`) | Expected |
+|------|-----------------------|----------|
+| valid shader | `Valid.vert` | Every output is written: SPIR-V, MSL, GLSL and reflection. |
+| shader with an error | `Broken.frag` | The program fails and the message points at `file:line`. |
+| unknown stage | `Unknown.comp` | The program refuses the extension. |
 
-Quello che gli shader veri producono (slot, entry point, versione del GLSL) lo controlla `CE_TestsRHI`, in
+What the real shaders produce (slots, entry points, GLSL version) is checked by `CE_TestsRHI`, in
 `ShaderReflectionTests`.
 
 ---
 
-← [Tutti i test](../../README.md) · [Programma `CE_ShaderCompiler`](../../../Source/Programs/ShaderCompiler/README.md)
+← [All tests](../../README.md) · [`CE_ShaderCompiler` program](../../../Source/Programs/ShaderCompiler/README.md)
+
+<br><br>

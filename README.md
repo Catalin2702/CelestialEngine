@@ -1,37 +1,51 @@
 # CelestialEngine
 
-**CelestialEngine** è un game engine 3D amatoriale sviluppato in **C++23**, progettato per esplorare architetture di rendering moderne e sistemi di scripting ad alte prestazioni.
+**CelestialEngine** is an amateur 3D game engine written in **C++23**, built to explore modern rendering architectures
+and high-performance scripting systems.
 
 ## 🔖 Version: 0.5.3
 
 ## 🚀 Key Features
-* **Modern C++ Core:** Gestione della memoria tramite smart pointers e custom allocators.
-* **RHI (`CE_RHI`):** modulo a sé con device, buffer, pipeline, shader e swapchain per OpenGL e Metal; il renderer in `CE_Core` lo usa solo tramite interfacce, e le finestre gli offrono una `RHI::I_Surface`.
-* **Virtual File System (`CE_IO`):** percorsi `engine://`, `resources://` (sola lettura, file distribuiti con l'app) e `config://`, `cache://` (lettura/scrittura, per applicazione); errori tramite `std::expected`, scritture atomiche; letture asincrone con `IO::AsyncFileReader`, su thread propri.
-* **Lavoro asincrono (`CE_Async`):** `JobSystem` con priorità e worker fissi, cancellazione RAII con `JobHandle` (`std::stop_source`), e `MainThreadQueue` per riportare i risultati sul thread principale all'inizio di ogni `Tick`; il Sandbox carica il logo leggendo, decodificando e creando la texture senza bloccare il frame.
-* **Shader scritti una volta sola:** sorgenti GLSL in stile Vulkan (`Engine/Shaders`), compilati durante la build da `CE_ShaderCompiler` (glslang → SPIR-V → SPIRV-Cross) in MSL per Metal (poi `.metallib`) e GLSL 4.10 per OpenGL, con un file di riflessione per shader che i test confrontano con le costanti C++.
-* **Contenuto dell'applicazione:** `ce_configure_application(... CONTENT <dir>)` copia i file dell'app in `Resources/Content`, letti tramite `resources://`.
+* **Modern C++ Core:** memory managed through smart pointers and custom allocators.
+* **RHI (`CE_RHI`):** a module of its own with device, buffers, pipelines, shaders and swapchain for OpenGL and Metal; the renderer in `CE_Core` uses it through interfaces only, and the windows offer it an `RHI::I_Surface`.
+* **Virtual File System (`CE_IO`):** `engine://`, `resources://` (read-only, files shipped with the app) and `config://`, `cache://` (read-write, per application) paths; errors through `std::expected`, atomic writes; asynchronous reads with `IO::AsyncFileReader`, on threads of its own.
+* **Asynchronous work (`CE_Async`):** a `JobSystem` with priorities and fixed workers, RAII cancellation with `JobHandle` (`std::stop_source`), and a `MainThreadQueue` that brings results back to the main thread at the start of every `Tick`; the Sandbox loads its logo by reading, decoding and creating the texture without blocking the frame.
+* **Shaders written once:** Vulkan-style GLSL sources (`Engine/Shaders`), compiled during the build by `CE_ShaderCompiler` (glslang → SPIR-V → SPIRV-Cross) into MSL for Metal (then `.metallib`) and GLSL 4.10 for OpenGL, with one reflection file per shader that the tests check against the C++ constants.
+* **Application content:** `ce_configure_application(... CONTENT <dir>)` copies the app's files into `Resources/Content`, read through `resources://`.
 
 ## 🧩 Modules
-Ogni modulo ha un suo README: cosa contiene, regole d'uso e dipendenze. Quello dei test dice cosa coprono.
+Every module has its own README: what it holds, its usage rules and its dependencies. Each test folder's README says
+what its tests cover.
 
-| Modulo | Cosa fa | Test |
-|--------|---------|------|
-| [`CE_Async`](Engine/Source/Runtime/Async/README.md) | lavoro asincrono: `JobSystem`, `JobHandle`, `MainThreadQueue` | [test](Engine/Tests/Runtime/Async/README.md) |
-| [`CE_Core`](Engine/Source/Runtime/Core/README.md) | `Application`, finestre, input, layer, ImGui, renderer | [test](Engine/Tests/Runtime/Core/README.md) |
-| [`CE_Define`](Engine/Source/Runtime/Define/README.md) | macro comuni: piattaforma, export, `BIND_FN_*`, log | [test](Engine/Tests/Runtime/Define/README.md) |
-| [`CE_Events`](Engine/Source/Runtime/Events/README.md) | i tipi degli eventi | [test](Engine/Tests/Runtime/Events/README.md) |
-| [`CE_IO`](Engine/Source/Runtime/IO/README.md) | file system virtuale e letture asincrone | [test](Engine/Tests/Runtime/IO/README.md) |
-| [`CE_Native`](Engine/Source/Runtime/Native/README.md) | lo strato verso il sistema operativo (wrapper Apple, bootstrap delle DLL) | [test](Engine/Tests/Runtime/Native/README.md) |
-| [`CE_RHI`](Engine/Source/Runtime/RHI/README.md) | astrazione sopra OpenGL e Metal | [test](Engine/Tests/Runtime/RHI/README.md) |
-| [`CE_Tools`](Engine/Source/Runtime/Tools/README.md) | logging | [test](Engine/Tests/Runtime/Tools/README.md) |
-| [`CE_Types`](Engine/Source/Runtime/Types/README.md) | il vocabolario: interi, glm, enum di tasti, finestre e render | [test](Engine/Tests/Runtime/Types/README.md) |
-| [`CE_Utility`](Engine/Source/Runtime/Utility/README.md) | delegate, dispatcher, stringhe, cronometro | [test](Engine/Tests/Runtime/Utility/README.md) |
-| [Launch](Engine/Source/Launch/README.md) | umbrella `CelestialEngine.hpp` e `main()` delle applicazioni | - |
-| [`CE_ShaderCompiler`](Engine/Source/Programs/ShaderCompiler/README.md) | compila gli shader durante la build | [test](Engine/Tests/Programs/ShaderCompiler/README.md) |
-| [Shaders](Engine/Shaders/README.md) | i sorgenti degli shader e la loro build | - |
+| Module | What it does | Tests |
+|--------|--------------|-------|
+| [`CE_Async`](Engine/Source/Runtime/Async/README.md) | asynchronous work: `JobSystem`, `JobHandle`, `MainThreadQueue` | [tests](Engine/Tests/Runtime/Async/README.md) |
+| [`CE_Core`](Engine/Source/Runtime/Core/README.md) | `Application`, windows, input, layers, ImGui, renderer | [tests](Engine/Tests/Runtime/Core/README.md) |
+| [`CE_Define`](Engine/Source/Runtime/Define/README.md) | shared macros: platform, export, `BIND_FN_*`, logging | [tests](Engine/Tests/Runtime/Define/README.md) |
+| [`CE_Events`](Engine/Source/Runtime/Events/README.md) | the event types | [tests](Engine/Tests/Runtime/Events/README.md) |
+| [`CE_IO`](Engine/Source/Runtime/IO/README.md) | virtual file system and asynchronous reads | [tests](Engine/Tests/Runtime/IO/README.md) |
+| [`CE_Native`](Engine/Source/Runtime/Native/README.md) | the layer over the OS (Apple wrappers, DLL bootstrap) | [tests](Engine/Tests/Runtime/Native/README.md) |
+| [`CE_RHI`](Engine/Source/Runtime/RHI/README.md) | abstraction over OpenGL and Metal | [tests](Engine/Tests/Runtime/RHI/README.md) |
+| [`CE_Tools`](Engine/Source/Runtime/Tools/README.md) | logging | [tests](Engine/Tests/Runtime/Tools/README.md) |
+| [`CE_Types`](Engine/Source/Runtime/Types/README.md) | the vocabulary: integers, glm, key, window and render enums | [tests](Engine/Tests/Runtime/Types/README.md) |
+| [`CE_Utility`](Engine/Source/Runtime/Utility/README.md) | delegates, dispatchers, strings, chronometer | [tests](Engine/Tests/Runtime/Utility/README.md) |
+| [`CE_Shaders`](Engine/Shaders/README.md) | the engine's shaders and their build | checked by [`CE_TestsRHI`](Engine/Tests/Runtime/RHI/README.md) |
 
-Panoramica dei test, comandi ed eseguibili: [Engine/Tests](Engine/Tests/README.md) (test CMake: [Engine/Tests/CMake](Engine/Tests/CMake/README.md)).
+### What an application imports
+
+| Part | What it gives |
+|------|---------------|
+| [Launch](Engine/Source/Launch/README.md) | `<CelestialEngine/CelestialEngine.hpp>`, the umbrella of the whole engine, and `main()`, added to each application by `ce_configure_application` |
+
+### Programs
+
+Build-time tools, linked into no application.
+
+| Program | What it does | Tests |
+|---------|--------------|-------|
+| [`CE_ShaderCompiler`](Engine/Source/Programs/ShaderCompiler/README.md) | compiles the shaders: GLSL → SPIR-V → MSL / GLSL 4.10, plus reflection | [tests](Engine/Tests/Programs/ShaderCompiler/README.md) |
+
+Tests overview, commands and executables: [Engine/Tests](Engine/Tests/README.md) (CMake tests: [Engine/Tests/CMake](Engine/Tests/CMake/README.md)).
 
 ## 🛠 Tech Stack
 * **Language:** C++23
@@ -68,3 +82,4 @@ Panoramica dei test, comandi ed eseguibili: [Engine/Tests](Engine/Tests/README.m
 │   └── StaticAnalysis/     # clang-tidy, cppcheck
 └── .exclude/               # Everything generated, git-ignored: build/<preset> (outputs in Out/<config>), tmp/
 ```
+<br><br>

@@ -1,26 +1,28 @@
-# Test di `CE_Types`
+# `CE_Types` tests
 
-Eseguibile `CE_TestsTypes`, test CTest `TypesTests`, label `Engine;Types`.
+Executable `CE_TestsTypes`, CTest test `TypesTests`, label `Engine;Types`.
 
 ```bash
 ctest --preset test-preset-clang-multi -C Debug -L Types
 ./.exclude/build/clang/Out/Debug/Tests/CE_TestsTypes --gtest_filter='<Suite>.*'
 ```
 
-Nessuna conversione verso un backend: quelle stanno nell'RHI e in Core, e si testano lì.
+No conversion to a backend: those live in the RHI and in Core, and are tested there.
 
-| File | Cosa copre |
-|------|------------|
-| `src/Types/Var/VarsTests.cpp` | `BIT` come costante di compilazione, nelle operazioni sui bit, in un contesto `constexpr`. |
-| `src/Types/KeyCode/` | `KeyboardKeyCode` e `MouseButtonCode`: valore intero conservato, nomi, formatter, confronto con il valore grezzo. |
-| `src/Types/Window/` | `WindowProps`, `WindowApi` supportate per piattaforma, compatibilità fra API di finestra e API grafica, nomi di `CursorMode`. |
-| `src/Types/Render/GraphicsApiTests.cpp` | Le API supportate per piattaforma; `IsGraphicsApiCompiled` uguale alla selezione della build; il default è compilato e supportato. |
-| `src/Types/Render/PixelFormatTests.cpp` | Formati depth e stencil, byte per pixel; i gemelli sRGB: `IsSrgb`, `WithSrgb` (tiene l'ordine dei canali, lascia stare float, depth e `None`), `WithoutSrgb` (il suo inverso, stessa dimensione). |
-| `src/Types/Render/ColorTests.cpp` | La curva sRGB: estremi fissi, 0.5 ↔ 0.214 / 0.735, tratto lineare vicino al nero, continuità ai raccordi. Ogni byte 0-255 sopravvive a decodifica e codifica, l'alpha resta intatto. I nomi di `ColorSpace`. |
-| `src/Types/Render/BlendFactorTests.cpp` | Un fattore di destinazione non valido (`SrcAlphaSaturated`), i nomi. |
-| `src/Types/Render/ShaderTests.cpp` | Gli stadi degli shader supportati da ogni API, i nomi. |
-| `src/Types/Build/BuildTests.cpp` | La configurazione corrente coincide con la macro della build. |
+| File | What it covers |
+|------|----------------|
+| `src/Types/Var/VarsTests.cpp` | `BIT` as a compile-time constant, in bitwise operations, in a `constexpr` context. |
+| `src/Types/KeyCode/` | `KeyboardKeyCode` and `MouseButtonCode`: integer value kept, names, formatter, comparison with the raw value. |
+| `src/Types/Window/` | `WindowProps`, the `WindowApi`s each platform supports, which window API goes with which graphics API, `CursorMode`'s names. |
+| `src/Types/Render/GraphicsApiTests.cpp` | The APIs each platform supports; `IsGraphicsApiCompiled` matches the build's selection; the default is compiled and supported. |
+| `src/Types/Render/PixelFormatTests.cpp` | Depth and stencil formats, bytes per pixel; the sRGB twins: `IsSrgb`, `WithSrgb` (keeps the channel order, leaves float, depth and `None` alone), `WithoutSrgb` (its inverse, same size). |
+| `src/Types/Render/ColorTests.cpp` | The sRGB curve: fixed end points, 0.5 ↔ 0.214 / 0.735, linear segment near black, continuity at the joins. Every byte 0-255 survives decoding and encoding, alpha is untouched. `ColorSpace`'s names. |
+| `src/Types/Render/BlendFactorTests.cpp` | An invalid destination factor (`SrcAlphaSaturated`), the names. |
+| `src/Types/Render/ShaderTests.cpp` | The shader stages each API supports, the names. |
+| `src/Types/Build/BuildTests.cpp` | The current configuration matches the build's macro. |
 
 ---
 
-← [Tutti i test](../../README.md) · [Modulo `CE_Types`](../../../Source/Runtime/Types/README.md)
+← [All tests](../../README.md) · [`CE_Types` module](../../../Source/Runtime/Types/README.md)
+
+<br><br>

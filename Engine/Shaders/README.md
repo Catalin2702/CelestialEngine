@@ -1,41 +1,42 @@
-# Shaders
+# CE_Shaders
 
-I sorgenti degli shader dell'engine e la loro build.
+The engine's shader sources and their build. `CE_Shaders` is an `INTERFACE` target that `CE_Engine` links, so every
+application gets the shaders of the selected backends.
 
-## Sorgenti
+## Sources
 
-In `src/source/`, GLSL `#version 450` stile Vulkan:
+In `src/source/`, Vulkan-style GLSL `#version 450`:
 
-- `location` esplicita su ogni ingresso e uscita;
-- `set = 0, binding = N` su ogni risorsa, con `N` uguale allo slot dell'engine in
-  `CelestialEngine/Types/Render/ShaderConstants.hpp`.
+- an explicit `location` on every input and output;
+- `set = 0, binding = N` on every resource, with `N` the engine slot in `CelestialEngine/Types/Render/ShaderConstants.hpp`.
 
-| Shader | Uso |
+| Shader | Use |
 |--------|-----|
-| `Vertex.vert`, `Fragment.frag` | Geometria colorata. |
-| `TexturedVertex.vert`, `TexturedFragment.frag` | Geometria con texture (`baseColorTexture` a `BASE_COLOR_TEXTURE_SLOT`). |
-| `CompositeVertex.vert`, `CompositeFragment.frag` | Copia la scena, lineare in un target sRGB, nella swapchain, codificandola una volta sola (`LinearToSrgb`). |
+| `Vertex.vert`, `Fragment.frag` | Coloured geometry. |
+| `TexturedVertex.vert`, `TexturedFragment.frag` | Textured geometry (`baseColorTexture` at `BASE_COLOR_TEXTURE_SLOT`). |
+| `CompositeVertex.vert`, `CompositeFragment.frag` | Copies the scene, linear in an sRGB target, into the swapchain, encoding it once (`LinearToSrgb`). |
 
 ## Build
 
-`CE_ShaderCompiler` traduce ogni sorgente in SPIR-V, MSL e GLSL 4.10, più un file di riflessione (vedi il suo
-[README](../Source/Programs/ShaderCompiler/README.md)). Poi:
+| Target | What it does |
+|--------|--------------|
+| `CE_CrossCompiledShaders` | Runs [`CE_ShaderCompiler`](../Source/Programs/ShaderCompiler/README.md) on every source: SPIR-V, MSL, GLSL 4.10 and a reflection file. |
+| `CE_MetalShaders` | `.metal` → `.air` → `Main.metallib`, with `xcrun metal -std=metal4.1 -mmacosx-version-min=<minimum macOS>`. Needs Xcode's Metal Toolchain, to build only. |
+| `CE_OpenGLShaders` | Copies the generated GLSL as it is. |
 
-- **Metal**: `.metal` → `.air` → `Main.metallib`, con `xcrun metal -std=metal4.1 -mmacosx-version-min=<macOS minimo>`.
-  Serve la Metal Toolchain di Xcode, solo per compilare.
-- **OpenGL**: i `.glsl` vengono copiati così come sono.
+Only the backends selected by `CE_RENDER_BACKENDS` are built. `ce_configure_application` puts `Main.metallib` in
+`Contents/Resources/Engine/Shaders/Metal/` and the GLSL in `.../Shaders/OpenGL/`, read at run time from `engine://`.
 
-Vengono costruiti solo i backend selezionati da `CE_RENDER_BACKENDS`. `ce_configure_application` mette `Main.metallib`
-in `Contents/Resources/Engine/Shaders/Metal/` e il GLSL in `.../Shaders/OpenGL/`, letti a run time da `engine://`.
-
-Variabili di cache esportate: `CE_SHADERS_GENERATED_DIR`, `CE_SHADERS_REFLECTION_DIR`, `CE_METAL_SHADERS_LIB_PATH`,
+Exported cache variables: `CE_SHADERS_GENERATED_DIR`, `CE_SHADERS_REFLECTION_DIR`, `CE_METAL_SHADERS_LIB_PATH`,
 `CE_OPENGL_SHADERS_SOURCES`.
 
-## Regole d'uso
+## Usage rules
 
-- Le differenze di clip space fra i backend le gestisce la proiezione (`GetClipConvention`), mai il compilatore.
-- Oggi gli shader sono solo dell'engine: un'applicazione non può ancora distribuirne di suoi (roadmap del renderer, §6).
+- Clip-space differences between backends are handled by the projection (`GetClipConvention`), never by the compiler.
+- Shaders are engine-only today: an application cannot ship its own yet (renderer roadmap, §6).
 
 ---
 
-← [README principale](../../README.md)
+← [Main README](../../README.md)
+
+<br><br>

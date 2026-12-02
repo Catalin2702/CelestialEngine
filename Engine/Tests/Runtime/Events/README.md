@@ -1,20 +1,22 @@
-# Test di `CE_Events`
+# `CE_Events` tests
 
-Eseguibile `CE_TestsEvents`, test CTest `EventsTests`, label `Engine;Events`.
+Executable `CE_TestsEvents`, CTest test `EventsTests`, label `Engine;Events`.
 
 ```bash
 ctest --preset test-preset-clang-multi -C Debug -L Events
 ./.exclude/build/clang/Out/Debug/Tests/CE_TestsEvents --gtest_filter='<Suite>.*'
 ```
 
-Per ogni evento: costruttore e campi salvati, tipo, categorie, `ToString`, mutabilità.
+For every event: constructor and stored fields, type, categories, `ToString`, mutability.
 
-| File | Cosa copre |
-|------|------------|
-| `src/Events/EventTests.cpp` | La base `I_Event`: tipo statico uguale a quello a run time, categorie combinate, `Consume` (un evento immutabile resta non gestito), `ToString` e formattazione. |
-| `src/Events/EventMacrosTests.cpp` | `EVENT_CLASS_TYPE` ed `EVENT_CLASS_CATEGORY` generano i metodi richiesti. |
-| `src/Events/KeyEventTests.cpp`, `MouseEventTests.cpp`, `WindowEventTests.cpp`, `ApplicationEventTests.cpp`, `RenderEventTests.cpp`, `GenericEventTests.cpp` | Gli eventi concreti, un file per header. |
+| File | What it covers |
+|------|----------------|
+| `src/Events/EventTests.cpp` | The `I_Event` base: static type equal to the run-time one, combined categories, `Consume` (an immutable event stays unhandled), `ToString` and formatting. |
+| `src/Events/EventMacrosTests.cpp` | `EVENT_CLASS_TYPE` and `EVENT_CLASS_CATEGORY` generate the required methods. |
+| `src/Events/KeyEventTests.cpp`, `MouseEventTests.cpp`, `WindowEventTests.cpp`, `ApplicationEventTests.cpp`, `RenderEventTests.cpp`, `GenericEventTests.cpp` | The concrete events, one file per header. |
 
 ---
 
-← [Tutti i test](../../README.md) · [Modulo `CE_Events`](../../../Source/Runtime/Events/README.md)
+← [All tests](../../README.md) · [`CE_Events` module](../../../Source/Runtime/Events/README.md)
+
+<br><br>
