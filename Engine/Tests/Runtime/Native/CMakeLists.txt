@@ -4,28 +4,21 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-02
 #
 
 enable_testing()
 
+# Added on Apple only (Engine/Tests/CMakeLists.txt): every test here is CE_Apple's.
 set(SOURCES
-	src/native.cpp
-
-	$<$<PLATFORM_ID:Darwin>:
-		src/Apple/AppleHeadersTests.cpp
-		src/Apple/MetalCpp/AppKit/NsViewEventDispatcherTests.cpp
-		src/Apple/MetalCpp/AppKit/NsWindowEventDispatcherTests.cpp
-		src/Apple/MetalCpp/MetalKit/MtkViewDelegateTests.cpp
-	>
+	src/Apple/AppleHeadersTests.cpp
+	src/Apple/MetalCpp/AppKit/NsViewEventDispatcherTests.cpp
+	src/Apple/MetalCpp/AppKit/NsWindowEventDispatcherTests.cpp
+	src/Apple/MetalCpp/MetalKit/MtkViewDelegateTests.cpp
 )
 
 add_executable(CE_TestsNative
 	${SOURCES}
-)
-
-set_target_properties(CE_TestsNative PROPERTIES
-	LINKER_LANGUAGE CXX
 )
 
 # Modules
@@ -49,10 +42,7 @@ set_tests_properties(NativeTests PROPERTIES
 	LABELS "Engine;Native"
 )
 
-# Builds into Out/<config>/Tests/, and finds the module libraries:
-# Windows via delay-load bootstrap, Linux via RPATH into ../DLL/, macOS via its own sibling copies
-# (see Engine/CMake/CEApplication.cmake / CelestialEngineMacros.cmake for details)
+# Builds into Out/<config>/Tests/, with its own copies of the module libraries beside it (macOS only, so none of the
+# Windows/Linux DLL search helpers the other test executables call)
 ce_set_output_subdirectory(CE_TestsNative Tests)
-ce_enable_dll_bootstrap(CE_TestsNative)
-ce_set_dll_search_rpath(CE_TestsNative "../DLL")
 ce_embed_apple_modules_beside(CE_TestsNative Tests)

@@ -101,7 +101,7 @@ Gli eseguibili stanno nella cartella di build, in `Out/<config>/Tests/`, e accet
 | `CE_TestsDefine`   | `DefineTests` | `Engine;Define`    |
 | `CE_TestsEvents`   | `EventsTests` | `Engine;Events`    |
 | `CE_TestsIO`       | `IOTests`     | `Engine;IO`        |
-| `CE_TestsNative`   | `NativeTests` | `Engine;Native`    |
+| `CE_TestsNative`   | `NativeTests` (solo Apple) | `Engine;Native` |
 | `CE_TestsRHI`      | `RHITests`    | `Engine;RHI`       |
 | `CE_TestsTools`    | `ToolsTests`  | `Engine;Tools`     |
 | `CE_TestsTypes`    | `TypesTests`  | `Engine;Types`     |

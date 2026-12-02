@@ -25,11 +25,15 @@ add_subdirectory(Runtime/Core)
 add_subdirectory(Runtime/Define)
 add_subdirectory(Runtime/Events)
 add_subdirectory(Runtime/IO)
-add_subdirectory(Runtime/Native)
 add_subdirectory(Runtime/RHI)
 add_subdirectory(Runtime/Tools)
 add_subdirectory(Runtime/Types)
 add_subdirectory(Runtime/Utility)
+
+# CE_Native's tests are all Apple's (CE_Apple): elsewhere there is nothing to build, so no target and no CTest test.
+if (APPLE)
+	add_subdirectory(Runtime/Native)
+endif ()
 
 # Not modules: the engine's CMake functions, and the programs the build runs
 add_subdirectory(CMake)
