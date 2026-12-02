@@ -14,10 +14,16 @@
 
 // ReSharper disable CppUnusedIncludeDirective
 
-#include <CelestialEngine/Define/DynamicLinker.hpp>
+// ---- Async ------------------------------------
+#include <CelestialEngine/Async/Async.hpp>
+// -----------------------------------------------
 
 // ---- Core -------------------------------------
 #include <CelestialEngine/Core/Core.hpp>
+// -----------------------------------------------
+
+// ---- Define -----------------------------------
+#include <CelestialEngine/Define/Define.hpp>
 // -----------------------------------------------
 
 // ---- Event ------------------------------------

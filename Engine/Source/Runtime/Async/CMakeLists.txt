@@ -10,11 +10,13 @@
 # region Headers
 
 set(JOB_HEADERS
-
+	src/include/CelestialEngine/Async/Job/JobHandle.hpp
+	src/include/CelestialEngine/Async/Job/JobPriority.hpp
+	src/include/CelestialEngine/Async/Job/JobSystem.hpp
 )
 
 set(MAINTHREAD_HEADERS
-
+	src/include/CelestialEngine/Async/MainThread/MainThreadQueue.hpp
 )
 
 set(HEADERS
@@ -29,11 +31,11 @@ set(HEADERS
 # region Sources
 
 set(JOB_SOURCES
-
+	src/source/CelestialEngine/Async/Job/JobSystem.cpp
 )
 
 set(MAINTHREAD_SOURCES
-
+	src/source/CelestialEngine/Async/MainThread/MainThreadQueue.cpp
 )
 
 set(SOURCES
