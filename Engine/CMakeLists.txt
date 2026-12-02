@@ -16,10 +16,10 @@ include("${CMAKE_CURRENT_LIST_DIR}/CMake/CelestialEngineMacros.cmake")
 project(CE_Engine LANGUAGES CXX VERSION 0.5.2)
 
 set(HEADERS
-	Source/Launch/src/include/CelestialEngine.hpp
+	Source/Launch/src/include/CelestialEngine/CelestialEngine.hpp
 )
 
-# Not a header and not part of CE_Engine: Source/Launch/src/source/EntryPoint.cpp (main) is compiled into each application by
+# Not a header and not part of CE_Engine: Source/Launch/src/source/CelestialEngine/EntryPoint.cpp (main) is compiled into each application by
 # ce_configure_application, see CEApplication.cmake.
 
 # Third-party libraries (CMake wrappers; ImGui and metal-cpp also hold their git submodule). The backend-specific ones are added only when their backend is compiled in (CE_RENDER_BACKENDS), so
@@ -66,7 +66,7 @@ add_subdirectory(Shaders)
 # module, their include directories and CE_Config. As a SHARED library it was a DLL exporting nothing, and MSVC's
 # link.exe skips the import library of such a DLL, so every executable linking CE_Engine failed with the Visual Studio
 # generator; an exported GetEngineVersion() used to be there only to dodge that. With no binary there is no DLL, no
-# import library and no dylib to embed. GetEngineVersion() now lives in CE_Core (Core/Version.hpp).
+# import library and no dylib to embed. GetEngineVersion() now lives in CE_Core (CelestialEngine/Core/Version.hpp).
 # The headers are listed so IDEs show them under the target; an INTERFACE library compiles nothing.
 add_library(CE_Engine INTERFACE
 	${HEADERS}

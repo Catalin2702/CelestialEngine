@@ -4,19 +4,19 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-24
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-02
 #
 
 # region Headers
 
 set(BASE_HEADERS
-	src/include/IO/IO.hpp
+	src/include/CelestialEngine/IO/IO.hpp
 )
 
 set(FILESYSTEM_HEADERS
-	src/include/IO/FileSystem/FileSystem.hpp
-	src/include/IO/FileSystem/FileSystemError.hpp
-	src/include/IO/FileSystem/VirtualPath.hpp
+	src/include/CelestialEngine/IO/FileSystem/FileSystem.hpp
+	src/include/CelestialEngine/IO/FileSystem/FileSystemError.hpp
+	src/include/CelestialEngine/IO/FileSystem/VirtualPath.hpp
 )
 
 set(HEADERS
@@ -29,8 +29,8 @@ set(HEADERS
 # region Sources
 
 set(FILESYSTEM_SOURCES
-	src/source/IO/FileSystem/FileSystem.cpp
-	src/source/IO/FileSystem/VirtualPath.cpp
+	src/source/CelestialEngine/IO/FileSystem/FileSystem.cpp
+	src/source/CelestialEngine/IO/FileSystem/VirtualPath.cpp
 )
 
 set(SOURCES

@@ -8,9 +8,9 @@
 //
 
 // The Apple umbrellas have to compile with nothing included before them.
-#include "Native/Platforms/Apple/MetalCpp/MetalCpp.hpp"
+#include "CelestialEngine/Native/Platforms/Apple/MetalCpp/MetalCpp.hpp"
 
-#include "Native/Platforms/Apple/Apple.hpp"
+#include "CelestialEngine/Native/Platforms/Apple/Apple.hpp"
 
 #include <gtest/gtest.h>
 

@@ -4,11 +4,11 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
 // The Utility umbrella has to compile with nothing included before it.
-#include <Utility/Utility.hpp>
+#include <CelestialEngine/Utility/Utility.hpp>
 
 #include <gtest/gtest.h>
 
@@ -29,13 +29,13 @@ TEST(UtilityHeadersTest, Umbrella_ExposesTheModule) {
  */
 TEST(UtilityHeadersTest, Umbrella_PullsInNoApplicationCode) {
 #ifdef CE_CORE_CONFIG_CONFIG_HPP
-	FAIL() << "Utility/Utility.hpp pulled in Core/Config/Config.hpp";
+	FAIL() << "CelestialEngine/Utility/Utility.hpp pulled in CelestialEngine/Core/Config/Config.hpp";
 #endif
 #ifdef CE_CORE_LAYERS_IMGUI_IMGUIHELPERS_HPP
-	FAIL() << "Utility/Utility.hpp pulled in the ImGui helpers";
+	FAIL() << "CelestialEngine/Utility/Utility.hpp pulled in the ImGui helpers";
 #endif
 #ifdef IMGUI_VERSION
-	FAIL() << "Utility/Utility.hpp pulled in imgui.h";
+	FAIL() << "CelestialEngine/Utility/Utility.hpp pulled in imgui.h";
 #endif
 	SUCCEED();
 }

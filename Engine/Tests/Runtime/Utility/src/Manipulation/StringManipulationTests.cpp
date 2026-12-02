@@ -4,10 +4,10 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <Utility/Manipulation/String.hpp>
+#include <CelestialEngine/Utility/Manipulation/String.hpp>
 
 #include <gtest/gtest.h>
 

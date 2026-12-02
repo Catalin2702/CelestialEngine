@@ -4,11 +4,11 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
 // The IO umbrella has to compile with nothing included before it.
-#include <IO/IO.hpp>
+#include <CelestialEngine/IO/IO.hpp>
 
 #include <gtest/gtest.h>
 

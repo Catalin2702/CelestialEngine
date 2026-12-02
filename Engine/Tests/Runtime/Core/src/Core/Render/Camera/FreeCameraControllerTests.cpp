@@ -4,20 +4,20 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <Core/Core.hpp>
+#include <CelestialEngine/Core/Core.hpp>
 
 #include "TestEventHub.hpp"
 
-#include <Events/Events.hpp>
-#include <Tools/Tools.hpp>
-#include <Types/Types.hpp>
+#include <CelestialEngine/Events/Events.hpp>
+#include <CelestialEngine/Tools/Tools.hpp>
+#include <CelestialEngine/Types/Types.hpp>
 
 #include <gtest/gtest.h>
 
-#include "Types/Math/Glm.hpp"
+#include "CelestialEngine/Types/Math/Glm.hpp"
 
 
 using CE::Core::Camera;

@@ -135,7 +135,7 @@ girare anche senza display. Questo determina cosa è coperto:
   `file:riga`) e un'estensione sconosciuta.
 - **Native**: i dispatcher AppKit/MetalKit, verificati sull'inoltro dei callback nativi (i
   puntatori `NS::Event` / `MTK::View` non vengono mai dereferenziati dai dispatcher, quindi bastano indirizzi finti).
-- **Types**: oltre a interi, key code e enum, la curva sRGB di `Types/Render/Color.hpp` (estremi fissi, 0.5 ↔ 0.214 / 0.735, tratto lineare vicino al nero, continuità ai raccordi, ogni byte 0-255 sopravvive a decodifica + codifica, alpha intatto, nomi di `ColorSpace`) e i gemelli sRGB di `PixelFormat` (`IsSrgb`, `WithSrgb` che tiene l'ordine dei canali e lascia stare float/depth/`None`, `WithoutSrgb` suo inverso, stessa dimensione).
+- **Types**: oltre a interi, key code e enum, la curva sRGB di `CelestialEngine/Types/Render/Color.hpp` (estremi fissi, 0.5 ↔ 0.214 / 0.735, tratto lineare vicino al nero, continuità ai raccordi, ogni byte 0-255 sopravvive a decodifica + codifica, alpha intatto, nomi di `ColorSpace`) e i gemelli sRGB di `PixelFormat` (`IsSrgb`, `WithSrgb` che tiene l'ordine dei canali e lascia stare float/depth/`None`, `WithoutSrgb` suo inverso, stessa dimensione).
 - **Events / Types / Define / Tools / Utility**: interamente coperti, non dipendono dalla piattaforma.
 - **IO**: `VirtualPath` senza disco, `FileSystem` su una cartella temporanea montata per ogni test. `Initialize` non
   viene chiamato: monterebbe le cartelle vere dell'utente (`~/Library/Application Support`, `~/Library/Caches`).

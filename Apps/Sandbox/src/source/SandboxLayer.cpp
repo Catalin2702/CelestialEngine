@@ -4,10 +4,13 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-30
+// Updated: 2026-12-02
 //
 
 #include "SandboxLayer.hpp"
+
+#include <CelestialEngine/IO/IO.hpp>
+#include <CelestialEngine/RHI/RHI.hpp>
 
 namespace Sandbox {
 

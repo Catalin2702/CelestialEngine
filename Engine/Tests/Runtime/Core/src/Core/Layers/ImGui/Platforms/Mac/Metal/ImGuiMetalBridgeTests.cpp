@@ -4,10 +4,10 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <Core/Layers/ImGui/Platforms/Mac/Metal/ImGuiMetalBridge.h>
+#include <CelestialEngine/Core/Layers/ImGui/Platforms/Mac/Metal/ImGuiMetalBridge.h>
 
 #include <gtest/gtest.h>
 

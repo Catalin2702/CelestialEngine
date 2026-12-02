@@ -4,13 +4,13 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <Core/Hub/Events/Platforms/Common/Glfw/GlfwEventHubDispatcher.hpp>
+#include <CelestialEngine/Core/Hub/Events/Platforms/Common/Glfw/GlfwEventHubDispatcher.hpp>
 
-#include <Tools/Tools.hpp>
-#include <Types/Types.hpp>
+#include <CelestialEngine/Tools/Tools.hpp>
+#include <CelestialEngine/Types/Types.hpp>
 
 #include <GLFW/glfw3.h>
 #include <gtest/gtest.h>

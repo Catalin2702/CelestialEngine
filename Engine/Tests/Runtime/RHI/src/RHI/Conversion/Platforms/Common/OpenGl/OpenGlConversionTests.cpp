@@ -4,11 +4,11 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-30
+// Updated: 2026-12-02
 //
 
-#include <RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversion.hpp>
-#include <RHI/Texture/I_Sampler.hpp>
+#include <CelestialEngine/RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversion.hpp>
+#include <CelestialEngine/RHI/Texture/I_Sampler.hpp>
 
 #include <glad/glad.h>
 #include <gtest/gtest.h>

@@ -4,23 +4,23 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
 // Every umbrella of Core, on its own and together: each one has to compile with nothing included before it, and none
 // of them may clash with another. The checks below only prove that a type from each part is reachable through it.
-#include <Core/Hub/Hub.hpp>
-#include <Core/Layers/ImGui/ImGui.hpp>
-#include <Core/Layers/Layers.hpp>
-#include <Core/Render/Camera/Controller/Controller.hpp>
-#include <Core/Render/Camera/Projection/Projection.hpp>
-#include <Core/Render/Render.hpp>
-#include <Core/Render/Renderer/Renderer.hpp>
-#include <Core/RunLoop/RunLoop.hpp>
-#include <Core/Window/Window.hpp>
-#include <RHI/Surface/I_Surface.hpp>
+#include <CelestialEngine/Core/Hub/Hub.hpp>
+#include <CelestialEngine/Core/Layers/ImGui/ImGui.hpp>
+#include <CelestialEngine/Core/Layers/Layers.hpp>
+#include <CelestialEngine/Core/Render/Camera/Controller/Controller.hpp>
+#include <CelestialEngine/Core/Render/Camera/Projection/Projection.hpp>
+#include <CelestialEngine/Core/Render/Render.hpp>
+#include <CelestialEngine/Core/Render/Renderer/Renderer.hpp>
+#include <CelestialEngine/Core/RunLoop/RunLoop.hpp>
+#include <CelestialEngine/Core/Window/Window.hpp>
+#include <CelestialEngine/RHI/Surface/I_Surface.hpp>
 
-#include <Core/Core.hpp>
+#include <CelestialEngine/Core/Core.hpp>
 
 #include <gtest/gtest.h>
 

@@ -7,9 +7,9 @@
 // Updated: 2026-12-02
 //
 
-#include <Core/Render/Texture/Image.hpp>
-#include <IO/FileSystem/FileSystem.hpp>
-#include <Tools/Tools.hpp>
+#include <CelestialEngine/Core/Render/Texture/Image.hpp>
+#include <CelestialEngine/IO/FileSystem/FileSystem.hpp>
+#include <CelestialEngine/Tools/Tools.hpp>
 
 #include <gtest/gtest.h>
 

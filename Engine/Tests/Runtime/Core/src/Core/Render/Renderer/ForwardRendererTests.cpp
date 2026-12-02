@@ -7,10 +7,10 @@
 // Updated: 2026-12-02
 //
 
-#include <Core/Render/Render.hpp>
-#include <RHI/RHI.hpp>
-#include <Tools/Tools.hpp>
-#include <Types/Render/ShaderConstants.hpp>
+#include <CelestialEngine/Core/Render/Render.hpp>
+#include <CelestialEngine/RHI/RHI.hpp>
+#include <CelestialEngine/Tools/Tools.hpp>
+#include <CelestialEngine/Types/Render/ShaderConstants.hpp>
 
 #include <gtest/gtest.h>
 

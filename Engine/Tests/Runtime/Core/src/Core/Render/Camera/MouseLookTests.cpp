@@ -4,14 +4,14 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-01
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <Core/Render/Camera/Controller/MouseLook.hpp>
+#include <CelestialEngine/Core/Render/Camera/Controller/MouseLook.hpp>
 
 #include <gtest/gtest.h>
 
-#include "Types/Math/Glm.hpp"
+#include "CelestialEngine/Types/Math/Glm.hpp"
 
 
 namespace {

@@ -157,7 +157,7 @@ if (NOT TARGET CE_Config)
 endif ()
 
 # Marks a translation unit as part of the engine itself. Linked PRIVATE by every engine module and by the tests - never
-# by CE_Config, which reaches the client too. What it unlocks today is the CE_CORE_* logging macros (Define/CoreLog.hpp):
+# by CE_Config, which reaches the client too. What it unlocks today is the CE_CORE_* logging macros (CelestialEngine/Define/CoreLog.hpp):
 # the core logger is the engine's voice, and a client writing to it would make the two indistinguishable in the output.
 if (NOT TARGET CE_Internal)
 	add_library(CE_Internal INTERFACE)
@@ -451,7 +451,7 @@ function(ce_enable_dll_bootstrap TARGET_NAME)
 	endif ()
 
 	target_sources(${TARGET_NAME} PRIVATE
-		"${CE_ENGINE_ROOT_DIR}/Source/Runtime/Native/src/source/Native/Platforms/Windows/DllSearchBootstrap.cpp"
+		"${CE_ENGINE_ROOT_DIR}/Source/Runtime/Native/src/source/CelestialEngine/Native/Platforms/Windows/DllSearchBootstrap.cpp"
 	)
 
 	target_link_options(${TARGET_NAME} PRIVATE

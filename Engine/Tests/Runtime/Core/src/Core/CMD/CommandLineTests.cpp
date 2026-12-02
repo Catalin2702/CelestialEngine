@@ -4,14 +4,14 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <Core/CMD/CommandLine.hpp>
-#include <Core/Config/Config.hpp>
+#include <CelestialEngine/Core/CMD/CommandLine.hpp>
+#include <CelestialEngine/Core/Config/Config.hpp>
 
-#include <Tools/Tools.hpp>
-#include <Types/Window/WindowProps.hpp>
+#include <CelestialEngine/Tools/Tools.hpp>
+#include <CelestialEngine/Types/Window/WindowProps.hpp>
 
 #include <gtest/gtest.h>
 

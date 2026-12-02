@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-24
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-27
+# Updated: 2026-12-02
 #
 
 # The Render Hardware Interface: devices, buffers, textures, pipelines, shaders, command encoders and swapchains, with
@@ -16,106 +16,106 @@
 # region Headers
 
 set(BASE_HEADERS
-	src/include/RHI/RHI.hpp
+	src/include/CelestialEngine/RHI/RHI.hpp
 )
 
 set(BUFFER_HEADERS
-	src/include/RHI/Buffer/Buffer.hpp
+	src/include/CelestialEngine/RHI/Buffer/Buffer.hpp
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/include/RHI/Buffer/Platforms/Common/OpenGl/OpenGlBuffer.hpp
-		src/include/RHI/Buffer/Platforms/Common/OpenGl/OpenGlVertexArray.hpp
+		src/include/CelestialEngine/RHI/Buffer/Platforms/Common/OpenGl/OpenGlBuffer.hpp
+		src/include/CelestialEngine/RHI/Buffer/Platforms/Common/OpenGl/OpenGlVertexArray.hpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/include/RHI/Buffer/Platforms/Mac/Metal/MetalBuffer.hpp
+		src/include/CelestialEngine/RHI/Buffer/Platforms/Mac/Metal/MetalBuffer.hpp
 	>
 )
 
 set(COMMAND_HEADERS
-	src/include/RHI/Command/Command.hpp
-	src/include/RHI/Command/RenderPassDescriptor.hpp
-	src/include/RHI/Command/Viewport.hpp
+	src/include/CelestialEngine/RHI/Command/Command.hpp
+	src/include/CelestialEngine/RHI/Command/RenderPassDescriptor.hpp
+	src/include/CelestialEngine/RHI/Command/Viewport.hpp
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/include/RHI/Command/Platforms/Common/OpenGl/OpenGlCommandEncoder.hpp
+		src/include/CelestialEngine/RHI/Command/Platforms/Common/OpenGl/OpenGlCommandEncoder.hpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/include/RHI/Command/Platforms/Mac/Metal/MetalCommandEncoder.hpp
+		src/include/CelestialEngine/RHI/Command/Platforms/Mac/Metal/MetalCommandEncoder.hpp
 	>
 )
 
 set(CONVERSION_HEADERS
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/include/RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversion.hpp
+		src/include/CelestialEngine/RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversion.hpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/include/RHI/Conversion/Platforms/Mac/Metal/MetalConversion.hpp
+		src/include/CelestialEngine/RHI/Conversion/Platforms/Mac/Metal/MetalConversion.hpp
 	>
 )
 
 set(DEVICE_HEADERS
-	src/include/RHI/Device/Device.hpp
+	src/include/CelestialEngine/RHI/Device/Device.hpp
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/include/RHI/Device/Platforms/Common/OpenGl/OpenGlGraphicDevice.hpp
+		src/include/CelestialEngine/RHI/Device/Platforms/Common/OpenGl/OpenGlGraphicDevice.hpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/include/RHI/Device/Platforms/Mac/Metal/MetalGraphicDevice.hpp
+		src/include/CelestialEngine/RHI/Device/Platforms/Mac/Metal/MetalGraphicDevice.hpp
 	>
 )
 
 set(PIPELINE_HEADERS
-	src/include/RHI/Pipeline/Pipeline.hpp
-	src/include/RHI/Pipeline/PipelineDescriptor.hpp
+	src/include/CelestialEngine/RHI/Pipeline/Pipeline.hpp
+	src/include/CelestialEngine/RHI/Pipeline/PipelineDescriptor.hpp
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/include/RHI/Pipeline/Platforms/Common/OpenGl/OpenGlPipelineState.hpp
+		src/include/CelestialEngine/RHI/Pipeline/Platforms/Common/OpenGl/OpenGlPipelineState.hpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/include/RHI/Pipeline/Platforms/Mac/Metal/MetalPipelineState.hpp
+		src/include/CelestialEngine/RHI/Pipeline/Platforms/Mac/Metal/MetalPipelineState.hpp
 	>
 )
 
 set(SHADER_HEADERS
-	src/include/RHI/Shader/Shader.hpp
-	src/include/RHI/Shader/ShaderModuleDescriptor.hpp
+	src/include/CelestialEngine/RHI/Shader/Shader.hpp
+	src/include/CelestialEngine/RHI/Shader/ShaderModuleDescriptor.hpp
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/include/RHI/Shader/Platforms/Common/OpenGl/OpenGlShaderCompiler.hpp
-		src/include/RHI/Shader/Platforms/Common/OpenGl/OpenGlShaderModule.hpp
+		src/include/CelestialEngine/RHI/Shader/Platforms/Common/OpenGl/OpenGlShaderCompiler.hpp
+		src/include/CelestialEngine/RHI/Shader/Platforms/Common/OpenGl/OpenGlShaderModule.hpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/include/RHI/Shader/Platforms/Mac/Metal/MetalShaderLibrary.hpp
-		src/include/RHI/Shader/Platforms/Mac/Metal/MetalShaderModule.hpp
+		src/include/CelestialEngine/RHI/Shader/Platforms/Mac/Metal/MetalShaderLibrary.hpp
+		src/include/CelestialEngine/RHI/Shader/Platforms/Mac/Metal/MetalShaderModule.hpp
 	>
 )
 
 set(SURFACE_HEADERS
-	src/include/RHI/Surface/Surface.hpp
+	src/include/CelestialEngine/RHI/Surface/Surface.hpp
 )
 
 set(SWAPCHAIN_HEADERS
-	src/include/RHI/Swapchain/Swapchain.hpp
+	src/include/CelestialEngine/RHI/Swapchain/Swapchain.hpp
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/include/RHI/Swapchain/Platforms/Common/OpenGl/OpenGlSwapchain.hpp
+		src/include/CelestialEngine/RHI/Swapchain/Platforms/Common/OpenGl/OpenGlSwapchain.hpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/include/RHI/Swapchain/Platforms/Mac/Metal/MetalSwapchain.hpp
+		src/include/CelestialEngine/RHI/Swapchain/Platforms/Mac/Metal/MetalSwapchain.hpp
 	>
 )
 
 set(TEXTURE_HEADERS
-	src/include/RHI/Texture/Texture.hpp
+	src/include/CelestialEngine/RHI/Texture/Texture.hpp
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/include/RHI/Texture/Platforms/Common/OpenGl/OpenGlSampler.hpp
-		src/include/RHI/Texture/Platforms/Common/OpenGl/OpenGlTexture.hpp
+		src/include/CelestialEngine/RHI/Texture/Platforms/Common/OpenGl/OpenGlSampler.hpp
+		src/include/CelestialEngine/RHI/Texture/Platforms/Common/OpenGl/OpenGlTexture.hpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/include/RHI/Texture/Platforms/Mac/Metal/MetalSampler.hpp
-		src/include/RHI/Texture/Platforms/Mac/Metal/MetalTexture.hpp
+		src/include/CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalSampler.hpp
+		src/include/CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalTexture.hpp
 	>
 )
 
@@ -124,44 +124,44 @@ set(TEXTURE_HEADERS
 # region Interfaces
 
 set(BUFFER_INTERFACES
-	src/interface/RHI/Buffer/I_Buffer.hpp
-	src/interface/RHI/Buffer/I_VertexArray.hpp
+	src/interface/CelestialEngine/RHI/Buffer/I_Buffer.hpp
+	src/interface/CelestialEngine/RHI/Buffer/I_VertexArray.hpp
 )
 
 set(COMMAND_INTERFACES
-	src/interface/RHI/Command/I_CommandEncoder.hpp
+	src/interface/CelestialEngine/RHI/Command/I_CommandEncoder.hpp
 )
 
 set(DEVICE_INTERFACES
-	src/interface/RHI/Device/I_GraphicDevice.hpp
+	src/interface/CelestialEngine/RHI/Device/I_GraphicDevice.hpp
 )
 
 set(PIPELINE_INTERFACES
-	src/interface/RHI/Pipeline/I_PipelineState.hpp
+	src/interface/CelestialEngine/RHI/Pipeline/I_PipelineState.hpp
 )
 
 set(SHADER_INTERFACES
-	src/interface/RHI/Shader/I_ShaderModule.hpp
+	src/interface/CelestialEngine/RHI/Shader/I_ShaderModule.hpp
 )
 
 set(SURFACE_INTERFACES
-	src/interface/RHI/Surface/I_Surface.hpp
+	src/interface/CelestialEngine/RHI/Surface/I_Surface.hpp
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/interface/RHI/Surface/Common/OpenGl/I_OpenGlSurface.hpp
+		src/interface/CelestialEngine/RHI/Surface/Common/OpenGl/I_OpenGlSurface.hpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/interface/RHI/Surface/Mac/Metal/I_MetalSurface.hpp
+		src/interface/CelestialEngine/RHI/Surface/Mac/Metal/I_MetalSurface.hpp
 	>
 )
 
 set(SWAPCHAIN_INTERFACES
-	src/interface/RHI/Swapchain/I_Swapchain.hpp
+	src/interface/CelestialEngine/RHI/Swapchain/I_Swapchain.hpp
 )
 
 set(TEXTURE_INTERFACES
-	src/interface/RHI/Texture/I_Sampler.hpp
-	src/interface/RHI/Texture/I_Texture.hpp
+	src/interface/CelestialEngine/RHI/Texture/I_Sampler.hpp
+	src/interface/CelestialEngine/RHI/Texture/I_Texture.hpp
 )
 
 # endregion
@@ -169,90 +169,90 @@ set(TEXTURE_INTERFACES
 # region Sources
 
 set(BUFFER_SOURCES
-	src/source/RHI/Buffer/Buffer.cpp
+	src/source/CelestialEngine/RHI/Buffer/Buffer.cpp
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/source/RHI/Buffer/Platforms/Common/OpenGl/OpenGlBuffer.cpp
-		src/source/RHI/Buffer/Platforms/Common/OpenGl/OpenGlVertexArray.cpp
+		src/source/CelestialEngine/RHI/Buffer/Platforms/Common/OpenGl/OpenGlBuffer.cpp
+		src/source/CelestialEngine/RHI/Buffer/Platforms/Common/OpenGl/OpenGlVertexArray.cpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/source/RHI/Buffer/Platforms/Mac/Metal/MetalBuffer.cpp
+		src/source/CelestialEngine/RHI/Buffer/Platforms/Mac/Metal/MetalBuffer.cpp
 	>
 )
 
 set(COMMAND_SOURCES
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/source/RHI/Command/Platforms/Common/OpenGl/OpenGlCommandEncoder.cpp
+		src/source/CelestialEngine/RHI/Command/Platforms/Common/OpenGl/OpenGlCommandEncoder.cpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/source/RHI/Command/Platforms/Mac/Metal/MetalCommandEncoder.cpp
+		src/source/CelestialEngine/RHI/Command/Platforms/Mac/Metal/MetalCommandEncoder.cpp
 	>
 )
 
 set(CONVERSION_SOURCES
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/source/RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversion.cpp
+		src/source/CelestialEngine/RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversion.cpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/source/RHI/Conversion/Platforms/Mac/Metal/MetalConversion.cpp
+		src/source/CelestialEngine/RHI/Conversion/Platforms/Mac/Metal/MetalConversion.cpp
 	>
 )
 
 set(DEVICE_SOURCES
-	src/source/RHI/Device/GraphicDeviceFactory.cpp
+	src/source/CelestialEngine/RHI/Device/GraphicDeviceFactory.cpp
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/source/RHI/Device/Platforms/Common/OpenGl/OpenGlGraphicDevice.cpp
+		src/source/CelestialEngine/RHI/Device/Platforms/Common/OpenGl/OpenGlGraphicDevice.cpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/source/RHI/Device/Platforms/Mac/Metal/MetalGraphicDevice.cpp
+		src/source/CelestialEngine/RHI/Device/Platforms/Mac/Metal/MetalGraphicDevice.cpp
 	>
 )
 
 set(PIPELINE_SOURCES
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/source/RHI/Pipeline/Platforms/Common/OpenGl/OpenGlPipelineState.cpp
+		src/source/CelestialEngine/RHI/Pipeline/Platforms/Common/OpenGl/OpenGlPipelineState.cpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/source/RHI/Pipeline/Platforms/Mac/Metal/MetalPipelineState.cpp
+		src/source/CelestialEngine/RHI/Pipeline/Platforms/Mac/Metal/MetalPipelineState.cpp
 	>
 )
 
 set(SHADER_SOURCES
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/source/RHI/Shader/Platforms/Common/OpenGl/OpenGlShaderCompiler.cpp
-		src/source/RHI/Shader/Platforms/Common/OpenGl/OpenGlShaderModule.cpp
+		src/source/CelestialEngine/RHI/Shader/Platforms/Common/OpenGl/OpenGlShaderCompiler.cpp
+		src/source/CelestialEngine/RHI/Shader/Platforms/Common/OpenGl/OpenGlShaderModule.cpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/source/RHI/Shader/Platforms/Mac/Metal/MetalShaderLibrary.cpp
-		src/source/RHI/Shader/Platforms/Mac/Metal/MetalShaderModule.cpp
+		src/source/CelestialEngine/RHI/Shader/Platforms/Mac/Metal/MetalShaderLibrary.cpp
+		src/source/CelestialEngine/RHI/Shader/Platforms/Mac/Metal/MetalShaderModule.cpp
 	>
 )
 
 set(SWAPCHAIN_SOURCES
-	src/source/RHI/Swapchain/SwapchainFactory.cpp
+	src/source/CelestialEngine/RHI/Swapchain/SwapchainFactory.cpp
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/source/RHI/Swapchain/Platforms/Common/OpenGl/OpenGlSwapchain.cpp
+		src/source/CelestialEngine/RHI/Swapchain/Platforms/Common/OpenGl/OpenGlSwapchain.cpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/source/RHI/Swapchain/Platforms/Mac/Metal/MetalSwapchain.cpp
+		src/source/CelestialEngine/RHI/Swapchain/Platforms/Mac/Metal/MetalSwapchain.cpp
 	>
 )
 
 set(TEXTURE_SOURCES
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/source/RHI/Texture/Platforms/Common/OpenGl/OpenGlSampler.cpp
-		src/source/RHI/Texture/Platforms/Common/OpenGl/OpenGlTexture.cpp
+		src/source/CelestialEngine/RHI/Texture/Platforms/Common/OpenGl/OpenGlSampler.cpp
+		src/source/CelestialEngine/RHI/Texture/Platforms/Common/OpenGl/OpenGlTexture.cpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/source/RHI/Texture/Platforms/Mac/Metal/MetalSampler.cpp
-		src/source/RHI/Texture/Platforms/Mac/Metal/MetalTexture.cpp
+		src/source/CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalSampler.cpp
+		src/source/CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalTexture.cpp
 	>
 )
 

@@ -4,10 +4,10 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-05
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <RHI/Pipeline/PipelineDescriptor.hpp>
+#include <CelestialEngine/RHI/Pipeline/PipelineDescriptor.hpp>
 
 #include <gtest/gtest.h>
 

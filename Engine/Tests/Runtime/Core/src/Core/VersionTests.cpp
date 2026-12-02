@@ -4,10 +4,10 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <Core/Version.hpp>
+#include <CelestialEngine/Core/Version.hpp>
 
 #include <gtest/gtest.h>
 

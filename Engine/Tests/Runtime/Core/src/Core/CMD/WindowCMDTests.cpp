@@ -4,15 +4,15 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-12-02
 //
 
-#include <Core/CMD/Window.hpp>
+#include <CelestialEngine/Core/CMD/Window.hpp>
 
-#include <Define/Config.hpp>
+#include <CelestialEngine/Define/Config.hpp>
 
-#include <Tools/Tools.hpp>
-#include <Types/Window/WindowProps.hpp>
+#include <CelestialEngine/Tools/Tools.hpp>
+#include <CelestialEngine/Types/Window/WindowProps.hpp>
 
 #include <gtest/gtest.h>
 #include <spdlog/spdlog.h>

@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-02-15
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-02
 #
 
 # Backend-specific files are grouped by what they belong to, and each group is compiled only when it is selected:
@@ -15,116 +15,116 @@
 
 # region Headers
 set(CORE_HEADERS
-	src/include/Core/Core.hpp
-	src/include/Core/Version.hpp
+	src/include/CelestialEngine/Core/Core.hpp
+	src/include/CelestialEngine/Core/Version.hpp
 )
 
 set(APPLICATION_HEADERS
-	src/include/Core/Application/Application.hpp
-	src/include/Core/Application/ApplicationSpecification.hpp
+	src/include/CelestialEngine/Core/Application/Application.hpp
+	src/include/CelestialEngine/Core/Application/ApplicationSpecification.hpp
 )
 
 set(CMD_HEADERS
-	src/include/Core/CMD/CommandLine.hpp
-	src/include/Core/CMD/Window.hpp
+	src/include/CelestialEngine/Core/CMD/CommandLine.hpp
+	src/include/CelestialEngine/Core/CMD/Window.hpp
 )
 
 set(CONFIG_HEADERS
-	src/include/Core/Config/Config.hpp
+	src/include/CelestialEngine/Core/Config/Config.hpp
 )
 
 set(HUB_HEADERS
-	src/include/Core/Hub/Hub.hpp
+	src/include/CelestialEngine/Core/Hub/Hub.hpp
 
 	# Events
 	$<$<BOOL:${CE_WINDOW_GLFW}>:
-	src/include/Core/Hub/Events/Platforms/Common/Glfw/GlfwEventHubDispatcher.hpp
-	src/include/Core/Hub/Events/Platforms/Common/Glfw/GlfwKeyCode.hpp
+	src/include/CelestialEngine/Core/Hub/Events/Platforms/Common/Glfw/GlfwEventHubDispatcher.hpp
+	src/include/CelestialEngine/Core/Hub/Events/Platforms/Common/Glfw/GlfwKeyCode.hpp
 	>
 
 	$<$<BOOL:${CE_WINDOW_COCOA}>:
-	src/include/Core/Hub/Events/Platforms/Mac/Cocoa/CocoaEventHubDispatcher.hpp
-	src/include/Core/Hub/Events/Platforms/Mac/Cocoa/CocoaKeyCode.hpp
+	src/include/CelestialEngine/Core/Hub/Events/Platforms/Mac/Cocoa/CocoaEventHubDispatcher.hpp
+	src/include/CelestialEngine/Core/Hub/Events/Platforms/Mac/Cocoa/CocoaKeyCode.hpp
 	>
 )
 
 set(INPUT_HEADERS
-	src/include/Core/Input/Input.hpp
-	src/include/Core/Input/InputState.hpp
-	src/include/Core/Input/KeyShortcut.hpp
+	src/include/CelestialEngine/Core/Input/Input.hpp
+	src/include/CelestialEngine/Core/Input/InputState.hpp
+	src/include/CelestialEngine/Core/Input/KeyShortcut.hpp
 )
 
 set(LAYERS_HEADERS
-	src/include/Core/Layers/Layers.hpp
-	src/include/Core/Layers/LayerStack.hpp
+	src/include/CelestialEngine/Core/Layers/Layers.hpp
+	src/include/CelestialEngine/Core/Layers/LayerStack.hpp
 
 
 	# ImGui
-	src/include/Core/Layers/ImGui/ImGui.hpp
-	src/include/Core/Layers/ImGui/ImGuiHelpers.hpp
+	src/include/CelestialEngine/Core/Layers/ImGui/ImGui.hpp
+	src/include/CelestialEngine/Core/Layers/ImGui/ImGuiHelpers.hpp
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/include/Core/Layers/ImGui/Platforms/Common/OpenGl/ImGuiOpenGlLayer.hpp
+		src/include/CelestialEngine/Core/Layers/ImGui/Platforms/Common/OpenGl/ImGuiOpenGlLayer.hpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/include/Core/Layers/ImGui/Platforms/Mac/Metal/ImGuiMetalBridge.h
-		src/include/Core/Layers/ImGui/Platforms/Mac/Metal/ImGuiMetalLayer.hpp
+		src/include/CelestialEngine/Core/Layers/ImGui/Platforms/Mac/Metal/ImGuiMetalBridge.h
+		src/include/CelestialEngine/Core/Layers/ImGui/Platforms/Mac/Metal/ImGuiMetalLayer.hpp
 	>
 
 
 	# Scene
-	src/include/Core/Layers/Scene/SceneLayer.hpp
+	src/include/CelestialEngine/Core/Layers/Scene/SceneLayer.hpp
 )
 
 set(RENDER_HEADERS
-	src/include/Core/Render/Render.hpp
+	src/include/CelestialEngine/Core/Render/Render.hpp
 
 
 	# Camera
-	src/include/Core/Render/Camera/Camera.hpp
-	src/include/Core/Render/Camera/CameraDescriptor.hpp
-	src/include/Core/Render/Camera/CameraRig.hpp
-	src/include/Core/Render/Camera/Controller/CameraControllerDescriptor.hpp
-	src/include/Core/Render/Camera/Controller/Controller.hpp
-	src/include/Core/Render/Camera/Controller/FreeCameraController.hpp
-	src/include/Core/Render/Camera/Controller/MouseLook.hpp
-	src/include/Core/Render/Camera/Controller/StaticCameraController.hpp
-	src/include/Core/Render/Camera/Projection/CameraProjectionDescriptor.hpp
-	src/include/Core/Render/Camera/Projection/OrthographicCameraProjection.hpp
-	src/include/Core/Render/Camera/Projection/Projection.hpp
+	src/include/CelestialEngine/Core/Render/Camera/Camera.hpp
+	src/include/CelestialEngine/Core/Render/Camera/CameraDescriptor.hpp
+	src/include/CelestialEngine/Core/Render/Camera/CameraRig.hpp
+	src/include/CelestialEngine/Core/Render/Camera/Controller/CameraControllerDescriptor.hpp
+	src/include/CelestialEngine/Core/Render/Camera/Controller/Controller.hpp
+	src/include/CelestialEngine/Core/Render/Camera/Controller/FreeCameraController.hpp
+	src/include/CelestialEngine/Core/Render/Camera/Controller/MouseLook.hpp
+	src/include/CelestialEngine/Core/Render/Camera/Controller/StaticCameraController.hpp
+	src/include/CelestialEngine/Core/Render/Camera/Projection/CameraProjectionDescriptor.hpp
+	src/include/CelestialEngine/Core/Render/Camera/Projection/OrthographicCameraProjection.hpp
+	src/include/CelestialEngine/Core/Render/Camera/Projection/Projection.hpp
 
 
 	# Renderer
-	src/include/Core/Render/Renderer/DrawCommand.hpp
-	src/include/Core/Render/Renderer/ForwardRenderer.hpp
-	src/include/Core/Render/Renderer/Renderer.hpp
-	src/include/Core/Render/Renderer/RenderStats.hpp
+	src/include/CelestialEngine/Core/Render/Renderer/DrawCommand.hpp
+	src/include/CelestialEngine/Core/Render/Renderer/ForwardRenderer.hpp
+	src/include/CelestialEngine/Core/Render/Renderer/Renderer.hpp
+	src/include/CelestialEngine/Core/Render/Renderer/RenderStats.hpp
 
 
 	# Texture
-	src/include/Core/Render/Texture/Image.hpp
+	src/include/CelestialEngine/Core/Render/Texture/Image.hpp
 )
 
 set(RUNLOOP_HEADERS
-	src/include/Core/RunLoop/PacedRunLoop.hpp
-	src/include/Core/RunLoop/RunLoop.hpp
+	src/include/CelestialEngine/Core/RunLoop/PacedRunLoop.hpp
+	src/include/CelestialEngine/Core/RunLoop/RunLoop.hpp
 )
 
 set(WINDOW_HEADERS
-	src/include/Core/Window/Window.hpp
+	src/include/CelestialEngine/Core/Window/Window.hpp
 	$<$<BOOL:${CE_WINDOW_GLFW}>:
-		src/include/Core/Window/Platforms/Common/Glfw/GlfwPlatform.hpp
-		src/include/Core/Window/Platforms/Common/Glfw/GlfwWindow.hpp
-		src/include/Core/Window/Platforms/Common/Glfw/GlfwWindowDestructor.hpp
+		src/include/CelestialEngine/Core/Window/Platforms/Common/Glfw/GlfwPlatform.hpp
+		src/include/CelestialEngine/Core/Window/Platforms/Common/Glfw/GlfwWindow.hpp
+		src/include/CelestialEngine/Core/Window/Platforms/Common/Glfw/GlfwWindowDestructor.hpp
 	>
 
 	$<$<PLATFORM_ID:Darwin>:
-		src/include/Core/Window/Platforms/Mac/MacMenuBar.hpp
+		src/include/CelestialEngine/Core/Window/Platforms/Mac/MacMenuBar.hpp
 	>
 
 	$<$<BOOL:${CE_WINDOW_COCOA}>:
-		src/include/Core/Window/Platforms/Mac/Cocoa/CocoaPlatform.hpp
-		src/include/Core/Window/Platforms/Mac/Cocoa/CocoaWindow.hpp
+		src/include/CelestialEngine/Core/Window/Platforms/Mac/Cocoa/CocoaPlatform.hpp
+		src/include/CelestialEngine/Core/Window/Platforms/Mac/Cocoa/CocoaWindow.hpp
 	>
 )
 
@@ -133,41 +133,41 @@ set(WINDOW_HEADERS
 # region Interfaces
 
 set(APPLICATION_INTERFACES
-	src/interface/Core/Application/I_ApplicationClient.hpp
+	src/interface/CelestialEngine/Core/Application/I_ApplicationClient.hpp
 )
 
 set(HUB_INTERFACES
 	# Events
-	src/interface/Core/Hub/Events/I_EventHubDispatcher.hpp
-	src/interface/Core/Hub/Events/I_ApplicationEventHubDispatcher.hpp
-	src/interface/Core/Hub/Events/I_KeyboardEventHubDispatcher.hpp
-	src/interface/Core/Hub/Events/I_MouseEventHubDispatcher.hpp
-	src/interface/Core/Hub/Events/I_RenderEventHubDispatcher.hpp
-	src/interface/Core/Hub/Events/I_WindowEventHubDispatcher.hpp
+	src/interface/CelestialEngine/Core/Hub/Events/I_EventHubDispatcher.hpp
+	src/interface/CelestialEngine/Core/Hub/Events/I_ApplicationEventHubDispatcher.hpp
+	src/interface/CelestialEngine/Core/Hub/Events/I_KeyboardEventHubDispatcher.hpp
+	src/interface/CelestialEngine/Core/Hub/Events/I_MouseEventHubDispatcher.hpp
+	src/interface/CelestialEngine/Core/Hub/Events/I_RenderEventHubDispatcher.hpp
+	src/interface/CelestialEngine/Core/Hub/Events/I_WindowEventHubDispatcher.hpp
 )
 
 set(LAYERS_INTERFACES
-	src/interface/Core/Layers/I_Layer.hpp
-	src/interface/Core/Layers/ImGui/I_ImGuiLayer.hpp
+	src/interface/CelestialEngine/Core/Layers/I_Layer.hpp
+	src/interface/CelestialEngine/Core/Layers/ImGui/I_ImGuiLayer.hpp
 )
 
 set(RENDER_INTERFACES
 	# Camera
-	src/interface/Core/Render/Camera/Controller/I_CameraController.hpp
-	src/interface/Core/Render/Camera/Projection/I_CameraProjection.hpp
+	src/interface/CelestialEngine/Core/Render/Camera/Controller/I_CameraController.hpp
+	src/interface/CelestialEngine/Core/Render/Camera/Projection/I_CameraProjection.hpp
 
 
 	# Renderer
-	src/interface/Core/Render/Renderer/I_Renderer.hpp
+	src/interface/CelestialEngine/Core/Render/Renderer/I_Renderer.hpp
 )
 
 set(RUNLOOP_INTERFACES
-	src/interface/Core/RunLoop/I_RunLoop.hpp
+	src/interface/CelestialEngine/Core/RunLoop/I_RunLoop.hpp
 )
 
 set(WINDOW_INTERFACES
-	src/interface/Core/Window/I_Platform.hpp
-	src/interface/Core/Window/I_Window.hpp
+	src/interface/CelestialEngine/Core/Window/I_Platform.hpp
+	src/interface/CelestialEngine/Core/Window/I_Window.hpp
 )
 
 # endregion
@@ -175,106 +175,106 @@ set(WINDOW_INTERFACES
 # region Sources
 
 set(CORE_SOURCES
-	src/source/Core/Version.cpp
+	src/source/CelestialEngine/Core/Version.cpp
 )
 
 set(APPLICATION_SOURCES
-	src/source/Core/Application/Application.cpp
+	src/source/CelestialEngine/Core/Application/Application.cpp
 )
 
 set(CMD_SOURCES
-	src/source/Core/CMD/CommandLine.cpp
-	src/source/Core/CMD/Window.cpp
+	src/source/CelestialEngine/Core/CMD/CommandLine.cpp
+	src/source/CelestialEngine/Core/CMD/Window.cpp
 )
 
 set(CONFIG_SOURCES
-	src/source/Core/Config/Config.cpp
+	src/source/CelestialEngine/Core/Config/Config.cpp
 )
 
 set(HUB_SOURCES
 	#Events
-	src/source/Core/Hub/Events/I_EventHubDispatcher.cpp
-	src/source/Core/Hub/Events/EventHubDispatcherFactory.cpp
+	src/source/CelestialEngine/Core/Hub/Events/I_EventHubDispatcher.cpp
+	src/source/CelestialEngine/Core/Hub/Events/EventHubDispatcherFactory.cpp
 
 	$<$<BOOL:${CE_WINDOW_GLFW}>:
-	src/source/Core/Hub/Events/Platforms/Common/Glfw/GlfwEventHubDispatcher.cpp
-	src/source/Core/Hub/Events/Platforms/Common/Glfw/GlfwKeyCode.cpp
+	src/source/CelestialEngine/Core/Hub/Events/Platforms/Common/Glfw/GlfwEventHubDispatcher.cpp
+	src/source/CelestialEngine/Core/Hub/Events/Platforms/Common/Glfw/GlfwKeyCode.cpp
 	>
 
 	$<$<BOOL:${CE_WINDOW_COCOA}>:
-	src/source/Core/Hub/Events/Platforms/Mac/Cocoa/CocoaEventHubDispatcher.cpp
-	src/source/Core/Hub/Events/Platforms/Mac/Cocoa/CocoaKeyCode.cpp
+	src/source/CelestialEngine/Core/Hub/Events/Platforms/Mac/Cocoa/CocoaEventHubDispatcher.cpp
+	src/source/CelestialEngine/Core/Hub/Events/Platforms/Mac/Cocoa/CocoaKeyCode.cpp
 	>
 )
 
 set(INPUT_SOURCES
-	src/source/Core/Input/Input.cpp
-	src/source/Core/Input/InputState.cpp
+	src/source/CelestialEngine/Core/Input/Input.cpp
+	src/source/CelestialEngine/Core/Input/InputState.cpp
 )
 
 set(LAYERS_SOURCES
-	src/source/Core/Layers/LayerStack.cpp
+	src/source/CelestialEngine/Core/Layers/LayerStack.cpp
 
 
 	# ImGui
-	src/source/Core/Layers/ImGui/ImGuiHelpers.cpp
+	src/source/CelestialEngine/Core/Layers/ImGui/ImGuiHelpers.cpp
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
-		src/source/Core/Layers/ImGui/Platforms/Common/OpenGl/ImGuiOpenGlLayer.cpp
+		src/source/CelestialEngine/Core/Layers/ImGui/Platforms/Common/OpenGl/ImGuiOpenGlLayer.cpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
-		src/source/Core/Layers/ImGui/Platforms/Mac/Metal/ImGuiMetalBridge.mm
-		src/source/Core/Layers/ImGui/Platforms/Mac/Metal/ImGuiMetalLayer.cpp
+		src/source/CelestialEngine/Core/Layers/ImGui/Platforms/Mac/Metal/ImGuiMetalBridge.mm
+		src/source/CelestialEngine/Core/Layers/ImGui/Platforms/Mac/Metal/ImGuiMetalLayer.cpp
 	>
 
 
 	# Scene
-	src/source/Core/Layers/Scene/SceneLayer.cpp
+	src/source/CelestialEngine/Core/Layers/Scene/SceneLayer.cpp
 )
 
 set(RENDER_SOURCES
 	# Camera
-	src/source/Core/Render/Camera/Camera.cpp
-	src/source/Core/Render/Camera/CameraRig.cpp
-	src/source/Core/Render/Camera/Controller/CameraControllerFactory.cpp
-	src/source/Core/Render/Camera/Controller/FreeCameraController.cpp
-	src/source/Core/Render/Camera/Controller/MouseLook.cpp
-	src/source/Core/Render/Camera/Controller/StaticCameraController.cpp
-	src/source/Core/Render/Camera/Projection/CameraProjectionFactory.cpp
-	src/source/Core/Render/Camera/Projection/OrthographicCameraProjection.cpp
+	src/source/CelestialEngine/Core/Render/Camera/Camera.cpp
+	src/source/CelestialEngine/Core/Render/Camera/CameraRig.cpp
+	src/source/CelestialEngine/Core/Render/Camera/Controller/CameraControllerFactory.cpp
+	src/source/CelestialEngine/Core/Render/Camera/Controller/FreeCameraController.cpp
+	src/source/CelestialEngine/Core/Render/Camera/Controller/MouseLook.cpp
+	src/source/CelestialEngine/Core/Render/Camera/Controller/StaticCameraController.cpp
+	src/source/CelestialEngine/Core/Render/Camera/Projection/CameraProjectionFactory.cpp
+	src/source/CelestialEngine/Core/Render/Camera/Projection/OrthographicCameraProjection.cpp
 
 
 	# Renderer
-	src/source/Core/Render/Renderer/RendererFactory.cpp
-	src/source/Core/Render/Renderer/ForwardRenderer.cpp
+	src/source/CelestialEngine/Core/Render/Renderer/RendererFactory.cpp
+	src/source/CelestialEngine/Core/Render/Renderer/ForwardRenderer.cpp
 
 
 	# Texture
-	src/source/Core/Render/Texture/Image.cpp
+	src/source/CelestialEngine/Core/Render/Texture/Image.cpp
 )
 
 set(RUNLOOP_SOURCES
-	src/source/Core/RunLoop/RunLoopFactory.cpp
-	src/source/Core/RunLoop/PacedRunLoop.cpp
+	src/source/CelestialEngine/Core/RunLoop/RunLoopFactory.cpp
+	src/source/CelestialEngine/Core/RunLoop/PacedRunLoop.cpp
 )
 
 set(WINDOW_SOURCES
-	src/source/Core/Window/PlatformFactory.cpp
-	src/source/Core/Window/WindowFactory.cpp
+	src/source/CelestialEngine/Core/Window/PlatformFactory.cpp
+	src/source/CelestialEngine/Core/Window/WindowFactory.cpp
 
 	$<$<BOOL:${CE_WINDOW_GLFW}>:
-		src/source/Core/Window/Platforms/Common/Glfw/GlfwPlatform.cpp
-		src/source/Core/Window/Platforms/Common/Glfw/GlfwWindow.cpp
-		src/source/Core/Window/Platforms/Common/Glfw/GlfwWindowDestructor.cpp
+		src/source/CelestialEngine/Core/Window/Platforms/Common/Glfw/GlfwPlatform.cpp
+		src/source/CelestialEngine/Core/Window/Platforms/Common/Glfw/GlfwWindow.cpp
+		src/source/CelestialEngine/Core/Window/Platforms/Common/Glfw/GlfwWindowDestructor.cpp
 	>
 
 	$<$<PLATFORM_ID:Darwin>:
-		src/source/Core/Window/Platforms/Mac/MacMenuBar.cpp
+		src/source/CelestialEngine/Core/Window/Platforms/Mac/MacMenuBar.cpp
 	>
 
 	$<$<BOOL:${CE_WINDOW_COCOA}>:
-		src/source/Core/Window/Platforms/Mac/Cocoa/CocoaPlatform.cpp
-		src/source/Core/Window/Platforms/Mac/Cocoa/CocoaWindow.cpp
+		src/source/CelestialEngine/Core/Window/Platforms/Mac/Cocoa/CocoaPlatform.cpp
+		src/source/CelestialEngine/Core/Window/Platforms/Mac/Cocoa/CocoaWindow.cpp
 	>
 )
 
@@ -358,7 +358,7 @@ target_link_libraries(CE_Core PRIVATE
 )
 
 # Vendor libraries
-# ImGui is public: Core/Layers/ImGui/ImGuiHelpers.hpp includes imgui.h. spdlog is not linked here: Core never names it,
+# ImGui is public: CelestialEngine/Core/Layers/ImGui/ImGuiHelpers.hpp includes imgui.h. spdlog is not linked here: Core never names it,
 # and the logging macros bring it through CE_Tools.
 target_link_libraries(CE_Core PUBLIC
 	CE_Vendor_ImGui
@@ -396,6 +396,6 @@ target_include_directories(CE_Core PUBLIC
 
 target_compile_definitions(CE_Core PRIVATE
 	CE_CORE_EXPORTS
-	# GetEngineVersion (Core/Version.hpp). Core has no project() of its own, so this is Engine/CMakeLists.txt's version.
+	# GetEngineVersion (CelestialEngine/Core/Version.hpp). Core has no project() of its own, so this is Engine/CMakeLists.txt's version.
 	CE_ENGINE_VERSION="${PROJECT_VERSION}"
 )

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-27
+// Updated: 2026-12-02
 //
 
 #pragma once
@@ -12,7 +12,7 @@
 #ifndef APPS_SANDBOX_SANDBOXLAYER_HPP
 #define APPS_SANDBOX_SANDBOXLAYER_HPP
 
-#include <CelestialEngine.hpp>
+#include <CelestialEngine/Core/Core.hpp>
 
 #include <memory>
 #include <functional>

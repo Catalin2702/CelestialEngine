@@ -4,16 +4,16 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <Core/Input/Input.hpp>
+#include <CelestialEngine/Core/Input/Input.hpp>
 
 #include "TestEventHub.hpp"
-#include <Core/Window/I_Window.hpp>
-#include <Events/Events.hpp>
-#include <Tools/Tools.hpp>
-#include <Types/Types.hpp>
+#include <CelestialEngine/Core/Window/I_Window.hpp>
+#include <CelestialEngine/Events/Events.hpp>
+#include <CelestialEngine/Tools/Tools.hpp>
+#include <CelestialEngine/Types/Types.hpp>
 
 #include <gtest/gtest.h>
 

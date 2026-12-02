@@ -4,10 +4,10 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <RHI/Command/RenderPassDescriptor.hpp>
+#include <CelestialEngine/RHI/Command/RenderPassDescriptor.hpp>
 
 #include <gtest/gtest.h>
 

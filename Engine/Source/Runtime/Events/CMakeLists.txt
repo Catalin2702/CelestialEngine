@@ -4,31 +4,31 @@
 # Created by: Catalin Chirosca
 # Created: 2026-02-16
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-02
 #
 
 set(HEADERS
-	src/include/Events/ApplicationEvent.hpp
-	src/include/Events/EventMacros.hpp
-	src/include/Events/Events.hpp
-	src/include/Events/GenericEvent.hpp
-	src/include/Events/KeyEvent.hpp
-	src/include/Events/MouseEvent.hpp
-	src/include/Events/RenderEvent.hpp
-	src/include/Events/WindowEvent.hpp
+	src/include/CelestialEngine/Events/ApplicationEvent.hpp
+	src/include/CelestialEngine/Events/EventMacros.hpp
+	src/include/CelestialEngine/Events/Events.hpp
+	src/include/CelestialEngine/Events/GenericEvent.hpp
+	src/include/CelestialEngine/Events/KeyEvent.hpp
+	src/include/CelestialEngine/Events/MouseEvent.hpp
+	src/include/CelestialEngine/Events/RenderEvent.hpp
+	src/include/CelestialEngine/Events/WindowEvent.hpp
 )
 
 set(INTERFACES
-	src/interface/Events/I_Event.hpp
+	src/interface/CelestialEngine/Events/I_Event.hpp
 )
 
 set(SOURCES
-	src/source/Events/ApplicationEvent.cpp
-	src/source/Events/GenericEvent.cpp
-	src/source/Events/KeyEvent.cpp
-	src/source/Events/MouseEvent.cpp
-	src/source/Events/RenderEvent.cpp
-	src/source/Events/WindowEvent.cpp
+	src/source/CelestialEngine/Events/ApplicationEvent.cpp
+	src/source/CelestialEngine/Events/GenericEvent.cpp
+	src/source/CelestialEngine/Events/KeyEvent.cpp
+	src/source/CelestialEngine/Events/MouseEvent.cpp
+	src/source/CelestialEngine/Events/RenderEvent.cpp
+	src/source/CelestialEngine/Events/WindowEvent.cpp
 )
 
 add_library(CE_Events SHARED

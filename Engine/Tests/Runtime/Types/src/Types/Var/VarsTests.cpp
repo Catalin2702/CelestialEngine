@@ -4,10 +4,10 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-25
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <Types/Var/Vars.hpp>
+#include <CelestialEngine/Types/Var/Vars.hpp>
 
 #include <gtest/gtest.h>
 

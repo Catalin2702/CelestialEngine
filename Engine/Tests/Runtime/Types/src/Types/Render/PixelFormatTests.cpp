@@ -7,7 +7,7 @@
 // Updated: 2026-12-02
 //
 
-#include <Types/Render/PixelFormat.hpp>
+#include <CelestialEngine/Types/Render/PixelFormat.hpp>
 
 #include <gtest/gtest.h>
 

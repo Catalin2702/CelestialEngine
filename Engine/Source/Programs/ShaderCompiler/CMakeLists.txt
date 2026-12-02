@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-26
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-30
+# Updated: 2026-12-02
 #
 
 cmake_minimum_required(VERSION 4.1)
@@ -14,10 +14,10 @@ project(CE_ShaderCompiler LANGUAGES CXX VERSION 1.0.0)
 # region Headers
 
 set(HEADERS
-	src/include/ShaderCompiler/CrossCompiler.hpp
-	src/include/ShaderCompiler/Reflection.hpp
-	src/include/ShaderCompiler/ShaderStage.hpp
-	src/include/ShaderCompiler/SpirvCompiler.hpp
+	src/include/CelestialEngine/ShaderCompiler/CrossCompiler.hpp
+	src/include/CelestialEngine/ShaderCompiler/Reflection.hpp
+	src/include/CelestialEngine/ShaderCompiler/ShaderStage.hpp
+	src/include/CelestialEngine/ShaderCompiler/SpirvCompiler.hpp
 )
 
 # endregion
@@ -25,11 +25,11 @@ set(HEADERS
 # region Sources
 
 set(SOURCES
-	src/source/ShaderCompiler/CrossCompiler.cpp
-	src/source/ShaderCompiler/main.cpp
-	src/source/ShaderCompiler/Reflection.cpp
-	src/source/ShaderCompiler/ShaderStage.cpp
-	src/source/ShaderCompiler/SpirvCompiler.cpp
+	src/source/CelestialEngine/ShaderCompiler/CrossCompiler.cpp
+	src/source/CelestialEngine/ShaderCompiler/main.cpp
+	src/source/CelestialEngine/ShaderCompiler/Reflection.cpp
+	src/source/CelestialEngine/ShaderCompiler/ShaderStage.cpp
+	src/source/CelestialEngine/ShaderCompiler/SpirvCompiler.cpp
 )
 
 # endregion

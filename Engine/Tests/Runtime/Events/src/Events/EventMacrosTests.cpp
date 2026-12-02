@@ -4,10 +4,10 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <Events/Events.hpp>
+#include <CelestialEngine/Events/Events.hpp>
 
 #include <type_traits>
 #include <gtest/gtest.h>
@@ -36,7 +36,7 @@ public:
 }
 
 /**
- * @brief Compilation tests for the event class macros (Events/EventMacros.hpp)
+ * @brief Compilation tests for the event class macros (CelestialEngine/Events/EventMacros.hpp)
  * @details They were in the Define tests while the macros lived in Define, which could not compile them without Events.
  */
 namespace EventMacrosTests {

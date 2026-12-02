@@ -7,9 +7,9 @@
 // Updated: 2026-12-02
 //
 
-#include "Native/Platforms/Apple/MetalCpp/AppKit/NsWindowEventDispatcher.hpp"
+#include "CelestialEngine/Native/Platforms/Apple/MetalCpp/AppKit/NsWindowEventDispatcher.hpp"
 
-#include <Tools/Tools.hpp>
+#include <CelestialEngine/Tools/Tools.hpp>
 
 #include <gtest/gtest.h>
 

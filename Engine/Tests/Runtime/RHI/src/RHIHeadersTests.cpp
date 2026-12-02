@@ -4,21 +4,21 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
 // Every umbrella of the RHI, on its own and together: each one has to compile with nothing included before it - in
 // particular with no Core header at all, which is what being a module below Core means.
-#include <RHI/Buffer/Buffer.hpp>
-#include <RHI/Command/Command.hpp>
-#include <RHI/Device/Device.hpp>
-#include <RHI/Pipeline/Pipeline.hpp>
-#include <RHI/Shader/Shader.hpp>
-#include <RHI/Surface/Surface.hpp>
-#include <RHI/Swapchain/Swapchain.hpp>
-#include <RHI/Texture/Texture.hpp>
+#include <CelestialEngine/RHI/Buffer/Buffer.hpp>
+#include <CelestialEngine/RHI/Command/Command.hpp>
+#include <CelestialEngine/RHI/Device/Device.hpp>
+#include <CelestialEngine/RHI/Pipeline/Pipeline.hpp>
+#include <CelestialEngine/RHI/Shader/Shader.hpp>
+#include <CelestialEngine/RHI/Surface/Surface.hpp>
+#include <CelestialEngine/RHI/Swapchain/Swapchain.hpp>
+#include <CelestialEngine/RHI/Texture/Texture.hpp>
 
-#include <RHI/RHI.hpp>
+#include <CelestialEngine/RHI/RHI.hpp>
 
 #include <gtest/gtest.h>
 

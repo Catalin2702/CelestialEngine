@@ -7,7 +7,7 @@
 // Updated: 2026-12-02
 //
 
-#include <Types/Render/Color.hpp>
+#include <CelestialEngine/Types/Render/Color.hpp>
 
 #include <gtest/gtest.h>
 

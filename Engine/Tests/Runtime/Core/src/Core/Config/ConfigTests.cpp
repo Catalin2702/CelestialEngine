@@ -4,13 +4,13 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <Core/Config/Config.hpp>
+#include <CelestialEngine/Core/Config/Config.hpp>
 
-#include <Types/Render/Render.hpp>
-#include <Types/Window/WindowProps.hpp>
+#include <CelestialEngine/Types/Render/Render.hpp>
+#include <CelestialEngine/Types/Window/WindowProps.hpp>
 
 #include <gtest/gtest.h>
 

@@ -21,7 +21,7 @@ set(HEADERS
 	${JOB_HEADERS}
 	${MAINTHREAD_HEADERS}
 
-	src/include/Async/Async.hpp
+	src/include/CelestialEngine/Async/Async.hpp
 )
 
 # endregion

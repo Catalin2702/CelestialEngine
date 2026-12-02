@@ -4,11 +4,11 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <Core/Hub/Events/I_EventHubDispatcher.hpp>
-#include <Core/Layers/I_Layer.hpp>
+#include <CelestialEngine/Core/Hub/Events/I_EventHubDispatcher.hpp>
+#include <CelestialEngine/Core/Layers/I_Layer.hpp>
 
 #include <gtest/gtest.h>
 

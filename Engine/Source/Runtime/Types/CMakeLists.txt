@@ -4,57 +4,57 @@
 # Created by: Catalin Chirosca
 # Created: 2026-02-15
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-01
+# Updated: 2026-12-02
 #
 
 # region Headers
 
 set(BASE_HEADERS
-	src/include/Types/Types.hpp
+	src/include/CelestialEngine/Types/Types.hpp
 )
 
 set(BUILD_HEADERS
-	src/include/Types/Build/Build.hpp
+	src/include/CelestialEngine/Types/Build/Build.hpp
 )
 
 set(KEYCODE_HEADERS
-	src/include/Types/KeyCode/KeyboardKeyCode.hpp
-	src/include/Types/KeyCode/KeyCode.hpp
-	src/include/Types/KeyCode/MouseButtonCode.hpp
+	src/include/CelestialEngine/Types/KeyCode/KeyboardKeyCode.hpp
+	src/include/CelestialEngine/Types/KeyCode/KeyCode.hpp
+	src/include/CelestialEngine/Types/KeyCode/MouseButtonCode.hpp
 )
 
 # glm: Math/Glm.hpp is the only header that includes it
 set(MATH_HEADERS
-	src/include/Types/Math/Glm.hpp
+	src/include/CelestialEngine/Types/Math/Glm.hpp
 )
 
 set(RENDER_HEADERS
-	src/include/Types/Render/AttachmentAction.hpp
-	src/include/Types/Render/BlendFactor.hpp
-	src/include/Types/Render/Camera.hpp
-	src/include/Types/Render/Color.hpp
-	src/include/Types/Render/Compare.hpp
-	src/include/Types/Render/CullMode.hpp
-	src/include/Types/Render/GraphicsApi.hpp
-	src/include/Types/Render/PixelFormat.hpp
-	src/include/Types/Render/PrimitiveTopology.hpp
-	src/include/Types/Render/Render.hpp
-	src/include/Types/Render/Sampler.hpp
-	src/include/Types/Render/Shader.hpp
-	src/include/Types/Render/ShaderConstants.hpp
-	src/include/Types/Render/ShaderDataType.hpp
-	src/include/Types/Render/TextureUsage.hpp
+	src/include/CelestialEngine/Types/Render/AttachmentAction.hpp
+	src/include/CelestialEngine/Types/Render/BlendFactor.hpp
+	src/include/CelestialEngine/Types/Render/Camera.hpp
+	src/include/CelestialEngine/Types/Render/Color.hpp
+	src/include/CelestialEngine/Types/Render/Compare.hpp
+	src/include/CelestialEngine/Types/Render/CullMode.hpp
+	src/include/CelestialEngine/Types/Render/GraphicsApi.hpp
+	src/include/CelestialEngine/Types/Render/PixelFormat.hpp
+	src/include/CelestialEngine/Types/Render/PrimitiveTopology.hpp
+	src/include/CelestialEngine/Types/Render/Render.hpp
+	src/include/CelestialEngine/Types/Render/Sampler.hpp
+	src/include/CelestialEngine/Types/Render/Shader.hpp
+	src/include/CelestialEngine/Types/Render/ShaderConstants.hpp
+	src/include/CelestialEngine/Types/Render/ShaderDataType.hpp
+	src/include/CelestialEngine/Types/Render/TextureUsage.hpp
 )
 
 # Not CE_Types' own: CE_Vars (below) carries it.
 set(VAR_HEADERS
-	src/include/Types/Var/Vars.hpp
+	src/include/CelestialEngine/Types/Var/Vars.hpp
 )
 
 set(WINDOW_HEADERS
-	src/include/Types/Window/CursorMode.hpp
-	src/include/Types/Window/Window.hpp
-	src/include/Types/Window/WindowProps.hpp
+	src/include/CelestialEngine/Types/Window/CursorMode.hpp
+	src/include/CelestialEngine/Types/Window/Window.hpp
+	src/include/CelestialEngine/Types/Window/WindowProps.hpp
 )
 
 # endregion
@@ -62,24 +62,24 @@ set(WINDOW_HEADERS
 # region Sources
 
 set(BUILD_SOURCES
-	src/source/Types/Build/Build.cpp
+	src/source/CelestialEngine/Types/Build/Build.cpp
 )
 
 set(KEYCODE_SOURCES
-	src/source/Types/KeyCode/KeyboardKeyCode.cpp
+	src/source/CelestialEngine/Types/KeyCode/KeyboardKeyCode.cpp
 )
 
 set(RENDER_SOURCES
-	src/source/Types/Render/BlendFactor.cpp
-	src/source/Types/Render/Color.cpp
-	src/source/Types/Render/GraphicsApi.cpp
-	src/source/Types/Render/PixelFormat.cpp
-	src/source/Types/Render/PrimitiveTopology.cpp
-	src/source/Types/Render/Shader.cpp
+	src/source/CelestialEngine/Types/Render/BlendFactor.cpp
+	src/source/CelestialEngine/Types/Render/Color.cpp
+	src/source/CelestialEngine/Types/Render/GraphicsApi.cpp
+	src/source/CelestialEngine/Types/Render/PixelFormat.cpp
+	src/source/CelestialEngine/Types/Render/PrimitiveTopology.cpp
+	src/source/CelestialEngine/Types/Render/Shader.cpp
 )
 
 set(WINDOW_SOURCES
-	src/source/Types/Window/WindowProps.cpp
+	src/source/CelestialEngine/Types/Window/WindowProps.cpp
 )
 
 # endregion
@@ -101,11 +101,11 @@ set(SOURCES
 	${WINDOW_SOURCES}
 )
 
-# CE_Vars: the integer aliases, literals, float comparisons and BIT (Types/Var/Vars.hpp), header-only and dependency-
+# CE_Vars: the integer aliases, literals, float comparisons and BIT (CelestialEngine/Types/Var/Vars.hpp), header-only and dependency-
 # free, for a target that must not load the CE_Types dylib - a build-time program such as CE_ShaderCompiler, which runs
 # before any application folder holds the engine's dylibs. It shares CE_Types' include root (src/include): only
-# Types/Var/Vars.hpp may be included through it, the other headers need glm or the dylib. CE_Types links it PUBLIC, so
-# every user of CE_Types keeps including Types/Var/Vars.hpp.
+# CelestialEngine/Types/Var/Vars.hpp may be included through it, the other headers need glm or the dylib. CE_Types links it PUBLIC, so
+# every user of CE_Types keeps including CelestialEngine/Types/Var/Vars.hpp.
 add_library(CE_Vars INTERFACE
 	${VAR_HEADERS}
 )

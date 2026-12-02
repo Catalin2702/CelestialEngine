@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-10
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-02
 #
 
 cmake_minimum_required(VERSION 4.1)
@@ -30,7 +30,7 @@ target_link_libraries(CE_Vendor_Glm INTERFACE
 # glm's configuration, the same in every translation unit that sees glm. Header-only, so nothing is compiled with it: two
 # files that saw different GLM_FORCE_* would compile the same inline functions two ways, an ODR violation no linker
 # reports. Every configuration macro goes here, as an INTERFACE definition, never as a #define in a header.
-# CE_GLM_CONFIGURED travels with them: Types/Math/Glm.hpp refuses to compile without it.
+# CE_GLM_CONFIGURED travels with them: CelestialEngine/Types/Math/Glm.hpp refuses to compile without it.
 target_compile_definitions(CE_Vendor_Glm INTERFACE
 	CE_GLM_CONFIGURED=1
 )

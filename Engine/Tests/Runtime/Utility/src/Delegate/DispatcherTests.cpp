@@ -4,12 +4,12 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <Utility/Delegate/Dispatcher.hpp>
+#include <CelestialEngine/Utility/Delegate/Dispatcher.hpp>
 
-#include <Tools/Tools.hpp>
+#include <CelestialEngine/Tools/Tools.hpp>
 
 #include <gtest/gtest.h>
 

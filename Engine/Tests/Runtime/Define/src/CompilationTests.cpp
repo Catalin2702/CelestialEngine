@@ -4,11 +4,11 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
 // Include the macros we want to test
-#include <Define/Define.hpp>
+#include <CelestialEngine/Define/Define.hpp>
 
 #include <functional>
 #include <type_traits>

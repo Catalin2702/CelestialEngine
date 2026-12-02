@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-16
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-25
+// Updated: 2026-12-02
 //
 
 // The sandbox's client: what CE::CreateApplicationClient returns. main() is the engine's (EntryPoint.cpp, added to
@@ -12,7 +12,7 @@
 
 #include "SandboxLayer.hpp"
 
-#include <CelestialEngine.hpp>
+#include <CelestialEngine/CelestialEngine.hpp>
 
 #include <memory>
 

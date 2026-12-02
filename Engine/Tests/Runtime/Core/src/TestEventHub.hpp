@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
 /**
@@ -21,13 +21,13 @@
 #ifndef CE_TESTS_CORE_TESTEVENTHUB_HPP
 #define CE_TESTS_CORE_TESTEVENTHUB_HPP
 
-#include <Define/Config.hpp>
-#include <Types/Window/WindowProps.hpp>
+#include <CelestialEngine/Define/Config.hpp>
+#include <CelestialEngine/Types/Window/WindowProps.hpp>
 
 #if CE_WINDOW_GLFW
-	#include <Core/Hub/Events/Platforms/Common/Glfw/GlfwEventHubDispatcher.hpp>
+	#include <CelestialEngine/Core/Hub/Events/Platforms/Common/Glfw/GlfwEventHubDispatcher.hpp>
 #elif CE_WINDOW_COCOA
-	#include <Core/Hub/Events/Platforms/Mac/Cocoa/CocoaEventHubDispatcher.hpp>
+	#include <CelestialEngine/Core/Hub/Events/Platforms/Mac/Cocoa/CocoaEventHubDispatcher.hpp>
 #endif
 
 

@@ -4,12 +4,12 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-11-26
+// Updated: 2026-12-02
 //
 
-#include <Core/Input/KeyShortcut.hpp>
+#include <CelestialEngine/Core/Input/KeyShortcut.hpp>
 
-#include <Types/Types.hpp>
+#include <CelestialEngine/Types/Types.hpp>
 
 #include <gtest/gtest.h>
 

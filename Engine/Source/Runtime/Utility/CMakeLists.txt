@@ -4,36 +4,36 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-21
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-02
 #
 
 set(HEADERS
 	# Delegate
-	src/include/Utility/Delegate/Delegate.hpp
-	src/include/Utility/Delegate/Dispatcher.hpp
+	src/include/CelestialEngine/Utility/Delegate/Delegate.hpp
+	src/include/CelestialEngine/Utility/Delegate/Dispatcher.hpp
 
 	# Manipulation
-	src/include/Utility/Manipulation/String.hpp
+	src/include/CelestialEngine/Utility/Manipulation/String.hpp
 
 	# Range
-	src/include/Utility/Range/Enumerate.hpp
+	src/include/CelestialEngine/Utility/Range/Enumerate.hpp
 
 	# Time
-	src/include/Utility/Time/Chronometer.hpp
+	src/include/CelestialEngine/Utility/Time/Chronometer.hpp
 
 	# Main
-	src/include/Utility/Utility.hpp
+	src/include/CelestialEngine/Utility/Utility.hpp
 )
 
 set(SOURCES
 	# Delegate
-	src/source/Utility/Delegate/Dispatcher.cpp
+	src/source/CelestialEngine/Utility/Delegate/Dispatcher.cpp
 
 	# Manipulation
-	src/source/Utility/Manipulation/String.cpp
+	src/source/CelestialEngine/Utility/Manipulation/String.cpp
 
 	# Time
-	src/source/Utility/Time/Chronometer.cpp
+	src/source/CelestialEngine/Utility/Time/Chronometer.cpp
 )
 
 add_library(CE_Utility SHARED

@@ -28,8 +28,11 @@
 │   ├── CMake/              # Build machinery: CE_Config, output layout, ce_configure_application, backend selection
 │   │   └── templates/      # Default Info.plist and entitlements of every application
 │   ├── Source/
-│   │   ├── Runtime/        # The modules every application links: Core, Define, Events, IO, Native, RHI, Tools, Types, Utility
-│   │   ├── Launch/         # CelestialEngine.hpp (src/include/) and EntryPoint.cpp (src/source/): main(), added to each app by
+│   │   ├── Runtime/        # The modules every application links: Async, Core, Define, Events, IO, Native, RHI, Tools, Types,
+│   │   │                   #   Utility; files in src/{include,interface,source}/CelestialEngine/<Module>/, so every header
+│   │   │                   #   is included as <CelestialEngine/<Module>/...>
+│   │   ├── Launch/         # CelestialEngine/CelestialEngine.hpp (src/include/, includes everything) and
+│   │   │                   #   CelestialEngine/EntryPoint.cpp (src/source/): main(), added to each app by
 │   │   │                   #   ce_configure_application - do NOT define your own
 │   │   └── Programs/       # Build-time tools, linked into no application
 │   │       └── ShaderCompiler/  # CE_ShaderCompiler: GLSL -> SPIR-V -> MSL / GLSL 4.10 + reflection
