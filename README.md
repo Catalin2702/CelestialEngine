@@ -12,6 +12,27 @@
 * **Shader scritti una volta sola:** sorgenti GLSL in stile Vulkan (`Engine/Shaders`), compilati durante la build da `CE_ShaderCompiler` (glslang → SPIR-V → SPIRV-Cross) in MSL per Metal (poi `.metallib`) e GLSL 4.10 per OpenGL, con un file di riflessione per shader che i test confrontano con le costanti C++.
 * **Contenuto dell'applicazione:** `ce_configure_application(... CONTENT <dir>)` copia i file dell'app in `Resources/Content`, letti tramite `resources://`.
 
+## 🧩 Modules
+Ogni modulo ha un suo README: cosa contiene, regole d'uso e dipendenze. Quello dei test dice cosa coprono.
+
+| Modulo | Cosa fa | Test |
+|--------|---------|------|
+| [`CE_Async`](Engine/Source/Runtime/Async/README.md) | lavoro asincrono: `JobSystem`, `JobHandle`, `MainThreadQueue` | [test](Engine/Tests/Runtime/Async/README.md) |
+| [`CE_Core`](Engine/Source/Runtime/Core/README.md) | `Application`, finestre, input, layer, ImGui, renderer | [test](Engine/Tests/Runtime/Core/README.md) |
+| [`CE_Define`](Engine/Source/Runtime/Define/README.md) | macro comuni: piattaforma, export, `BIND_FN_*`, log | [test](Engine/Tests/Runtime/Define/README.md) |
+| [`CE_Events`](Engine/Source/Runtime/Events/README.md) | i tipi degli eventi | [test](Engine/Tests/Runtime/Events/README.md) |
+| [`CE_IO`](Engine/Source/Runtime/IO/README.md) | file system virtuale e letture asincrone | [test](Engine/Tests/Runtime/IO/README.md) |
+| [`CE_Native`](Engine/Source/Runtime/Native/README.md) | lo strato verso il sistema operativo (wrapper Apple, bootstrap delle DLL) | [test](Engine/Tests/Runtime/Native/README.md) |
+| [`CE_RHI`](Engine/Source/Runtime/RHI/README.md) | astrazione sopra OpenGL e Metal | [test](Engine/Tests/Runtime/RHI/README.md) |
+| [`CE_Tools`](Engine/Source/Runtime/Tools/README.md) | logging | [test](Engine/Tests/Runtime/Tools/README.md) |
+| [`CE_Types`](Engine/Source/Runtime/Types/README.md) | il vocabolario: interi, glm, enum di tasti, finestre e render | [test](Engine/Tests/Runtime/Types/README.md) |
+| [`CE_Utility`](Engine/Source/Runtime/Utility/README.md) | delegate, dispatcher, stringhe, cronometro | [test](Engine/Tests/Runtime/Utility/README.md) |
+| [Launch](Engine/Source/Launch/README.md) | umbrella `CelestialEngine.hpp` e `main()` delle applicazioni | - |
+| [`CE_ShaderCompiler`](Engine/Source/Programs/ShaderCompiler/README.md) | compila gli shader durante la build | [test](Engine/Tests/Programs/ShaderCompiler/README.md) |
+| [Shaders](Engine/Shaders/README.md) | i sorgenti degli shader e la loro build | - |
+
+Panoramica dei test, comandi ed eseguibili: [Engine/Tests](Engine/Tests/README.md) (test CMake: [Engine/Tests/CMake](Engine/Tests/CMake/README.md)).
+
 ## 🛠 Tech Stack
 * **Language:** C++23
 * **Graphics API:** OpenGL, Metal
