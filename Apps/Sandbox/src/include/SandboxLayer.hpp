@@ -47,11 +47,9 @@ private:
 	std::reference_wrapper<CE::Async::JobSystem> _jobSystem;
 	std::reference_wrapper<CE::IO::AsyncFileReader> _fileReader;
 
-	/// The logo's coroutine, from the read to the texture. Cancelled in OnDetach, since its body uses `this`: destroying
-	/// it while it waits also cancels the read or the decode it is waiting on.
-	CE::Async::Task _logoLoad;
-
-	CE::Async::Task _welcomeLoad;
+	/// Every load still running (the logo, the welcome text): one member however many there are. Cancelled in OnDetach,
+	/// since their bodies use `this`: destroying a task that waits also cancels the read or the decode it waits on.
+	CE::Async::TaskScope _loads;
 
 	std::shared_ptr<CE::RHI::I_PipelineState> _pipeline;
 	std::shared_ptr<CE::RHI::I_VertexBuffer> _vertexBuffer;

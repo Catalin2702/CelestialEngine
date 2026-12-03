@@ -33,8 +33,8 @@ void SandboxLayer::OnAttach() {
 }
 
 void SandboxLayer::OnDetach() {
-	// First: a logo still on its way would otherwise arrive at a layer that has let its device resources go.
-	_logoLoad.Cancel();
+	// First: a load still on its way would otherwise arrive at a layer that has let its device resources go.
+	_loads.CancelAll();
 
 	// Released here, at a moment the application controls, rather than whenever the last owner of the layer lets go.
 	_pipeline.reset();
@@ -132,8 +132,8 @@ void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) 
 
 	// Runs up to its first co_await and returns: the rest comes in later frames. The quad is drawn from the frame the
 	// coroutine creates the texture in.
-	_welcomeLoad = _LoadText();
-	_logoLoad = _LoadLogo();
+	_loads.Spawn(_LoadText());
+	_loads.Spawn(_LoadLogo());
 
 	_sampler = graphicDevice.CreateSampler({
 		.minFilter = Types::FilterMode::Linear,
@@ -226,6 +226,7 @@ CE::Async::Task SandboxLayer::_LoadText() const {
 	const auto text = co_await _fileReader.get().AsyncReadText(path, Async::JobPriority::Normal);
 	if (not text) [[unlikely]] {
 		CE_WARN("Cannot read resources://Welcome.txt ({})", text.error());
+		co_return;
 	}
 	CE_INFO("SandboxLayer::_LoadText: Text: {}", *text);
 }
