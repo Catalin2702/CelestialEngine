@@ -23,13 +23,15 @@ Umbrella: `<CelestialEngine/IO/IO.hpp>`.
 | `IO/FileSystem/FileSystem.hpp` | `Initialize`, `Mount` / `Unmount` / `IsMounted`, `Exists`, `ReadBytes` / `ReadText`, `WriteBytes` / `WriteText` (atomic writes), `ToNativePath`. |
 | `IO/FileSystem/VirtualPath.hpp` | Parsing and composing virtual paths. |
 | `IO/FileSystem/FileSystemError.hpp` | The errors, returned as `std::expected<T, FileSystemError>`. |
-| `IO/Async/AsyncFileReader.hpp` | `AsyncFileReader(threads, MainThreadQueue&)`: `Read(virtualPath, priority, completion)` reads on a `JobSystem` of its own and delivers the result (`ReadResult`) on the main thread; it returns an `Async::JobHandle`. `Pause`, `Resume`, `GetPendingCount`. |
+| `IO/Async/AsyncFileReader.hpp` | `AsyncFileReader(threads, MainThreadQueue&)`: `ReadBytes(virtualPath, priority, completion)` and `ReadText(...)` read on a `JobSystem` of its own and deliver the result (`ReadBytesResult`, `ReadTextResult`) on the main thread; they return an `Async::JobHandle`. `AsyncReadBytes(virtualPath, priority)` / `AsyncReadText(...)` are the same reads for a coroutine: `co_await` them for the result (an `Async::Awaiter`; the path is copied, the read starts when awaited). `Pause`, `Resume`, `GetPendingCount`. |
 
 ## Usage rules
 
 - The file system neither throws nor logs a failed read: the caller decides.
 - `ToNativePath` is only for APIs that open the file themselves (Metal's library loader, ImGui's ini).
 - The asynchronous reader uses threads of its own, so a slow disk never holds the compute workers.
+- The completion forms stay public: they start reads in parallel (one `JobHandle` each) and serve code that is not a
+  coroutine; the awaitable forms read best inside a chain of steps.
 
 ## Dependencies
 

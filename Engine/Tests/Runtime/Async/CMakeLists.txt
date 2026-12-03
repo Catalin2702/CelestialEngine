@@ -4,13 +4,18 @@
 # Created by: Catalin Chirosca
 # Created: 2026-12-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-02
+# Updated: 2026-12-03
 #
 
 enable_testing()
 
 set(SOURCES
 	src/AsyncHeadersTests.cpp
+
+	# Coroutine
+	src/Async/Coroutine/AwaiterTests.cpp
+	src/Async/Coroutine/TaskScopeTests.cpp
+	src/Async/Coroutine/TaskTests.cpp
 
 	# Job
 	src/Async/Job/JobHandleTests.cpp

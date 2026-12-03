@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-03
 //
 
 // The Async umbrella has to compile with nothing included before it.
@@ -18,6 +18,9 @@
  * @brief Test that the Async umbrella exposes the module's types
  */
 TEST(AsyncHeadersTest, Umbrella_ExposesTheModule) {
+	EXPECT_TRUE(std::is_class_v<CE::Async::Task>);
+	EXPECT_TRUE(std::is_class_v<CE::Async::TaskScope>);
+	EXPECT_TRUE(std::is_class_v<CE::Async::Awaiter<int>>);
 	EXPECT_TRUE(std::is_class_v<CE::Async::JobSystem>);
 	EXPECT_TRUE(std::is_class_v<CE::Async::JobHandle>);
 	EXPECT_TRUE(std::is_enum_v<CE::Async::JobPriority>);
@@ -39,12 +42,22 @@ TEST(AsyncHeadersTest, Umbrella_PullsInNoOtherModule) {
 }
 
 /**
- * @brief Test that the handles are move-only, like the jobs they stand for, and the shared objects are not even movable
+ * @brief Test that the handles and tasks are move-only, like what they stand for, and the shared objects are not even movable
  */
 TEST(AsyncHeadersTest, Types_HaveTheirOwnershipRules) {
 	EXPECT_FALSE(std::is_copy_constructible_v<CE::Async::JobHandle>);
 	EXPECT_TRUE(std::is_nothrow_move_constructible_v<CE::Async::JobHandle>);
 	EXPECT_TRUE(std::is_nothrow_move_assignable_v<CE::Async::JobHandle>);
+
+	// A task owns its coroutine as a handle owns its job; an awaiter is pointed at by its completion once started.
+	EXPECT_FALSE(std::is_copy_constructible_v<CE::Async::Task>);
+	EXPECT_TRUE(std::is_nothrow_move_constructible_v<CE::Async::Task>);
+	EXPECT_TRUE(std::is_nothrow_move_assignable_v<CE::Async::Task>);
+	EXPECT_FALSE(std::is_move_constructible_v<CE::Async::Awaiter<int>>);
+
+	// Every task in a scope points at it.
+	EXPECT_FALSE(std::is_copy_constructible_v<CE::Async::TaskScope>);
+	EXPECT_FALSE(std::is_move_constructible_v<CE::Async::TaskScope>);
 
 	EXPECT_FALSE(std::is_move_constructible_v<CE::Async::JobSystem>);
 	EXPECT_FALSE(std::is_move_constructible_v<CE::Async::MainThreadQueue>);

@@ -10,6 +10,7 @@
 // What is the reader's own: the file system behind the work, and the result's type. The queue, the priorities, the
 // cancellation and the main-thread delivery are the job system's, tested in CE_TestsAsync.
 
+#include <CelestialEngine/Async/Coroutine/Task.hpp>
 #include <CelestialEngine/IO/Async/AsyncFileReader.hpp>
 #include <CelestialEngine/IO/FileSystem/FileSystem.hpp>
 
@@ -29,11 +30,13 @@
 using CE::Async::JobHandle;
 using CE::Async::JobPriority;
 using CE::Async::MainThreadQueue;
+using CE::Async::Task;
 using CE::IO::AsyncFileReader;
 using CE::IO::FileSystem;
 using CE::IO::FileSystemError;
 using CE::IO::MountAccess;
 using CE::IO::ReadBytesResult;
+using CE::IO::ReadTextResult;
 
 namespace fs = std::filesystem;
 
@@ -95,6 +98,25 @@ protected:
 	fs::path _directory;
 	MainThreadQueue _queue;
 };
+
+// The coroutines take references to the test's own locals, which outlive them; real code takes its parameters by value.
+
+Task ReadInto(AsyncFileReader& reader, const std::string path, std::optional<ReadBytesResult>& received) {
+	received = co_await reader.AsyncReadBytes(path, JobPriority::Normal);
+}
+
+Task ReadTextInto(AsyncFileReader& reader, const std::string path, std::optional<ReadTextResult>& received) {
+	received = co_await reader.AsyncReadText(path, JobPriority::Normal);
+}
+
+/// Makes the read, then overwrites the string it was made from, and only then awaits it.
+Task ReadAfterOverwritingThePath(AsyncFileReader& reader, std::optional<ReadBytesResult>& received) {
+	std::string path = "asynctest://B.txt";
+	auto read = reader.AsyncReadBytes(path, JobPriority::Normal);
+	path.assign(path.size(), 'x');
+
+	received = co_await read;
+}
 
 }
 
@@ -194,4 +216,114 @@ TEST_F(AsyncFileReaderTest, Cancel_SkipsTheCompletion) {
 
 	ASSERT_TRUE(DrainUntil([&] { return otherCalled; }));
 	EXPECT_FALSE(cancelledCalled);
+}
+
+/**
+ * @brief Test that a text read delivers the file as a string, on the thread that drains
+ */
+TEST_F(AsyncFileReaderTest, ReadText_DeliversTheText) {
+	AsyncFileReader reader{1, _queue};
+
+	std::optional<ReadTextResult> received;
+	const auto handle = reader.ReadText("asynctest://A.txt", JobPriority::Normal, [&](ReadTextResult result) {
+		received = std::move(result);
+	});
+
+	ASSERT_TRUE(DrainUntil([&] { return received.has_value(); }));
+	ASSERT_TRUE(received->has_value());
+	EXPECT_EQ(**received, "A.txt");
+}
+
+/**
+ * @brief Test that a text read of a missing file gives FileSystem's own error
+ */
+TEST_F(AsyncFileReaderTest, ReadText_MissingFile_DeliversNotFound) {
+	AsyncFileReader reader{1, _queue};
+
+	std::optional<ReadTextResult> received;
+	const auto handle = reader.ReadText("asynctest://Missing.txt", JobPriority::Normal, [&](ReadTextResult result) {
+		received = std::move(result);
+	});
+
+	ASSERT_TRUE(DrainUntil([&] { return received.has_value(); }));
+	ASSERT_FALSE(received->has_value());
+	EXPECT_EQ(received->error(), FileSystemError::NotFound);
+}
+
+/**
+ * @brief Test that co_await on a read gives the whole file, back on the thread that drains
+ */
+TEST_F(AsyncFileReaderTest, AwaitRead_DeliversTheBytes) {
+	AsyncFileReader reader{1, _queue};
+
+	std::optional<ReadBytesResult> received;
+	const Task task = ReadInto(reader, "asynctest://A.txt", received);
+
+	ASSERT_TRUE(DrainUntil([&] { return received.has_value(); }));
+	ASSERT_TRUE(received->has_value());
+	EXPECT_EQ(AsText(*received), "A.txt");
+	EXPECT_TRUE(task.IsDone());
+}
+
+/**
+ * @brief Test that co_await on a read of a missing file gives FileSystem's own error, as the completion does
+ */
+TEST_F(AsyncFileReaderTest, AwaitRead_MissingFile_GivesNotFound) {
+	AsyncFileReader reader{1, _queue};
+
+	std::optional<ReadBytesResult> received;
+	const Task task = ReadInto(reader, "asynctest://Missing.txt", received);
+
+	ASSERT_TRUE(DrainUntil([&] { return received.has_value(); }));
+	ASSERT_FALSE(received->has_value());
+	EXPECT_EQ(received->error(), FileSystemError::NotFound);
+}
+
+/**
+ * @brief Test that the awaitable read keeps its own copy of the path, from when it is made to when it starts
+ */
+TEST_F(AsyncFileReaderTest, AwaitRead_CopiesThePath) {
+	AsyncFileReader reader{1, _queue};
+
+	std::optional<ReadBytesResult> received;
+	const Task task = ReadAfterOverwritingThePath(reader, received);
+
+	ASSERT_TRUE(DrainUntil([&] { return received.has_value(); }));
+	ASSERT_TRUE(received->has_value());
+	EXPECT_EQ(AsText(*received), "B.txt");
+}
+
+/**
+ * @brief Test that destroying the task while it waits cancels the read: nothing is delivered
+ * @details Paused, so the read is still waiting when the task goes.
+ */
+TEST_F(AsyncFileReaderTest, AwaitRead_CancelledTask_CancelsTheRead) {
+	AsyncFileReader reader{1, _queue};
+	reader.Pause();
+
+	std::optional<ReadBytesResult> received;
+	Task task = ReadInto(reader, "asynctest://A.txt", received);
+	task.Cancel();
+
+	bool otherCalled = false;
+	const auto other = reader.ReadBytes("asynctest://B.txt", JobPriority::Low, [&](ReadBytesResult) { otherCalled = true; });
+	reader.Resume();
+
+	ASSERT_TRUE(DrainUntil([&] { return otherCalled; }));
+	EXPECT_FALSE(received.has_value());
+}
+
+/**
+ * @brief Test that co_await on a text read gives the whole file as a string
+ */
+TEST_F(AsyncFileReaderTest, AwaitReadText_DeliversTheText) {
+	AsyncFileReader reader{1, _queue};
+
+	std::optional<ReadTextResult> received;
+	const Task task = ReadTextInto(reader, "asynctest://A.txt", received);
+
+	ASSERT_TRUE(DrainUntil([&] { return received.has_value(); }));
+	ASSERT_TRUE(received->has_value());
+	EXPECT_EQ(**received, "A.txt");
+	EXPECT_TRUE(task.IsDone());
 }

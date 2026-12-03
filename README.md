@@ -9,7 +9,7 @@ and high-performance scripting systems.
 * **Modern C++ Core:** memory managed through smart pointers and custom allocators.
 * **RHI (`CE_RHI`):** a module of its own with device, buffers, pipelines, shaders and swapchain for OpenGL and Metal; the renderer in `CE_Core` uses it through interfaces only, and the windows offer it an `RHI::I_Surface`.
 * **Virtual File System (`CE_IO`):** `engine://`, `resources://` (read-only, files shipped with the app) and `config://`, `cache://` (read-write, per application) paths; errors through `std::expected`, atomic writes; asynchronous reads with `IO::AsyncFileReader`, on threads of its own.
-* **Asynchronous work (`CE_Async`):** a `JobSystem` with priorities and fixed workers, RAII cancellation with `JobHandle` (`std::stop_source`), and a `MainThreadQueue` that brings results back to the main thread at the start of every `Tick`; the Sandbox loads its logo by reading, decoding and creating the texture without blocking the frame.
+* **Asynchronous work (`CE_Async`):** a `JobSystem` with priorities and fixed workers, RAII cancellation with `JobHandle` (`std::stop_source`), and a `MainThreadQueue` that brings results back to the main thread at the start of every `Tick`; C++20 coroutines on top (`Task`, `TaskScope`, `co_await jobs.Run(...)`, awaitable file reads), so the Sandbox loads its logo - read, decode on a worker, create the texture - in one function without blocking the frame.
 * **Shaders written once:** Vulkan-style GLSL sources (`Engine/Shaders`), compiled during the build by `CE_ShaderCompiler` (glslang → SPIR-V → SPIRV-Cross) into MSL for Metal (then `.metallib`) and GLSL 4.10 for OpenGL, with one reflection file per shader that the tests check against the C++ constants.
 * **Application content:** `ce_configure_application(... CONTENT <dir>)` copies the app's files into `Resources/Content`, read through `resources://`.
 
@@ -19,7 +19,7 @@ what its tests cover.
 
 | Module | What it does | Tests |
 |--------|--------------|-------|
-| [`CE_Async`](Engine/Source/Runtime/Async/README.md) | asynchronous work: `JobSystem`, `JobHandle`, `MainThreadQueue` | [tests](Engine/Tests/Runtime/Async/README.md) |
+| [`CE_Async`](Engine/Source/Runtime/Async/README.md) | asynchronous work: `JobSystem`, `JobHandle`, `MainThreadQueue`, coroutines (`Task`, `TaskScope`, `Awaiter`) | [tests](Engine/Tests/Runtime/Async/README.md) |
 | [`CE_Core`](Engine/Source/Runtime/Core/README.md) | `Application`, windows, input, layers, ImGui, renderer | [tests](Engine/Tests/Runtime/Core/README.md) |
 | [`CE_Define`](Engine/Source/Runtime/Define/README.md) | shared macros: platform, export, `BIND_FN_*`, logging | [tests](Engine/Tests/Runtime/Define/README.md) |
 | [`CE_Events`](Engine/Source/Runtime/Events/README.md) | the event types | [tests](Engine/Tests/Runtime/Events/README.md) |
