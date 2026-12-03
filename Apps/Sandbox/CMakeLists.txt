@@ -9,7 +9,7 @@
 
 cmake_minimum_required(VERSION 4.1)
 
-project(CE_Sandbox LANGUAGES CXX VERSION 1.0.0)
+project(CE_Sandbox LANGUAGES CXX VERSION 1.0.1)
 
 # The engine's test bed: a plain executable with its sources and include directories, then ce_configure_application
 # (Engine/CMake/CEApplication.cmake) for everything an engine executable needs - shaders, bundle, Info.plist, embedded
