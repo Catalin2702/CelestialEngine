@@ -83,7 +83,7 @@ void FreeCameraController::_UpdateSpeed() {
 		return;
 
 	// Multiplicative, one speedScrollStep per notch: an additive step would be imperceptible at 200 units per second
-	// and would cross zero at 0.5. pow also handles the fractional notches a trackpad reports.
+	// and would cross zero at 0.5 pow also handles the fractional notches a trackpad reports.
 	_speed = std::clamp(_speed * std::pow(_descriptor.speedScrollStep, notches), _descriptor.minSpeed, _descriptor.maxSpeed);
 }
 
