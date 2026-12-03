@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-03
 //
 
 // What is the reader's own: the file system behind the work, and the result's type. The queue, the priorities, the
@@ -33,7 +33,7 @@ using CE::IO::AsyncFileReader;
 using CE::IO::FileSystem;
 using CE::IO::FileSystemError;
 using CE::IO::MountAccess;
-using CE::IO::ReadResult;
+using CE::IO::ReadBytesResult;
 
 namespace fs = std::filesystem;
 
@@ -72,7 +72,7 @@ protected:
 	}
 
 	/// The bytes of a read as text, to compare with what was written.
-	static std::string AsText(const ReadResult& result) {
+	static std::string AsText(const ReadBytesResult& result) {
 		return {reinterpret_cast<const char*>(result->data()), result->size()};
 	}
 
@@ -104,8 +104,8 @@ protected:
 TEST_F(AsyncFileReaderTest, Read_DeliversTheBytes) {
 	AsyncFileReader reader{1, _queue};
 
-	std::optional<ReadResult> received;
-	const auto handle = reader.Read("asynctest://A.txt", JobPriority::Normal, [&](ReadResult result) {
+	std::optional<ReadBytesResult> received;
+	const auto handle = reader.ReadBytes("asynctest://A.txt", JobPriority::Normal, [&](ReadBytesResult result) {
 		received = std::move(result);
 	});
 
@@ -121,8 +121,8 @@ TEST_F(AsyncFileReaderTest, Read_DeliversTheBytes) {
 TEST_F(AsyncFileReaderTest, Read_MissingFile_DeliversNotFound) {
 	AsyncFileReader reader{1, _queue};
 
-	std::optional<ReadResult> received;
-	const auto handle = reader.Read("asynctest://Missing.txt", JobPriority::Normal, [&](ReadResult result) {
+	std::optional<ReadBytesResult> received;
+	const auto handle = reader.ReadBytes("asynctest://Missing.txt", JobPriority::Normal, [&](ReadBytesResult result) {
 		received = std::move(result);
 	});
 
@@ -140,11 +140,11 @@ TEST_F(AsyncFileReaderTest, Read_CopiesThePath) {
 	AsyncFileReader reader{1, _queue};
 	reader.Pause();
 
-	std::optional<ReadResult> received;
+	std::optional<ReadBytesResult> received;
 	JobHandle handle;
 	{
 		std::string path = "asynctest://B.txt";
-		handle = reader.Read(path, JobPriority::Normal, [&](ReadResult result) { received = std::move(result); });
+		handle = reader.ReadBytes(path, JobPriority::Normal, [&](ReadBytesResult result) { received = std::move(result); });
 		path.assign(path.size(), 'x');
 	}
 	reader.Resume();
@@ -163,12 +163,12 @@ TEST_F(AsyncFileReaderTest, Read_HonoursThePriority) {
 	reader.Pause();
 
 	std::vector<std::string> order;
-	const auto record = [&](const ReadResult& result) { order.push_back(AsText(result)); };
+	const auto record = [&](const ReadBytesResult& result) { order.push_back(AsText(result)); };
 
 	std::vector<JobHandle> handles;
-	handles.push_back(reader.Read("asynctest://A.txt", JobPriority::Low, record));
-	handles.push_back(reader.Read("asynctest://B.txt", JobPriority::High, record));
-	handles.push_back(reader.Read("asynctest://C.txt", JobPriority::Normal, record));
+	handles.push_back(reader.ReadBytes("asynctest://A.txt", JobPriority::Low, record));
+	handles.push_back(reader.ReadBytes("asynctest://B.txt", JobPriority::High, record));
+	handles.push_back(reader.ReadBytes("asynctest://C.txt", JobPriority::Normal, record));
 
 	EXPECT_EQ(reader.GetPendingCount(), 3u);
 	reader.Resume();
@@ -186,8 +186,8 @@ TEST_F(AsyncFileReaderTest, Cancel_SkipsTheCompletion) {
 
 	bool cancelledCalled = false;
 	bool otherCalled = false;
-	auto cancelled = reader.Read("asynctest://A.txt", JobPriority::High, [&](ReadResult) { cancelledCalled = true; });
-	const auto other = reader.Read("asynctest://B.txt", JobPriority::Low, [&](ReadResult) { otherCalled = true; });
+	auto cancelled = reader.ReadBytes("asynctest://A.txt", JobPriority::High, [&](ReadBytesResult) { cancelledCalled = true; });
+	const auto other = reader.ReadBytes("asynctest://B.txt", JobPriority::Low, [&](ReadBytesResult) { otherCalled = true; });
 
 	cancelled.Cancel();
 	reader.Resume();
