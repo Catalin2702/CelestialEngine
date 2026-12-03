@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-03
 //
 
 #pragma once
@@ -15,7 +15,6 @@
 #include <CelestialEngine/CelestialEngine.hpp>
 
 #include <memory>
-#include <optional>
 #include <functional>
 
 
@@ -36,23 +35,23 @@ public:
 
 private:
 	void _CreateCube(CE::RHI::I_GraphicDevice& graphicDevice);
-	/// Builds everything the textured quad is drawn with but the texture, and asks for the logo's bytes.
+	/// Builds everything the textured quad is drawn with but the texture, and starts loading the logo.
 	void _CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice);
 
-	/// The logo's bytes have arrived (on the main thread): hands them to a worker to decode.
-	void _OnLogoRead(CE::IO::ReadResult bytes);
-
-	/// The logo is decoded (back on the main thread): creates the texture.
-	void _OnLogoDecoded(const std::optional<CE::Core::Image>& image);
+	/// Reads the logo, decodes it on a worker and creates its texture: one coroutine, on the main thread between awaits.
+	CE::Async::Task _LoadLogo();
+	CE::Async::Task _LoadText() const;
 
 private:
 	std::reference_wrapper<CE::Core::I_Renderer> _renderer;
 	std::reference_wrapper<CE::Async::JobSystem> _jobSystem;
 	std::reference_wrapper<CE::IO::AsyncFileReader> _fileReader;
 
-	/// The logo's current stage - its read, then its decode - while it is on its way. One handle for both: each stage
-	/// replaces the one before. Cancelled in OnDetach, since every completion captures `this`.
-	CE::Async::JobHandle _logoLoad;
+	/// The logo's coroutine, from the read to the texture. Cancelled in OnDetach, since its body uses `this`: destroying
+	/// it while it waits also cancels the read or the decode it is waiting on.
+	CE::Async::Task _logoLoad;
+
+	CE::Async::Task _welcomeLoad;
 
 	std::shared_ptr<CE::RHI::I_PipelineState> _pipeline;
 	std::shared_ptr<CE::RHI::I_VertexBuffer> _vertexBuffer;

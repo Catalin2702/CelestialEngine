@@ -4,13 +4,17 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-03
 //
 
 #include "SandboxLayer.hpp"
 
 #include <CelestialEngine/IO/IO.hpp>
 #include <CelestialEngine/RHI/RHI.hpp>
+
+#include <optional>
+#include <string>
+
 
 namespace Sandbox {
 
@@ -22,16 +26,6 @@ SandboxLayer::SandboxLayer(CE::Core::I_Renderer& renderer, CE::Async::JobSystem&
 {}
 
 void SandboxLayer::OnAttach() {
-	using namespace CE::IO;
-	// The application's own files are read through resources://, the Content folder ce_configure_application shipped
-	// (CONTENT in this directory's CMakeLists.txt).
-	if (const auto welcome = FileSystem::ReadText(VirtualPath::Compose(Mount::Resources, "Welcome.txt"))) {
-		CE_INFO("SandboxLayer::OnAttach: {}", *welcome);
-	}
-	else {
-		CE_WARN("SandboxLayer::OnAttach: Cannot read resources://Welcome.txt ({})", welcome.error());
-	}
-
 	auto& graphicDevice = _renderer.get().GetGraphicDevice();
 
 	_CreateTexturedQuad(graphicDevice);
@@ -55,8 +49,9 @@ void SandboxLayer::OnDetach() {
 }
 
 void SandboxLayer::OnRenderScene(CE::Core::I_Renderer& renderer) const {
+	using namespace CE;
 	if (_pipeline and _vertexBuffer and _indexBuffer) {
-		CE::Core::DrawCommand command{};
+		Core::DrawCommand command{};
 		command.pipelineState = _pipeline.get();
 		command.vertexBuffer = _vertexBuffer.get();
 		command.indexBuffer = _indexBuffer.get();
@@ -66,7 +61,7 @@ void SandboxLayer::OnRenderScene(CE::Core::I_Renderer& renderer) const {
 
 	// The logo is optional: a missing file leaves it all null, and the rest of the scene still draws.
 	if (_texturedPipeline and _texture and _sampler) {
-		const CE::Core::DrawCommand texturedCommand{
+		const Core::DrawCommand texturedCommand{
 			.pipelineState = _texturedPipeline.get(),
 			.vertexBuffer = _texturedVertexBuffer.get(),
 			.indexBuffer = _texturedIndexBuffer.get(),
@@ -78,6 +73,7 @@ void SandboxLayer::OnRenderScene(CE::Core::I_Renderer& renderer) const {
 	}
 }
 void SandboxLayer::_CreateCube(CE::RHI::I_GraphicDevice& graphicDevice) {
+	using namespace CE;
 	// x, y, z, r, g, b, a - centred on the origin, which the camera looks at: x and y span ±0.625 and ±0.825. One vertex
 	// per row: clang-format would otherwise put every number on a line of its own.
 	// clang-format off
@@ -111,19 +107,19 @@ void SandboxLayer::_CreateCube(CE::RHI::I_GraphicDevice& graphicDevice) {
 	// Named, because it is needed twice: the buffer uses it to compute its stride, and the pipeline needs it to build
 	// its vertex descriptor. Backends that bake that descriptor into the compiled pipeline draw nothing without it,
 	// while those that read the layout at bind time never miss it - so leaving it off is a bug that hides on some.
-	const CE::RHI::BufferLayout vertexLayout{
-		{CE::Types::ShaderDataType::Float3, "inputPosition"},
-		{CE::Types::ShaderDataType::Float4, "inputColor"}
+	const RHI::BufferLayout vertexLayout{
+		{Types::ShaderDataType::Float3, "inputPosition"},
+		{Types::ShaderDataType::Float4, "inputColor"}
 	};
 
 	_vertexBuffer = graphicDevice.CreateVertexBuffer(vertices, vertexLayout);
 	_indexBuffer = graphicDevice.CreateIndexBuffer(indices);
 
 	// Named, not described: which artifact these two names stand for, and where it lives, is the device's to work out.
-	CE::RHI::PipelineDescriptor pipelineDescriptor{};
+	RHI::PipelineDescriptor pipelineDescriptor{};
 	pipelineDescriptor.vertexLayout = vertexLayout;
-	pipelineDescriptor.vertexShader = graphicDevice.CreateShaderModule({.stage = CE::Types::ShaderType::Vertex, .name = "Vertex"});
-	pipelineDescriptor.fragmentShader = graphicDevice.CreateShaderModule({.stage = CE::Types::ShaderType::Fragment, .name = "Fragment"});
+	pipelineDescriptor.vertexShader = graphicDevice.CreateShaderModule({.stage = Types::ShaderType::Vertex, .name = "Vertex"});
+	pipelineDescriptor.fragmentShader = graphicDevice.CreateShaderModule({.stage = Types::ShaderType::Fragment, .name = "Fragment"});
 
 	// Asked rather than assumed: most backends reject a pipeline whose format disagrees with what it draws into.
 	pipelineDescriptor.formats.colors[0] = _renderer.get().GetSceneColorFormat();
@@ -134,12 +130,10 @@ void SandboxLayer::_CreateCube(CE::RHI::I_GraphicDevice& graphicDevice) {
 void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) {
 	using namespace CE;
 
-	// Shipped from Apps/Sandbox/Content/Textures by CONTENT in this directory's CMakeLists.txt. Read, then decoded, away
-	// from the frame: the quad is drawn from the frame _OnLogoDecoded creates the texture in. Capturing `this` in the
-	// completion is safe because _logoLoad cancels it when the layer detaches.
-	_logoLoad = _fileReader.get().Read(IO::VirtualPath::Compose(IO::Mount::Resources, "Textures/Logo.png"), Async::JobPriority::Normal,
-		[this](IO::ReadResult bytes) { _OnLogoRead(std::move(bytes)); }
-	);
+	// Runs up to its first co_await and returns: the rest comes in later frames. The quad is drawn from the frame the
+	// coroutine creates the texture in.
+	_welcomeLoad = _LoadText();
+	_logoLoad = _LoadLogo();
 
 	_sampler = graphicDevice.CreateSampler({
 		.minFilter = Types::FilterMode::Linear,
@@ -189,27 +183,28 @@ void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) 
 
 	_texturedPipeline = graphicDevice.CreatePipelineState(pipelineDescriptor);
 }
-void SandboxLayer::_OnLogoRead(CE::IO::ReadResult bytes) {
+CE::Async::Task SandboxLayer::_LoadLogo() {
 	using namespace CE;
 
+	// Shipped from Apps/Sandbox/Content/Textures by CONTENT in this directory's CMakeLists.txt.
+	auto path = IO::VirtualPath::Compose(IO::Mount::Resources, "Textures/Logo.png");
+
+	// Read on the reader's threads. The coroutine stops here and goes on in the Drain that delivers the bytes, on this
+	// thread: so from here to the end the body may use `this`, as the completions used to.
+	auto bytes = co_await _fileReader.get().AsyncReadBytes(path, Async::JobPriority::Normal);
 	if (not bytes) [[unlikely]] {
-		CE_WARN("SandboxLayer::_OnLogoRead: Cannot read the logo ({})", bytes.error());
-		return;
+		CE_WARN("SandboxLayer::_LoadLogo: Cannot read the logo ({})", bytes.error());
+		co_return;
 	}
 
-	// Decoded on a worker: a 1024-pixel PNG takes a few milliseconds, which the frame does not have to give. The work
-	// owns the bytes (moved in) and captures nothing else; only the completion, back on this thread, touches the
-	// layer. Reassigning _logoLoad drops the read's handle, which has nothing left to cancel.
-	_logoLoad = _jobSystem.get().Submit(Async::JobPriority::Normal,
-		[bytes = std::move(*bytes)] { return Core::Image::Decode(bytes, Types::ColorSpace::Srgb, IO::VirtualPath::Compose(IO::Mount::Resources, "Textures/Logo.png")); },
-		[this](const std::optional<Core::Image>& image) { _OnLogoDecoded(image); }
+	// Decoded on a worker: a 1024-pixel PNG takes a few milliseconds, which the frame does not have to give. Only the
+	// lambda runs there, so it alone must keep off `this`: it owns the bytes (moved in) and a copy of the path.
+	const std::optional<Core::Image> image = co_await _jobSystem.get().Run(Async::JobPriority::Normal,
+		[bytes = std::move(*bytes), path] { return Core::Image::Decode(bytes, Types::ColorSpace::Srgb, path); }
 	);
-}
-void SandboxLayer::_OnLogoDecoded(const std::optional<CE::Core::Image>& image) {
-	using namespace CE;
 
 	if (not image) [[unlikely]]
-		return; // Image::Decode has already said why.
+		co_return; // Image::Decode has already said why.
 
 	// Sampled only: nothing renders into it, and saying so is what lets a backend skip render-target layouts. The whole
 	// mip chain, because the logo is drawn far smaller than its 1024 pixels.
@@ -219,9 +214,20 @@ void SandboxLayer::_OnLogoDecoded(const std::optional<CE::Core::Image>& image) {
 		.mipLevelCount = RHI::GetFullMipLevelCount(image->width, image->height),
 		.format = image->format,
 		.usage = Types::TextureUsage::ShaderRead,
-		.debugName = "Logo",
-		.initialData = image->pixels,
+		.debugName = "Logo.png",
+		.initialData = image->pixels
 	});
+}
+
+CE::Async::Task SandboxLayer::_LoadText() const {
+	using namespace CE;
+	const auto path = IO::VirtualPath::Compose(IO::Mount::Resources, "Welcome.txt");
+
+	const auto text = co_await _fileReader.get().AsyncReadText(path, Async::JobPriority::Normal);
+	if (not text) [[unlikely]] {
+		CE_WARN("Cannot read resources://Welcome.txt ({})", text.error());
+	}
+	CE_INFO("SandboxLayer::_LoadText: Text: {}", *text);
 }
 
 }

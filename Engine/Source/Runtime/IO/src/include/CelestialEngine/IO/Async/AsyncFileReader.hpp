@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-03
 //
 
 #pragma once
@@ -32,10 +32,12 @@
 namespace CE::IO {
 
 /// What a read hands to its completion: the whole file, or why it could not be read - ReadBytes' own answer.
-using ReadResult = std::expected<std::vector<std::byte>, FileSystemError>;
+using ReadBytesResult = std::expected<std::vector<std::byte>, FileSystemError>;
+using ReadTextResult = std::expected<std::string, FileSystemError>;
 
 /// Called once, on the main thread, with the result of the read.
-using ReadCompletion = std::function<void(ReadResult)>;
+using ReadBytesCompletion = std::function<void(ReadBytesResult)>;
+using ReadTextCompletion = std::function<void(ReadTextResult)>;
 
 /**
  * @class AsyncFileReader
@@ -65,7 +67,9 @@ public:
 	 * @return Async::JobHandle The read's handle: keep it as long as the result is wanted, since dropping it cancels the
 	 *		   read
 	 */
-	[[nodiscard]] Async::JobHandle Read(std::string_view virtualPath, Async::JobPriority priority, ReadCompletion completion);
+	[[nodiscard]] Async::JobHandle ReadBytes(std::string_view virtualPath, Async::JobPriority priority, ReadBytesCompletion completion);
+
+	[[nodiscard]] Async::JobHandle ReadText(std::string_view virtualPath, Async::JobPriority priority, ReadTextCompletion completion);
 
 	/**
 	 * @brief Read for a coroutine: co_await it to get the file's bytes, or why they could not be read
@@ -74,9 +78,15 @@ public:
 	 * @return Async::Awaiter The read, not started yet: it starts when the coroutine co_awaits it. Destroying the
 	 *		   coroutine while it waits cancels the read.
 	 */
-	[[nodiscard]] Async::Awaiter<ReadResult> Read(const std::string_view virtualPath, Async::JobPriority priority) {
-		return Async::Awaiter<ReadResult>{[this, path = std::string{virtualPath}, priority](ReadCompletion completion){
-			return Read(path, priority, std::move(completion));
+	[[nodiscard]] Async::Awaiter<ReadBytesResult> AsyncReadBytes(const std::string_view virtualPath, Async::JobPriority priority) {
+		return Async::Awaiter<ReadBytesResult>{[this, path = std::string{virtualPath}, priority](ReadBytesCompletion completion){
+			return ReadBytes(path, priority, std::move(completion));
+		}};
+	}
+
+	[[nodiscard]] Async::Awaiter<ReadTextResult> AsyncReadText(const std::string_view virtualPath, Async::JobPriority priority) {
+		return Async::Awaiter<ReadTextResult>{[this, path = std::string(virtualPath), priority](ReadTextCompletion completion) {
+			return ReadText(path, priority, std::move(completion));
 		}};
 	}
 
