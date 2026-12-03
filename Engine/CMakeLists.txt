@@ -13,7 +13,7 @@ cmake_minimum_required(VERSION 4.1)
 # included here too for a project that only adds this directory. The include guard makes the second inclusion free.
 include("${CMAKE_CURRENT_LIST_DIR}/CMake/CelestialEngineMacros.cmake")
 
-project(CE_Engine LANGUAGES CXX VERSION 0.5.3)
+project(CE_Engine LANGUAGES CXX VERSION 0.5.4)
 
 set(HEADERS
 	Source/Launch/src/include/CelestialEngine/CelestialEngine.hpp
