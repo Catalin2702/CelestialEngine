@@ -12,17 +12,19 @@
 #ifndef CE_IO_ASYNC_ASYNCFILEREADER_HPP
 #define CE_IO_ASYNC_ASYNCFILEREADER_HPP
 
-#include "CelestialEngine/IO/FileSystem/FileSystemError.hpp"
+#include "CelestialEngine/Async/Coroutine/Awaiter.hpp"
 #include "CelestialEngine/Async/Job/JobHandle.hpp"
 #include "CelestialEngine/Async/Job/JobPriority.hpp"
 #include "CelestialEngine/Async/Job/JobSystem.hpp"
 #include "CelestialEngine/Async/MainThread/MainThreadQueue.hpp"
 #include "CelestialEngine/Define/DynamicLinker.hpp"
+#include "CelestialEngine/IO/FileSystem/FileSystemError.hpp"
 #include "CelestialEngine/Types/Var/Vars.hpp"
 
 #include <cstddef>
 #include <expected>
 #include <functional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -64,6 +66,19 @@ public:
 	 *		   read
 	 */
 	[[nodiscard]] Async::JobHandle Read(std::string_view virtualPath, Async::JobPriority priority, ReadCompletion completion);
+
+	/**
+	 * @brief Read for a coroutine: co_await it to get the file's bytes, or why they could not be read
+	 * @param virtualPath The file, as FileSystem names it; copied, so the string may go away before the read starts
+	 * @param priority Where the read goes among the waiting ones
+	 * @return Async::Awaiter The read, not started yet: it starts when the coroutine co_awaits it. Destroying the
+	 *		   coroutine while it waits cancels the read.
+	 */
+	[[nodiscard]] Async::Awaiter<ReadResult> Read(const std::string_view virtualPath, Async::JobPriority priority) {
+		return Async::Awaiter<ReadResult>{[this, path = std::string{virtualPath}, priority](ReadCompletion completion){
+			return Read(path, priority, std::move(completion));
+		}};
+	}
 
 	/// As JobSystem::Pause: reads only pile up, to be taken in priority order on Resume
 	void Pause() { _jobSystem.Pause(); }

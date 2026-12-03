@@ -14,6 +14,7 @@
 
 #include "JobHandle.hpp"
 #include "JobPriority.hpp"
+#include "CelestialEngine/Async/Coroutine/Awaiter.hpp"
 #include "CelestialEngine/Async/MainThread/MainThreadQueue.hpp"
 #include "CelestialEngine/Define/DynamicLinker.hpp"
 #include "CelestialEngine/Types/Var/Vars.hpp"
@@ -100,6 +101,22 @@ public:
 				}
 			}
 		);
+	}
+
+	/**
+	 * @brief Submit for a coroutine: co_await it to run the work on a worker and get its result back on the main thread
+	 * @param priority As for Submit
+	 * @param work As for Submit: run on a worker, so it must capture by value what it reads, and never `this`
+	 * @return Awaiter The job, not started yet: it starts when the coroutine co_awaits it, and the co_await gives the
+	 *		   work's result. Destroying the coroutine while it waits cancels the job.
+	 */
+	template <std::invocable Work>
+	[[nodiscard]] Awaiter<std::invoke_result_t<Work&>> Run(const JobPriority priority, Work work) {
+		using Result = std::invoke_result_t<Work&>;
+
+		return Awaiter<Result>{[this, priority, work = std::move(work)](typename Awaiter<Result>::Completion completion) mutable {
+			return Submit(priority, std::move(work), std::move(completion));
+		}};
 	}
 
 	/**

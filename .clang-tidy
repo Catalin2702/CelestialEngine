@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-09-18
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-03
 #
 # Checks run by Scripts/StaticAnalysis/clang_tidy.sh, and picked up by CLion / VS Code as well.
 #
@@ -54,6 +54,9 @@
 #   readability-convert-member-functions-to-static  interface-shaped methods stay non-static
 #   readability-named-parameter                   unused parameters of overrides stay unnamed
 #   readability-trailing-comma                    not the codebase's style
+#   readability-redundant-typename                C++20 makes 'typename' optional in some places (a lambda's
+#                                                 parameters), but CLion's own analyser still requires it there and
+#                                                 flags the code without it: keeping it everywhere satisfies both
 #   readability-function-cognitive-complexity     the threshold is set instead, see CheckOptions
 #
 Checks: >
@@ -104,7 +107,8 @@ Checks: >
   -readability-redundant-access-specifiers,
   -readability-convert-member-functions-to-static,
   -readability-named-parameter,
-  -readability-trailing-comma
+  -readability-trailing-comma,
+  -readability-redundant-typename
 
 WarningsAsErrors: ''
 
