@@ -225,7 +225,7 @@ CE::Async::Task SandboxLayer::_LoadText() const {
 
 	const auto text = co_await _fileReader.get().AsyncReadText(path, Async::JobPriority::Normal);
 	if (not text) [[unlikely]] {
-		CE_WARN("Cannot read resources://Welcome.txt ({})", text.error());
+		CE_WARN("SandboxLayer::_LoadText: Cannot read resources://Welcome.txt ({})", text.error());
 		co_return;
 	}
 	CE_INFO("SandboxLayer::_LoadText: Text: {}", *text);

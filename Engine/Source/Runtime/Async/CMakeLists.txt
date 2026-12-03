@@ -37,7 +37,7 @@ set(HEADERS
 
 # region Sources
 
-set(COROUTINE_SOUCES
+set(COROUTINE_SOURCES
 	src/source/CelestialEngine/Async/Coroutine/TaskScope.cpp
 )
 
@@ -51,7 +51,7 @@ set(MAINTHREAD_SOURCES
 
 set(SOURCES
 	${JOB_SOURCES}
-	${COROUTINE_SOUCES}
+	${COROUTINE_SOURCES}
 	${MAINTHREAD_SOURCES}
 )
 
