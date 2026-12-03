@@ -4,10 +4,15 @@
 # Created by: Catalin Chirosca
 # Created: 2026-12-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-02
+# Updated: 2026-12-03
 #
 
 # region Headers
+
+set(COROUTINE_HEADERS
+	src/include/CelestialEngine/Async/Coroutine/Awaiter.hpp
+	src/include/CelestialEngine/Async/Coroutine/Task.hpp
+)
 
 set(JOB_HEADERS
 	src/include/CelestialEngine/Async/Job/JobHandle.hpp
@@ -20,6 +25,7 @@ set(MAINTHREAD_HEADERS
 )
 
 set(HEADERS
+	${COROUTINE_HEADERS}
 	${JOB_HEADERS}
 	${MAINTHREAD_HEADERS}
 
