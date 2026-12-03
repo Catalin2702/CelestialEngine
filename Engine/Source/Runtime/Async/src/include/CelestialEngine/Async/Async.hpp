@@ -14,6 +14,7 @@
 
 #include "CelestialEngine/Async/Coroutine/Awaiter.hpp"
 #include "CelestialEngine/Async/Coroutine/Task.hpp"
+#include "CelestialEngine/Async/Coroutine/TaskScope.hpp"
 #include "CelestialEngine/Async/Job/JobHandle.hpp"
 #include "CelestialEngine/Async/Job/JobPriority.hpp"
 #include "CelestialEngine/Async/Job/JobSystem.hpp"

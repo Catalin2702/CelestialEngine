@@ -12,6 +12,7 @@
 set(COROUTINE_HEADERS
 	src/include/CelestialEngine/Async/Coroutine/Awaiter.hpp
 	src/include/CelestialEngine/Async/Coroutine/Task.hpp
+	src/include/CelestialEngine/Async/Coroutine/TaskScope.hpp
 )
 
 set(JOB_HEADERS
@@ -36,6 +37,10 @@ set(HEADERS
 
 # region Sources
 
+set(COROUTINE_SOUCES
+	src/source/CelestialEngine/Async/Coroutine/TaskScope.cpp
+)
+
 set(JOB_SOURCES
 	src/source/CelestialEngine/Async/Job/JobSystem.cpp
 )
@@ -46,6 +51,7 @@ set(MAINTHREAD_SOURCES
 
 set(SOURCES
 	${JOB_SOURCES}
+	${COROUTINE_SOUCES}
 	${MAINTHREAD_SOURCES}
 )
 

@@ -12,12 +12,24 @@
 #ifndef CE_ASYNC_COROUTINE_TASK_HPP
 #define CE_ASYNC_COROUTINE_TASK_HPP
 
+#include "CelestialEngine/Define/DynamicLinker.hpp"
+#include "CelestialEngine/Types/Var/Vars.hpp"
+
 #include <coroutine>
 #include <exception>
 #include <utility>
 
 
 namespace CE::Async {
+
+class TaskScope;
+
+namespace Detail {
+
+/// Tells a scope that the task in its slot has finished, so the scope frees it at once. Defined with TaskScope.
+CE_ASYNC_API void OnScopedTaskFinished(TaskScope& scope, u32 slot) noexcept;
+
+}
 
 /**
  * @class Task
@@ -50,9 +62,29 @@ public:
 		// ReSharper disable once CppMemberFunctionMayBeStatic
 		std::suspend_never initial_suspend() noexcept { return {}; }
 
-		/// Stops at the end instead of freeing itself: the frame is the Task's, and the Task destroys it.
+		/**
+		 * @struct FinalAwaiter
+		 * @brief Stops the coroutine at its end instead of freeing it: the frame is the Task's, and the Task destroys it
+		 * @details A task spawned into a TaskScope also tells the scope it has finished, and the scope destroys it right
+		 *			there - legal, since the coroutine is already suspended when await_suspend runs, and nothing touches
+		 *			the frame after the call. So a scope never holds finished tasks.
+		 */
+		struct FinalAwaiter {
+			// ReSharper disable once CppMemberFunctionMayBeStatic
+			[[nodiscard]] bool await_ready() const noexcept { return false; }
+
+			// ReSharper disable once CppMemberFunctionMayBeStatic
+			void await_suspend(const std::coroutine_handle<promise_type> coroutine) const noexcept {
+				if (const auto& [_scope, _slot] = coroutine.promise(); _scope)
+					Detail::OnScopedTaskFinished(*_scope, _slot); // Destroys this frame: nothing after it
+			}
+
+			// ReSharper disable once CppMemberFunctionMayBeStatic
+			void await_resume() const noexcept {}
+		};
+
 		// ReSharper disable once CppMemberFunctionMayBeStatic
-		std::suspend_always final_suspend() noexcept { return {}; }
+		FinalAwaiter final_suspend() noexcept { return {}; }
 
 		// ReSharper disable once CppMemberFunctionMayBeStatic
 		void return_void() noexcept {}
@@ -60,6 +92,9 @@ public:
 		/// An exception out of the body has nowhere to go: there is no caller waiting for it.
 		// ReSharper disable once CppMemberFunctionMayBeStatic
 		void unhandled_exception() noexcept { std::terminate(); }
+
+		TaskScope* scope = nullptr; ///< The scope that owns the task, set by TaskScope::Spawn; none for a plain Task
+		u32 slot = 0;
 	};
 
 public:
@@ -105,6 +140,9 @@ public:
 
 	/// True once the body has reached its end (co_return, or the closing brace)
 	[[nodiscard]] bool IsDone() const noexcept { return  _coroutine and _coroutine.done(); }
+
+private:
+	friend class TaskScope; ///< Registers itself in the promise, and moves tasks between its slots
 
 private:
 	std::coroutine_handle<promise_type> _coroutine;
