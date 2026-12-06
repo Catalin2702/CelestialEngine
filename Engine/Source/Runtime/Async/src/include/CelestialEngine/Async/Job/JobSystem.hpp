@@ -187,6 +187,9 @@ private:
 	void _WorkerLoop(const std::stop_token& stopToken);
 
 private:
+	friend void Detail::EnqueueStep(JobSystem& jobSystem, JobPriority priority, std::stop_token stopToken, std::function<void()> step);
+
+private:
 	std::reference_wrapper<MainThreadQueue> _mainThreadQueue;
 
 	mutable std::mutex _mutex; ///< Guards everything below except the workers

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -19,6 +19,9 @@
 namespace CE::Async {
 
 class JobSystem;
+
+template <typename Result>
+class Chain;
 
 /**
  * @class JobHandle
@@ -47,6 +50,9 @@ public:
 private:
 	// Only the job system makes a handle that stands for something: it is the one that gives the token to a job.
 	friend class JobSystem;
+
+	template<typename Result>
+	friend class Chain;
 
 	explicit JobHandle(std::stop_source source) noexcept: _source(std::move(source)) {}
 

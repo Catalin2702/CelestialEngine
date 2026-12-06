@@ -24,6 +24,26 @@ bool JobSystem::ServedAfter::operator () (const Request& a, const Request& b) co
 	return a.sequence > b.sequence;
 }
 
+void JobSystem::Pause() {
+	const std::scoped_lock lock{_mutex};
+	_paused = true;
+}
+
+void JobSystem::Resume() {
+	{
+		const std::scoped_lock lock{_mutex};
+		_paused = false;
+	}
+
+	// Every worker: the whole batch queued while paused is waiting.
+	_wakeUp.notify_all();
+}
+
+u32 JobSystem::GetPendingCount() const {
+	const std::scoped_lock lock{_mutex};
+	return static_cast<u32>(_queue.size()) + _running;
+}
+
 JobHandle JobSystem::_Enqueue(const JobPriority priority, Job job) {
 	// The source stays with the handle, the token goes with the job: two views of the shared stop state
 	std::stop_source source;
@@ -60,24 +80,12 @@ void JobSystem::_Enqueue(const JobPriority priority, std::stop_token stopToken, 
 	_wakeUp.notify_one();
 }
 
-void JobSystem::Pause() {
-	const std::scoped_lock lock{_mutex};
-	_paused = true;
-}
+void Detail::EnqueueStep(JobSystem& jobSystem, JobPriority priority, std::stop_token stopToken, std::function<void()> step) {
+	// Cancelled while the step before was running: queueing this one would only have a worker skip it.
+	if (stopToken.stop_requested())
+		return;
 
-void JobSystem::Resume() {
-	{
-		const std::scoped_lock lock{_mutex};
-		_paused = false;
-	}
-
-	// Every worker: the whole batch queued while paused is waiting.
-	_wakeUp.notify_all();
-}
-
-u32 JobSystem::GetPendingCount() const {
-	const std::scoped_lock lock{_mutex};
-	return static_cast<u32>(_queue.size()) + _running;
+	jobSystem._Enqueue(priority, std::move(stopToken), [step = std::move(step)](const std::stop_token&) { step(); });
 }
 
 #pragma endregion
