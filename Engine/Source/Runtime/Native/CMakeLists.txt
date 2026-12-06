@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-02
+# Updated: 2026-12-06
 #
 
 cmake_minimum_required(VERSION 4.1)
@@ -12,7 +12,7 @@ cmake_minimum_required(VERSION 4.1)
 add_library(CE_Native INTERFACE)
 
 # One folder per platform under src/include/CelestialEngine/Native/Platforms and src/source/CelestialEngine/Native/Platforms: Apple (CE_Apple, below) and Windows
-# (DllSearchBootstrap.cpp, compiled into each executable by ce_enable_dll_bootstrap, not into a library).
+# (DllSearchBootstrap.cpp, compiled into each executable by ce_enable_dll_bootstrap, not into a library)
 if(APPLE)
 	set(APPLE_HEADERS
 		src/include/CelestialEngine/Native/Platforms/Apple/Apple.hpp
@@ -20,7 +20,7 @@ if(APPLE)
 
 	# CE_Apple is the platform layer - AppKit, Foundation, MetalKit, QuartzCore through metal-cpp, and metal-cpp's own
 	# implementation - built whatever the backends. It knows no ImGui: the bridge to ImGui's Metal backend lives in Core,
-	# beside the layer that uses it, so the RHI (which links CE_Apple for metal-cpp) does not drag ImGui along.
+	# beside the layer that uses it, so the RHI (which links CE_Apple for metal-cpp) does not drag ImGui along
 	set(METALCPP_HEADERS
 		src/include/CelestialEngine/Native/Platforms/Apple/MetalCpp/MetalCpp.hpp
 
@@ -79,7 +79,7 @@ if(APPLE)
 	)
 
 	# Define for the export macros its headers use, Utility for the Dispatcher its delegates expose. No Tools: nothing in
-	# CE_Apple logs.
+	# CE_Apple logs
 	target_link_libraries(CE_Apple PUBLIC
 		CE_Config
 		CE_Define
@@ -99,7 +99,7 @@ if(APPLE)
 		CE_APPLE_EXPORTS
 	)
 
-	# The root is src/include, like every other module: the headers are included as "Native/Platforms/Apple/...".
+	# The root is src/include, like every other module: the headers are included as "Native/Platforms/Apple/..."
 	target_include_directories(CE_Apple PUBLIC
 		src/include/
 	)
@@ -107,7 +107,7 @@ if(APPLE)
 	# Built into the build tree like every other module library, so nothing lands next to
 	# CelestialEngine.app (see ce_set_module_library_output); ce_bundle_apple_frameworks /
 	# ce_embed_apple_modules_beside copy it out of there on demand. It still needs its own
-	# @loader_path RPATH so it finds its sibling module libraries wherever it ends up.
+	# @loader_path RPATH so it finds its sibling module libraries wherever it ends up
 	ce_set_module_library_output(CE_Apple)
 	ce_configure_module_library_rpath(CE_Apple)
 endif()

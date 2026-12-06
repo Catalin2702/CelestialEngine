@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-21
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -27,7 +27,7 @@ namespace CE::Events {
  * @brief Event triggered when the render context's VSync state changes
  * @details Fired by the render context (Metal or OpenGL) after the swap behaviour has actually been switched, and
  *			flows context → event hub → subscribers. The application reacts by reconciling its frame pacing with the
- *			new state (Cocoa: tick loop vs CAMetalDisplayLink; GLFW: frame-limiter target).
+ *			new state (Cocoa: tick loop vs CAMetalDisplayLink; GLFW: frame-limiter target)
  */
 class CE_EVENTS_API VSyncEvent: public I_Event {
 public:

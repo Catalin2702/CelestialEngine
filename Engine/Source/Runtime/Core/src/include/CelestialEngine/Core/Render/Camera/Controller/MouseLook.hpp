@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-01
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -30,16 +30,20 @@ namespace CE::Core {
  *
  *			Takes the motion as plain numbers instead of reading Input itself: the controller decides when the look is
  *			active (a held button, a captured cursor), and anything that yields a delta - a gamepad stick, a test - can
- *			drive it the same way.
+ *			drive it the same way
  */
 class CE_CORE_API MouseLook {
 public:
+	/**
+	 * @brief Keeps the look settings
+	 * @param settings Sensitivity, inversion and pitch limit
+	 */
 	explicit MouseLook(const CameraLookSettings& settings);
 
 public:
 	/**
 	 * @brief Starts from an existing orientation, e.g. the one the camera was placed with
-	 * @details Only the look direction survives: a yaw/pitch pair cannot express roll, so a rolled camera is levelled.
+	 * @details Only the look direction survives: a yaw/pitch pair cannot express roll, so a rolled camera is levelled
 	 */
 	void SetFromRotation(const glm::quat& rotation);
 
@@ -63,12 +67,12 @@ public:
 	[[nodiscard]] glm::quat GetRotation() const;
 
 	/**
-	 * @brief Degrees around the world up, in [-180, 180]; 0 looks down -Z and positive turns left.
+	 * @brief Degrees around the world up, in [-180, 180]; 0 looks down -Z and positive turns left
 	 */
 	[[nodiscard]] f32 GetYaw() const { return _yaw; }
 
 	/**
-	 * @brief Degrees around the camera right, within [minPitch, maxPitch]; positive looks up.
+	 * @brief Degrees around the camera right, within [minPitch, maxPitch]; positive looks up
 	 */
 	[[nodiscard]] f32 GetPitch() const { return _pitch; }
 

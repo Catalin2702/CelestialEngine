@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-04
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/RHI/Pipeline/Platforms/Mac/Metal/MetalPipelineState.hpp"
@@ -24,7 +24,9 @@ namespace CE::RHI {
 
 namespace {
 
-/// Checks one stage of the descriptor and returns the MTL::Function behind it.
+/**
+ * @brief Checks one stage of the descriptor and returns the MTL::Function behind it
+ */
 MTL::Function* ResolveStage(const std::shared_ptr<I_ShaderModule>& module, const Types::ShaderType expected) {
 	if (not module) [[unlikely]] {
 		const auto error = std::format("ResolveStage: The descriptor has no {} shader!", expected);
@@ -59,7 +61,7 @@ MTL::Function* ResolveStage(const std::shared_ptr<I_ShaderModule>& module, const
  * @details This is where Metal's "format lives in the pipeline" model is paid for, and it is the better half of the
  *			trade: the layout is validated once at creation instead of being replayed as glVertexAttribPointer calls
  *			on every draw. Attribute i in the layout becomes attribute i in the shader ([[attribute(i)]]), all fed
- *			from one interleaved buffer at METAL_VERTEX_BUFFER_INDEX.
+ *			from one interleaved buffer at METAL_VERTEX_BUFFER_INDEX
  */
 NS::SharedPtr<MTL::VertexDescriptor> MakeVertexDescriptor(const BufferLayout& layout) {
 	auto vertexDescriptor = NS::TransferPtr(MTL::VertexDescriptor::alloc()->init());
@@ -80,7 +82,7 @@ NS::SharedPtr<MTL::VertexDescriptor> MakeVertexDescriptor(const BufferLayout& la
 	}
 
 	// One interleaved buffer, advanced once per vertex. Per-instance data would be a second layout with
-	// VertexStepFunctionPerInstance, which is what instancing will add here.
+	// VertexStepFunctionPerInstance, which is what instancing will add here
 	auto* const bufferLayout = vertexDescriptor->layouts()->object(METAL_VERTEX_BUFFER_INDEX);
 	bufferLayout->setStride(layout.GetStride());
 	bufferLayout->setStepFunction(MTL::VertexStepFunctionPerVertex);
@@ -89,7 +91,9 @@ NS::SharedPtr<MTL::VertexDescriptor> MakeVertexDescriptor(const BufferLayout& la
 	return vertexDescriptor;
 }
 
-/// Fills in one colour attachment: its format, and the blend equation that writes into it.
+/**
+ * @brief Fills in one colour attachment: its format, and the blend equation that writes into it
+ */
 void ConfigureColorAttachment(MTL::RenderPipelineColorAttachmentDescriptor* attachmentDescriptor, const Types::PixelFormat pixelFormat, const BlendState& blendState) {
 	attachmentDescriptor->setPixelFormat(ToMetal(pixelFormat));
 
@@ -136,7 +140,7 @@ MetalPipelineState::MetalPipelineState(MTL::Device* nativeDevice, PipelineDescri
 	pipelineDescriptor->setVertexDescriptor(vertexDescriptor.get());
 
 	// Pipeline state on Metal and DirectX 12, a draw-call argument on OpenGL: both halves come out of the same
-	// topology, and PrimitiveTopology exists precisely so the descriptor does not have to choose.
+	// topology, and PrimitiveTopology exists precisely so the descriptor does not have to choose
 	pipelineDescriptor->setInputPrimitiveTopology(ToMetalTopologyClass(_descriptor.topology));
 
 	const auto& [colors, colorCount, depth] = _descriptor.formats;
@@ -168,7 +172,7 @@ MetalPipelineState::MetalPipelineState(MTL::Device* nativeDevice, PipelineDescri
 	}
 
 	// The depth state is its own object in Metal, and it is built unconditionally: a pipeline with no depth test
-	// still needs one that says so, otherwise the encoder keeps whatever the previous draw left set.
+	// still needs one that says so, otherwise the encoder keeps whatever the previous draw left set
 	const auto depthDescriptor = NS::TransferPtr(MTL::DepthStencilDescriptor::alloc()->init());
 	depthDescriptor->setDepthCompareFunction(_descriptor.depthState.testEnabled ? ToMetal(_descriptor.depthState.compareFunc) : MTL::CompareFunctionAlways);
 	depthDescriptor->setDepthWriteEnabled(_descriptor.depthState.writeEnabled);

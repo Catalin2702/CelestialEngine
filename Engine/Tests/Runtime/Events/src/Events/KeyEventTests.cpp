@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Events/Events.hpp>
@@ -138,7 +138,7 @@ TEST_F(KeyEventTest, KeyReleasedEvent_ToString_ContainsKey) {
 /**
  * @brief Test that KeyTypedEvent stores the Unicode code point correctly
  * @details Unlike press/release events, KeyTypedEvent carries the character produced after keyboard layout
- *			processing, so its key code is a raw Unicode code point and not a KeyboardKeyCode.
+ *			processing, so its key code is a raw Unicode code point and not a KeyboardKeyCode
  */
 TEST_F(KeyEventTest, KeyTypedEvent_Constructor_StoresCodePoint) {
 	constexpr KeyCharType codePoint = 'a';

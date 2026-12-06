@@ -4,14 +4,14 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-24
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-02
+# Updated: 2026-12-06
 #
 
 # The Render Hardware Interface: devices, buffers, textures, pipelines, shaders, command encoders and swapchains, with
 # one implementation per graphics backend. Nothing here knows about windows, cameras, layers or the application - the
 # renderer in Core is written against these interfaces, and a tool that only needs the GPU can link this alone.
 # Backend-specific files are compiled only when their backend is selected (CE_RENDER_BACKENDS, see
-# Engine/CMake/CERenderBackends.cmake).
+# Engine/CMake/CERenderBackends.cmake)
 
 # region Headers
 
@@ -314,7 +314,7 @@ ce_set_module_library_output(CE_RHI)
 ce_configure_module_library_rpath(CE_RHI)
 
 # Modules: what the public headers need - the platform and backend macros, CE_RHI_API, and the engine's render types
-# (PixelFormat, ShaderType, GraphicsApi...) that every RHI signature is written in.
+# (PixelFormat, ShaderType, GraphicsApi...) that every RHI signature is written in
 target_link_libraries(CE_RHI PUBLIC
 	CE_Config
 	CE_Define
@@ -322,7 +322,7 @@ target_link_libraries(CE_RHI PUBLIC
 )
 
 # Engine-internal, used by the .cpp files only: the core logger (CE_Internal + CE_Tools), the file system the shaders
-# are read through (CE_IO), and Utility's Enumerate.
+# are read through (CE_IO), and Utility's Enumerate
 target_link_libraries(CE_RHI PRIVATE
 	CE_Internal
 	CE_IO
@@ -332,7 +332,7 @@ target_link_libraries(CE_RHI PRIVATE
 
 # Each backend's third party, only when the backend is compiled in. glad is PRIVATE: no public header includes it.
 # metal-cpp is PUBLIC because the Metal headers hold NS::SharedPtr members; CE_Native brings CE_Apple, the one library
-# that compiles metal-cpp's implementation (NS_PRIVATE_IMPLEMENTATION), which every Metal call here links against.
+# that compiles metal-cpp's implementation (NS_PRIVATE_IMPLEMENTATION), which every Metal call here links against
 if (CE_RENDER_OPENGL)
 	target_link_libraries(CE_RHI PRIVATE
 		CE_Vendor_Glad

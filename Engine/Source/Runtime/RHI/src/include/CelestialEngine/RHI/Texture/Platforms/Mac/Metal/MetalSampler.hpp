@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-27
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -34,14 +34,16 @@ class CE_RHI_API MetalSampler: public I_SamplerBase<Types::GraphicsApi::Metal> {
 public:
 	/**
 	 * @brief Builds the sampler state the descriptor describes
-	 * @details Throws std::runtime_error when the device refuses it, which only a broken device does.
+	 * @details Throws std::runtime_error when the device refuses it, which only a broken device does
 	 */
 	MetalSampler(MTL::Device* nativeDevice, const SamplerDescriptor& descriptor);
 
 	MetalSampler(const MetalSampler&) = delete;
 	MetalSampler(MetalSampler&& other) noexcept = default;
 
-	/// Out of line because NS::SharedPtr has to see the full MTL::SamplerState to release it.
+	/**
+	 * @brief Out of line because NS::SharedPtr has to see the full MTL::SamplerState to release it
+	 */
 	~MetalSampler() override;
 
 public:
@@ -49,6 +51,10 @@ public:
 	MetalSampler& operator = (MetalSampler&&) noexcept = default;
 
 public:
+	/**
+	 * @brief The Metal sampler state
+	 * @return MTL::SamplerState* The sampler state; owned by this object
+	 */
 	[[nodiscard]] MTL::SamplerState* GetSamplerState() const { return _nativeSamplerState.get(); }
 
 private:

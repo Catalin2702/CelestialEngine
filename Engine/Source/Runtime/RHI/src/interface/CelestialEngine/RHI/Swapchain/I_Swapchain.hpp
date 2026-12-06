@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-31
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -31,7 +31,7 @@ class I_Surface;
  *			commands go.
  *
  *			The shape follows the APIs that make the chain explicit, because the ones that hide it - where the chain is
- *			the window's default framebuffer - fit inside that shape, while the reverse is not true.
+ *			the window's default framebuffer - fit inside that shape, while the reverse is not true
  */
 class I_Swapchain {
 public:
@@ -45,7 +45,7 @@ public:
 	 * @param api The graphics API to build the chain for
 	 * @throws std::runtime_error When the device speaks another API, or the surface does not offer this API's surface
 	 * @throws std::logic_error When the API is not compiled into this build
-	 * @details Takes an I_Surface, not a window: the RHI knows nothing of windows, which live in Core, above it.
+	 * @details Takes an I_Surface, not a window: the RHI knows nothing of windows, which live in Core, above it
 	 */
 	[[nodiscard]] static std::unique_ptr<I_Swapchain> MakeSwapchain(I_Surface& surface, I_GraphicDevice& graphicDevice, Types::GraphicsApi api);
 
@@ -58,7 +58,7 @@ public:
 	 *			the top of the frame; the back buffer is only needed by the pass that writes it, which is the last one.
 	 *			Asking for both at once is what made every frame hold a buffer for its whole length.
 	 *
-	 *			Takes nothing and holds nothing, so a frame that stops after this one has nothing to give back.
+	 *			Takes nothing and holds nothing, so a frame that stops after this one has nothing to give back
 	 */
 	[[nodiscard]] virtual bool PrepareFrame() = 0;
 
@@ -74,7 +74,7 @@ public:
 	 *			give under memory pressure, and a minimised window has nothing to draw into anywhere. A false here is
 	 *			normal operation, not an error to report - but by this point the frame has already been encoded, so a
 	 *			backend that answers false has to release whatever work was recorded against it rather than leave it
-	 *			pending.
+	 *			pending
 	 */
 	[[nodiscard]] virtual bool AcquireNextTarget() = 0;
 
@@ -86,47 +86,59 @@ public:
 	/**
 	 * @brief Resizes the back buffers to match the window
 	 * @details May rebuild the whole chain - some backends have to - so every render target obtained before this call
-	 *			must be treated as invalid afterwards.
+	 *			must be treated as invalid afterwards
 	 */
 	virtual void Resize(u32 width, u32 height) = 0;
 
 	/**
 	 * @brief Switches presentation between waiting for the display's refresh and running free
 	 * @details Not a cheap setter, despite looking like one: a backend can bake the present mode into the chain at
-	 *			creation, so changing it there means rebuilding it, with the same consequences as Resize.
+	 *			creation, so changing it there means rebuilding it, with the same consequences as Resize
 	 */
 	virtual void SetVSync(bool enabled) = 0;
 
 public:
+	/**
+	 * @brief Whether presenting waits for the display
+	 * @return bool True when VSync is on
+	 */
 	[[nodiscard]] virtual bool IsVSyncEnabled() const = 0;
 
 	/**
 	 * @brief Gets the format of the colour buffers
 	 * @details A pipeline drawing into this swapchain has to declare the same format in its RenderTargetFormats, and
-	 *			most backends reject the draw when the two disagree.
+	 *			most backends reject the draw when the two disagree
 	 */
 	[[nodiscard]] virtual Types::PixelFormat GetColorFormat() const = 0;
 
 	/**
 	 * @brief Gets how many buffers the chain rotates through
 	 * @details Sets the ceiling on frames in flight: with two buffers the CPU can be at most one frame ahead of the
-	 *			GPU. Backends that need per-frame resources and fences size them from this.
+	 *			GPU. Backends that need per-frame resources and fences size them from this
 	 */
 	[[nodiscard]] virtual u32 GetBufferCount() const = 0;
 
 	/**
 	 * @brief Gets the size of the back buffers, in pixels
 	 * @details Backing pixels, not screen coordinates: the two differ by the content scale on a high-DPI display, and
-	 *			it is the pixels a viewport and a render pass are measured in.
+	 *			it is the pixels a viewport and a render pass are measured in
 	 */
 	[[nodiscard]] virtual std::pair<u32, u32> GetSize() const = 0;
 
+	/**
+	 * @brief Which graphics API this swapchain belongs to
+	 * @return Types::GraphicsApi Its backend
+	 */
 	[[nodiscard]] virtual Types::GraphicsApi GetGraphicApi() const = 0;
 };
 
 template <Types::GraphicsApi Api>
 class I_SwapchainBase: public I_Swapchain {
 public:
+	/**
+	 * @brief Which graphics API this swapchain belongs to: the one the class was instantiated for
+	 * @return Types::GraphicsApi Api
+	 */
 	[[nodiscard]] Types::GraphicsApi GetGraphicApi() const override { return Api; }
 };
 

@@ -4,14 +4,14 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 /**
  * @file RHI.hpp
  * @brief Umbrella header for the RHI module
  * @details One include for the whole Render Hardware Interface, through the umbrella of each of its parts. The
- *			backend conversion tables (RHI/Conversion) are left out: only the backends themselves use them.
+ *			backend conversion tables (RHI/Conversion) are left out: only the backends themselves use them
  */
 
 #pragma once

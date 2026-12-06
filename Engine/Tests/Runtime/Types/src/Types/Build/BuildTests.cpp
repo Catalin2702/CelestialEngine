@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Types/Build/Build.hpp>
@@ -37,7 +37,7 @@ TEST_F(BuildTypeTest, Format_NamesTheBuildType) {
 /**
  * @brief Test that the current build type matches the configuration macro
  * @details The build type is resolved at compile time from the CE_DEBUG / CE_RELEASE / CE_DIST macros CMake sets
- *			per configuration, so the test binary must report the configuration it was built in.
+ *			per configuration, so the test binary must report the configuration it was built in
  */
 TEST_F(BuildTypeTest, GetCurrentBuildType_MatchesTheConfigurationMacro) {
 #if CE_DEBUG

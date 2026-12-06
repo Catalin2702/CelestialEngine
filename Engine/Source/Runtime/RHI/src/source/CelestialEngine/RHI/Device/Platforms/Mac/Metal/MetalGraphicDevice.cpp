@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/RHI/Buffer/Platforms/Mac/Metal/MetalBuffer.hpp"
@@ -46,7 +46,7 @@ MetalGraphicDevice::MetalGraphicDevice() {
 
 	// Allocated once and never resized: a slice per frame in flight, written by the CPU and read by the GPU. Shared
 	// storage because on Apple silicon the two see the same memory, and write-combined because the CPU only ever
-	// writes here, front to back, and never reads a byte back.
+	// writes here, front to back, and never reads a byte back
 	for (auto& frameConstantBuffer: _frameConstantBuffers) {
 		frameConstantBuffer = NS::TransferPtr(_nativeDevice->newBuffer(
 			FRAME_CONSTANTS_CAPACITY,
@@ -61,24 +61,24 @@ MetalGraphicDevice::MetalGraphicDevice() {
 		frameConstantBuffer->setLabel(NS::String::string("FrameConstants", NS::UTF8StringEncoding));
 	}
 
-	// Throws on its own if the bundled Main.metallib is missing or unreadable.
+	// Throws on its own if the bundled Main.metallib is missing or unreadable
 	_shaderLibrary = MetalShaderLibrary(_nativeDevice.get());
 }
 
 MetalGraphicDevice::~MetalGraphicDevice() {
-	// A moved-from device has no semaphore and nothing in flight to wait for.
+	// A moved-from device has no semaphore and nothing in flight to wait for
 	if (not _framesInFlight)
 		return;
 
 	// A buffer still open belongs to a frame nobody presented. Committed, because a buffer that is never committed
-	// never completes: its handler would never run, and the loop below would wait for that slot forever.
+	// never completes: its handler would never run, and the loop below would wait for that slot forever
 	if (_nativeFrameCommandBuffer) [[unlikely]] {
 		_nativeFrameCommandBuffer->commit();
 		_nativeFrameCommandBuffer.reset();
 	}
 
 	// Taking back every slot is only possible once every handler has run, which is exactly "the GPU has finished all
-	// this device gave it". From here on no handler can touch the semaphore, and the unique_ptr can free it.
+	// this device gave it". From here on no handler can touch the semaphore, and the unique_ptr can free it
 	for (u32 i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
 		_framesInFlight->acquire();
 }
@@ -86,7 +86,7 @@ MetalGraphicDevice::~MetalGraphicDevice() {
 std::shared_ptr<I_ShaderModule> MetalGraphicDevice::CreateShaderModule(const ShaderModuleDescriptor& descriptor) {
 	// A lookup, not a compile: the .metallib was built by CMake, so the module turns the descriptor's name into the
 	// entry point that implements it. The OpenGL device does the opposite with the same descriptor - which is the
-	// point of the descriptor carrying neither.
+	// point of the descriptor carrying neither
 	return std::make_shared<MetalShaderModule>(_shaderLibrary, descriptor);
 }
 
@@ -122,7 +122,7 @@ std::unique_ptr<I_CommandEncoder> MetalGraphicDevice::BeginRenderPass(const Rend
 
 	// Null target means the swapchain's back buffer, which is the only attachment that can be missing: a frame whose
 	// drawable was never acquired has nowhere to present to, and that is normal under memory pressure. A pass into a
-	// texture of ours needs no drawable at all, which is why the check moved inside this branch.
+	// texture of ours needs no drawable at all, which is why the check moved inside this branch
 	const MTL::Texture* nativeColorTexture = nullptr;
 	if (target_0) {
 		assert(target_0->GetGraphicApi() == Types::GraphicsApi::Metal and "MetalGraphicDevice::BeginRenderPass: The color target belongs to another backend!");
@@ -146,7 +146,7 @@ std::unique_ptr<I_CommandEncoder> MetalGraphicDevice::BeginRenderPass(const Rend
 	colorAttachment_0->setClearColor(MTL::ClearColor::Make(clearColor_0.r, clearColor_0.g, clearColor_0.b, clearColor_0.a));
 
 	// The extra attachments a G-buffer would use are reachable now, and the loop is the only part of this that had to
-	// wait for the texture type.
+	// wait for the texture type
 	for (u32 i = 1; i < descriptor.colorCount; ++i) {
 		const auto& [target_i, loadAction_i, storeAction_i, clearColor_i] = descriptor.colors[i];
 		if (not target_i) [[unlikely]] {
@@ -165,7 +165,7 @@ std::unique_ptr<I_CommandEncoder> MetalGraphicDevice::BeginRenderPass(const Rend
 	}
 
 	// This is where a tile-based GPU earns its keep: a DontCare store on the depth buffer means the tile is simply
-	// never written back to memory, so the depth buffer costs bandwidth only while the pass is running.
+	// never written back to memory, so the depth buffer costs bandwidth only while the pass is running
 	if (descriptor.depth.enabled and descriptor.depth.target) {
 		assert(descriptor.depth.target->GetGraphicApi() == Types::GraphicsApi::Metal and "MetalGraphicDevice::BeginRenderPass: The depth target belongs to another backend!");
 
@@ -185,7 +185,7 @@ std::unique_ptr<I_CommandEncoder> MetalGraphicDevice::BeginRenderPass(const Rend
 void MetalGraphicDevice::SetFrameTarget(CA::MetalDrawable* drawable) {
 	// A buffer still held while the target is being cleared belongs to a frame nobody presented - a renderer torn
 	// down mid-frame, or a pass opened outside one. It has to reach the GPU anyway: the encoder is closed and the
-	// resources it read are about to be released.
+	// resources it read are about to be released
 	if (not drawable and _nativeFrameCommandBuffer) [[unlikely]] {
 		_nativeFrameCommandBuffer->commit();
 		_nativeFrameCommandBuffer.reset();
@@ -195,34 +195,34 @@ void MetalGraphicDevice::SetFrameTarget(CA::MetalDrawable* drawable) {
 }
 
 MTL::CommandBuffer* MetalGraphicDevice::GetFrameCommandBuffer() {
-	// Every pass after the first of the frame: the buffer is open, and the slot is already ours.
+	// Every pass after the first of the frame: the buffer is open, and the slot is already ours
 	if (_nativeFrameCommandBuffer)
 		return _nativeFrameCommandBuffer.get();
 
 	// The first pass of a new frame. Blocks only when MAX_FRAMES_IN_FLIGHT frames are still on the GPU, and only
-	// until the oldest of them completes.
+	// until the oldest of them completes
 	_framesInFlight->acquire();
 
 	// Autoreleased by the queue, so retained: it has to survive until the swapchain commits it at the end of the
-	// frame, which is well past the pool this was handed out in.
+	// frame, which is well past the pool this was handed out in
 	_nativeFrameCommandBuffer = NS::RetainPtr(_nativeCommandQueue->commandBuffer());
 	if (not _nativeFrameCommandBuffer) [[unlikely]] {
 		CE_CORE_ERROR("MetalGraphicDevice::GetFrameCommandBuffer: The queue handed back no command buffer!");
 
-		// No buffer means no completion handler, and nobody else would ever give this slot back.
+		// No buffer means no completion handler, and nobody else would ever give this slot back
 		_framesInFlight->release();
 		return nullptr;
 	}
 
 	// Runs on one of Metal's threads once the GPU has finished every command in the buffer - or given up on them: a
 	// buffer that fails completes too, so the slot comes back either way. Added before the commit, which is the only
-	// time Metal accepts it.
+	// time Metal accepts it
 	_nativeFrameCommandBuffer->addCompletedHandler([framesInFlight = _framesInFlight.get()](MTL::CommandBuffer*) {
 		framesInFlight->release();
 	});
 
 	// A new frame moves to the next slice and starts it empty. Safe to overwrite: the acquire above returned, so the
-	// frame that wrote this slice MAX_FRAMES_IN_FLIGHT frames ago has completed.
+	// frame that wrote this slice MAX_FRAMES_IN_FLIGHT frames ago has completed
 	_frameIndex = (_frameIndex + 1) % MAX_FRAMES_IN_FLIGHT;
 	_frameConstantOffset = 0;
 
@@ -238,7 +238,7 @@ MetalConstantAllocation MetalGraphicDevice::AllocateFrameConstants(const std::sp
 	assert(not data.empty() and "MetalGraphicDevice::AllocateFrameConstants: There are no constants to copy!");
 
 	// Rounded up at the start, not at the end: Metal checks where a block begins, and the previous one can have ended
-	// anywhere. The alignment is a power of two, so the mask does what a division would.
+	// anywhere. The alignment is a power of two, so the mask does what a division would
 	const auto offset = (_frameConstantOffset + CONSTANT_OFFSET_ALIGNMENT - 1) & ~(CONSTANT_OFFSET_ALIGNMENT - 1);
 	if (offset + data.size() > FRAME_CONSTANTS_CAPACITY) [[unlikely]]
 		return {};

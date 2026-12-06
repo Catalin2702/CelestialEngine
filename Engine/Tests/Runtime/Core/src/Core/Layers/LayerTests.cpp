@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Core/Hub/Events/I_EventHubDispatcher.hpp>
@@ -22,23 +22,53 @@ namespace {
 /**
  * @brief Minimal hub standing in for a real one, so a layer can be handed a dispatcher without an application
  * @details The subscription hooks only need something to hand over and store; the channels stay empty because no
- *			test here dispatches through them. Deriving from the templated base fills in GetWindowApi.
+ *			test here dispatches through them. Deriving from the templated base fills in GetWindowApi
  */
 class StubEventHubDispatcher final: public CE::Core::I_EventHubDispatcherBase<CE::Types::WindowApi::GLFW> {
 public:
+	/**
+	 * @brief The test's application channels
+	 */
 	[[nodiscard]] CE::Core::ApplicationEventHub& GetApplicationEventHub() override { return _application; }
+	/**
+	 * @brief The test's application channels, read-only
+	 */
 	[[nodiscard]] const CE::Core::ApplicationEventHub& GetApplicationEventHub() const override { return _application; }
 
+	/**
+	 * @brief The test's keyboard channels
+	 */
 	[[nodiscard]] CE::Core::KeyboardEventHub& GetKeyboardEventHub() override { return _keyboard; }
+	/**
+	 * @brief The test's keyboard channels, read-only
+	 */
 	[[nodiscard]] const CE::Core::KeyboardEventHub& GetKeyboardEventHub() const override { return _keyboard; }
 
+	/**
+	 * @brief The test's mouse channels
+	 */
 	[[nodiscard]] CE::Core::MouseEventHub& GetMouseEventHub() override { return _mouse; }
+	/**
+	 * @brief The test's mouse channels, read-only
+	 */
 	[[nodiscard]] const CE::Core::MouseEventHub& GetMouseEventHub() const override { return _mouse; }
 
+	/**
+	 * @brief The test's window channels
+	 */
 	[[nodiscard]] CE::Core::WindowEventHub& GetWindowEventHub() override { return _window; }
+	/**
+	 * @brief The test's window channels, read-only
+	 */
 	[[nodiscard]] const CE::Core::WindowEventHub& GetWindowEventHub() const override { return _window; }
 
+	/**
+	 * @brief The test's render channels
+	 */
 	[[nodiscard]] CE::Core::RenderEventHub& GetRenderEventHub() override { return _render; }
+	/**
+	 * @brief The test's render channels, read-only
+	 */
 	[[nodiscard]] const CE::Core::RenderEventHub& GetRenderEventHub() const override { return _render; }
 
 private:
@@ -54,31 +84,54 @@ private:
  * @details Layers no longer receive events through an OnEvent method: they subscribe to the event hub instead, so
  *			the layer contract is the lifecycle (attach/detach), the per-frame calls (update/render) and the hub
  *			subscription hooks. The begin/end frame bracket is not part of it - only an ImGui layer has one, because
- *			only an immediate-mode UI needs its widgets declared between a NewFrame and a Render.
+ *			only an immediate-mode UI needs its widgets declared between a NewFrame and a Render
  */
 class MockLayer: public I_Layer {
 public:
+	/**
+	 * @brief A layer with a name, attached nowhere
+	 * @param name The layer's name
+	 */
 	explicit MockLayer(const std::string& name = "MockLayer"): I_Layer(name) {}
 
+	/**
+	 * @brief Records the attach
+	 */
 	void OnAttach() override {
 		attached = true;
 		++attachCount;
 	}
 
+	/**
+	 * @brief Records the detach
+	 */
 	void OnDetach() override {
 		attached = false;
 		++detachCount;
 	}
 
+	/**
+	 * @brief Counts the update
+	 */
 	void OnUpdate() override { ++updateCount; }
 
+	/**
+	 * @brief Counts the render
+	 */
 	void OnRender() const override { ++renderCount; }
 
+	/**
+	 * @brief Records the subscription and the hub
+	 * @param eventHubDispatcher The hub
+	 */
 	void SubscribeToEventHub(I_EventHubDispatcher& eventHubDispatcher) override {
 		subscribed = true;
 		lastEventHub = &eventHubDispatcher;
 	}
 
+	/**
+	 * @brief Records the unsubscription
+	 */
 	void UnsubscribeFromEventHub() override { subscribed = false; }
 
 public:
@@ -96,11 +149,26 @@ public:
  */
 class MinimalLayer final: public I_Layer {
 public:
+	/**
+	 * @brief A layer that overrides only what I_Layer requires
+	 */
 	MinimalLayer(): I_Layer("MinimalLayer") {}
 
+	/**
+	 * @brief Does nothing
+	 */
 	void OnAttach() override {}
+	/**
+	 * @brief Does nothing
+	 */
 	void OnDetach() override {}
+	/**
+	 * @brief Does nothing
+	 */
 	void OnUpdate() override {}
+	/**
+	 * @brief Does nothing
+	 */
 	void OnRender() const override {}
 };
 
@@ -192,7 +260,7 @@ TEST_F(LayerTest, OnUpdate_IsCalledEveryTime) {
 
 /**
  * @brief Test that OnRender is callable on a const layer
- * @details The render pass runs over const layers, so OnRender must not require a mutable layer.
+ * @details The render pass runs over const layers, so OnRender must not require a mutable layer
  */
 TEST_F(LayerTest, OnRender_IsCallableOnConstLayer) {
 	const MockLayer layer;
@@ -225,7 +293,7 @@ TEST_F(LayerTest, EventHubHooks_AreCalledOnOverridingLayer) {
 /**
  * @brief Test that the layer is handed the very hub it was asked to subscribe to
  * @details The point of the parameter: a layer subscribes to the dispatcher it is given, not to one it goes looking
- *			for through the application singleton.
+ *			for through the application singleton
  */
 TEST_F(LayerTest, SubscribeToEventHub_ReceivesTheGivenDispatcher) {
 	MockLayer layer;
@@ -238,7 +306,7 @@ TEST_F(LayerTest, SubscribeToEventHub_ReceivesTheGivenDispatcher) {
 
 /**
  * @brief Test that the hub subscription hooks are optional
- * @details A layer that ignores the event hub must not be forced to implement the hooks.
+ * @details A layer that ignores the event hub must not be forced to implement the hooks
  */
 TEST_F(LayerTest, EventHubHooks_AreOptional) {
 	MinimalLayer layer;

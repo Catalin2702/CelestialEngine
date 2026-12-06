@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/RHI/Command/Platforms/Common/OpenGl/OpenGlCommandEncoder.hpp"
@@ -28,7 +28,7 @@ static_assert(Types::MAX_TEXTURE_SLOTS <= 32, "OpenGlCommandEncoder::_boundSampl
 Viewport ToOpenGlViewport(const Viewport& viewport, const u32 targetHeight) {
 	// Without the target's height there is nothing to measure against, and the only choices are a wrong answer and
 	// the caller's own numbers. It keeps the caller's, and says so - a pass is never opened on a zero-sized area, so
-	// this is a programming error rather than a state the engine reaches on its own.
+	// this is a programming error rather than a state the engine reaches on its own
 	if (targetHeight == 0) [[unlikely]] {
 		CE_CORE_WARN("ToOpenGlViewport: an OpenGL viewport needs the render target's height to flip the origin, but none was given; the y coordinate is left unflipped.");
 		return viewport;
@@ -45,7 +45,7 @@ OpenGlCommandEncoder::OpenGlCommandEncoder(const u32 width, const u32 height, co
 	_uniformBuffers(uniformBuffers) {
 	glGenVertexArrays(1, &_vaoID);
 
-	// Bound for the encoder's whole life: every buffer binding below is recorded into it, and glDrawElements reads it.
+	// Bound for the encoder's whole life: every buffer binding below is recorded into it, and glDrawElements reads it
 	glBindVertexArray(_vaoID);
 
 	glViewport(0, 0, static_cast<GLsizei>(width), static_cast<GLsizei>(height));
@@ -55,7 +55,7 @@ OpenGlCommandEncoder::OpenGlCommandEncoder(const u32 width, const u32 height, co
 OpenGlCommandEncoder::OpenGlCommandEncoder(OpenGlCommandEncoder&& other) noexcept:
 	_topology(other._topology), _ended(other._ended), _vaoID(other._vaoID), _targetHeight(other._targetHeight),
 	_indexCount(other._indexCount), _boundSamplerSlots(other._boundSamplerSlots), _uniformBuffers(other._uniformBuffers) {
-	// The moved-from encoder must forget the name, otherwise its destructor deletes the vertex array we just took.
+	// The moved-from encoder must forget the name, otherwise its destructor deletes the vertex array we just took
 	other._vaoID = 0;
 	other._ended = true;
 }
@@ -85,7 +85,7 @@ OpenGlCommandEncoder::~OpenGlCommandEncoder() {
 	if (_vaoID == 0) [[unlikely]]
 		return;
 
-	// A pass that was never ended still has to leave the global state clean, or the next one inherits this VAO.
+	// A pass that was never ended still has to leave the global state clean, or the next one inherits this VAO
 	if (not _ended)
 		OpenGlCommandEncoder::End();
 
@@ -98,11 +98,11 @@ void OpenGlCommandEncoder::SetPipelineState(const I_PipelineState& pipelineState
 
 	const auto& openGlPipeline = static_cast<const OpenGlPipelineState&>(pipelineState);
 
-	// No command buffer to record into: Apply() issues the GL calls now and the driver keeps the state.
+	// No command buffer to record into: Apply() issues the GL calls now and the driver keeps the state
 	openGlPipeline.Apply();
 
 	// Kept as the engine's own enum rather than the GL constant: the conversion is one switch away and this keeps the
-	// member meaningful in a debugger.
+	// member meaningful in a debugger
 	_topology = openGlPipeline.GetDescriptor().topology;
 }
 
@@ -112,7 +112,7 @@ void OpenGlCommandEncoder::SetIndexBuffer(const I_IndexBuffer& indexBuffer) {
 
 	const auto& openGlIndexBuffer = static_cast<const OpenGlIndexBuffer&>(indexBuffer);
 
-	// GL_ELEMENT_ARRAY_BUFFER is vertex array state, so this binding is recorded into _vaoID rather than being global.
+	// GL_ELEMENT_ARRAY_BUFFER is vertex array state, so this binding is recorded into _vaoID rather than being global
 	openGlIndexBuffer.BindBuffer();
 
 	_indexCount = openGlIndexBuffer.GetCount();
@@ -124,7 +124,7 @@ void OpenGlCommandEncoder::SetVertexBuffer(const I_VertexBuffer& vertexBuffer) {
 
 	const auto& openGlVertexBuffer = static_cast<const OpenGlVertexBuffer&>(vertexBuffer);
 
-	// glVertexAttribPointer reads whatever is bound to GL_ARRAY_BUFFER, so the buffer has to come first.
+	// glVertexAttribPointer reads whatever is bound to GL_ARRAY_BUFFER, so the buffer has to come first
 	openGlVertexBuffer.BindBuffer();
 	std::ignore = openGlVertexBuffer.BindLayout(0);
 }
@@ -133,7 +133,7 @@ void OpenGlCommandEncoder::SetViewport(const Viewport& viewport) {
 	assert(not _ended and "OpenGlCommandEncoder::SetViewport: The pass has already been ended!");
 
 	// The caller states the rectangle from the top of the target, which is the one convention every backend is given.
-	// Turning it round is this backend's own business, and the height it needs came in with the pass.
+	// Turning it round is this backend's own business, and the height it needs came in with the pass
 	const auto [x, y, width, height, minDepth, maxDepth] = ToOpenGlViewport(viewport, _targetHeight);
 
 	glViewport(
@@ -151,7 +151,7 @@ void OpenGlCommandEncoder::SetFragmentTexture(const u32 slot, const I_Texture& t
 	assert(texture.GetGraphicApi() == Types::GraphicsApi::OpenGL and "OpenGlCommandEncoder::SetFragmentTexture: The texture is not OpenGl based!");
 
 	// A unit and a texture, nothing more. Which sampler2D reads this unit was settled when the program was linked
-	// (OpenGlPipelineState), the same way the constant blocks were.
+	// (OpenGlPipelineState), the same way the constant blocks were
 	glActiveTexture(GL_TEXTURE0 + slot);
 	glBindTexture(GL_TEXTURE_2D, static_cast<const OpenGlTexture&>(texture).GetTexture());
 }
@@ -162,7 +162,7 @@ void OpenGlCommandEncoder::SetFragmentSampler(u32 slot, const I_Sampler& sampler
 	assert(sampler.GetGraphicApi() == Types::GraphicsApi::OpenGL and "OpenGlCommandEncoder::SetFragmentSampler: The sampler is not OpenGL based!");
 
 	// A unit, not a uniform: the sampler object attaches to texture unit `slot`, the one SetFragmentTexture bound the
-	// texture to, and the shader's sampler2D reads that unit.
+	// texture to, and the shader's sampler2D reads that unit
 	glBindSampler(slot, static_cast<const OpenGlSampler&>(sampler).GetSampler());
 	_boundSamplerSlots |= 1u << slot;
 }
@@ -193,7 +193,7 @@ void OpenGlCommandEncoder::DrawIndexed(const u32 indexCount, const u32 firstInde
 	glDrawElementsBaseVertex(
 		ToOpenGl(_topology),
 		static_cast<GLsizei>(indexCount),
-		// The index buffers are built from u32, so the type is fixed; it becomes encoder state the day u16 is allowed.
+		// The index buffers are built from u32, so the type is fixed; it becomes encoder state the day u16 is allowed
 		GL_UNSIGNED_INT,
 		OpenGlBufferOffset(firstIndex * static_cast<u32>(sizeof(u32))),
 		static_cast<GLint>(baseVertex));
@@ -206,11 +206,11 @@ void OpenGlCommandEncoder::End() {
 	}
 
 	// Everything here is global state that outlives the pass, and the ImGui layer draws right after us: leaving our
-	// vertex array or program bound would silently become its starting state.
+	// vertex array or program bound would silently become its starting state
 	glBindVertexArray(0);
 	glUseProgram(0);
 
-	// The same for the samplers: one left on a unit overrides the filtering of every texture bound there later.
+	// The same for the samplers: one left on a unit overrides the filtering of every texture bound there later
 	for (u32 slot = 0; slot < Types::MAX_TEXTURE_SLOTS; ++slot) {
 		if (_boundSamplerSlots & (1u << slot))
 			glBindSampler(slot, 0);
@@ -230,10 +230,10 @@ void OpenGlCommandEncoder::_UploadConstants(const u32 binding, const std::span<c
 
 	// Re-specified rather than updated in place: the driver gives the buffer fresh storage and keeps the old one
 	// alive for any draw still waiting to read it. That is the copy-at-call-time behaviour Metal's setVertexBytes
-	// has, and what lets two draws in a row each see their own transform.
+	// has, and what lets two draws in a row each see their own transform
 	glBufferData(GL_UNIFORM_BUFFER, static_cast<GLsizeiptr>(data.size()), data.data(), GL_STREAM_DRAW);
 
-	// Bound by index, which is what the program's block was pointed at when it was linked.
+	// Bound by index, which is what the program's block was pointed at when it was linked
 	glBindBufferBase(GL_UNIFORM_BUFFER, binding, buffer);
 }
 

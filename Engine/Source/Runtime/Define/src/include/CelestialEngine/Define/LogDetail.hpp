@@ -4,13 +4,13 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 /**
  * @file LogDetail.hpp
  * @brief The machinery shared by the client (CelestialEngine/Define/Log.hpp) and engine (CelestialEngine/Define/CoreLog.hpp) logging macros
- * @details A header of its own so the two can both include it without including each other.
+ * @details A header of its own so the two can both include it without including each other
  */
 
 #pragma once
@@ -26,7 +26,7 @@
  * @param level The spdlog member to call (trace, info, warn, error, critical)
  * @param ... Format string and arguments, fmt-style
  * @details Asserts the logger exists, because logging before Log::Init is a caller's bug, but also checks it: the assert
- *			is compiled out under NDEBUG, and a Release or Dist build must not dereference a null logger over it.
+ *			is compiled out under NDEBUG, and a Release or Dist build must not dereference a null logger over it
  */
 #define CE_DETAIL_LOG(getter, level, ...)                                               \
 	do {                                                                                \
@@ -36,7 +36,7 @@
 			ceDetailLogger->level(__VA_ARGS__);                                         \
 	} while (0)
 
-/// @brief Expands to nothing - what a logging macro becomes in a configuration that removes its level.
+/// @brief Expands to nothing - what a logging macro becomes in a configuration that removes its level
 #define CE_DETAIL_LOG_DISABLED(...) \
 	do {                            \
 	} while (0)

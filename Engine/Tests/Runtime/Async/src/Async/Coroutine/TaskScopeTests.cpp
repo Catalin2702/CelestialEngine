@@ -4,14 +4,14 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-03
+// Updated: 2026-12-06
 //
 
 // TaskScopeTest drives the tasks by hand, through a Gate, so the order in which they finish is the test's own.
 // TaskScopeJobTest spawns a task awaiting a real job, to check that cancelling the scope cancels the job.
 //
 // Whether a frame still exists is read from a std::shared_ptr parameter: parameters live in the frame until it is
-// destroyed (unlike the body's locals, gone at its end), so the token's use count drops back to 1 only then.
+// destroyed (unlike the body's locals, gone at its end), so the token's use count drops back to 1 only then
 
 #include <CelestialEngine/Async/Coroutine/Task.hpp>
 #include <CelestialEngine/Async/Coroutine/TaskScope.hpp>
@@ -36,50 +36,73 @@ using CE::Async::TaskScope;
 
 namespace {
 
-/// Long enough for a loaded CI machine, short enough that a hang fails the test instead of the job.
+/// Long enough for a loaded CI machine, short enough that a hang fails the test instead of the job
 constexpr auto Timeout = std::chrono::seconds(5);
 
-/// Where a coroutine waits until the test lets it go on.
+/// Where a coroutine waits until the test lets it go on
 struct Gate {
 	std::coroutine_handle<> waiting;
 
-	/// Resumes the coroutine waiting here, once.
+	/**
+	 * @brief Resumes the coroutine waiting here, once
+	 */
 	void Open() {
 		ASSERT_TRUE(waiting) << "Nothing is waiting at the gate";
 		std::exchange(waiting, {}).resume();
 	}
 };
 
-/// co_await Wait(gate): suspends and leaves the coroutine's handle at the gate.
+/// co_await Wait(gate): suspends and leaves the coroutine's handle at the gate
 struct Wait {
 	Gate& gate;
 
+	/**
+	 * @brief Never ready: always suspends
+	 */
 	[[nodiscard]] bool await_ready() const noexcept { return false; }
+	/**
+	 * @brief Leaves the coroutine at the gate
+	 * @param coroutine The coroutine that waits
+	 */
 	void await_suspend(const std::coroutine_handle<> coroutine) const noexcept { gate.waiting = coroutine; }
+	/**
+	 * @brief Nothing to give back
+	 */
 	void await_resume() const noexcept {}
 };
 
-/// One more owner of the token while the frame exists.
+/// One more owner of the token while the frame exists
 using FrameToken = std::shared_ptr<int>;
 
-// The coroutines take references to the test's own locals, which outlive them; real code takes its parameters by value.
+// The coroutines take references to the test's own locals, which outlive them; real code takes its parameters by value
 
+/**
+ * @brief Waits at the gate, then records its id
+ */
 Task WaitThenRecord([[maybe_unused]] FrameToken token, Gate& gate, std::vector<int>& steps, const int id) {
 	co_await Wait{gate};
 	steps.push_back(id);
 }
 
+/**
+ * @brief Finishes without awaiting anything
+ */
 Task NoAwait([[maybe_unused]] FrameToken token) {
 	co_return;
 }
 
-/// Waits, then spawns a child into the scope it belongs to and finishes before the child does.
+/**
+ * @brief Waits, then spawns a child into the scope it belongs to and finishes before the child does
+ */
 Task SpawnAChild(TaskScope& scope, Gate& gate, Gate& childGate, std::vector<int>& steps) {
 	co_await Wait{gate};
 	scope.Spawn(WaitThenRecord(std::make_shared<int>(), childGate, steps, 2));
 	steps.push_back(1);
 }
 
+/**
+ * @brief Runs one job and records that the body went on
+ */
 Task AwaitJob(JobSystem& jobs, [[maybe_unused]] FrameToken token, std::atomic<bool>& workRan, bool& resumed) {
 	co_await jobs.Run(JobPriority::Normal, [&workRan] { workRan = true; });
 	resumed = true;
@@ -145,7 +168,7 @@ TEST(TaskScopeTest, Spawn_FinishedTask_IsFreedAtOnce) {
 /**
  * @brief Test that tasks finishing out of order leave the others in place
  * @details Finishing the first moves the last into its slot: the moved task must still know where it is, or its own
- *			end would remove the wrong one.
+ *			end would remove the wrong one
  */
 TEST(TaskScopeTest, FinishingOutOfOrder_KeepsTheOthers) {
 	const auto token = std::make_shared<int>();
@@ -233,11 +256,13 @@ namespace {
 /**
  * @brief Test fixture for a scope whose task awaits a real job
  * @details Owns the MainThreadQueue, declared before any system a test builds, so it outlives it as the application's
- *			does.
+ *			does
  */
 class TaskScopeJobTest: public ::testing::Test {
 protected:
-	/// Waits until the workers have run everything queued, without draining anything.
+	/**
+	 * @brief Waits until the workers have run everything queued, without draining anything
+	 */
 	static bool WaitUntilRun(const JobSystem& jobs) {
 		const auto deadline = std::chrono::steady_clock::now() + Timeout;
 		while (jobs.GetPendingCount() != 0) {

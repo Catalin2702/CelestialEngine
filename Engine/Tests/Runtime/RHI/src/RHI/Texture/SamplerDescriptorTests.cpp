@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-27
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/RHI/Texture/I_Sampler.hpp>
@@ -23,7 +23,7 @@ namespace {
 /**
  * @brief Test fixture for the sampler descriptor's defaults
  * @details Every field has a real value: there is no "unset" mode for a backend to interpret its own way, so a
- *			descriptor that leaves a field out samples the same on Metal and OpenGL.
+ *			descriptor that leaves a field out samples the same on Metal and OpenGL
  */
 class SamplerDescriptorTest: public ::testing::Test {};
 
@@ -41,7 +41,7 @@ TEST_F(SamplerDescriptorTest, Defaults_FilterLinearly) {
 
 /**
  * @brief Test that an empty descriptor blends between mip levels
- * @details Trilinear by default. On a texture without a chain it reads level 0, the same as MipFilter::None.
+ * @details Trilinear by default. On a texture without a chain it reads level 0, the same as MipFilter::None
  */
 TEST_F(SamplerDescriptorTest, Defaults_BlendBetweenMipLevels) {
 	constexpr SamplerDescriptor descriptor{};
@@ -51,7 +51,7 @@ TEST_F(SamplerDescriptorTest, Defaults_BlendBetweenMipLevels) {
 
 /**
  * @brief Test that an empty descriptor clamps to the edge
- * @details Not repeat: with a linear filter, repeat blends the opposite edge into the border texels of a single image.
+ * @details Not repeat: with a linear filter, repeat blends the opposite edge into the border texels of a single image
  */
 TEST_F(SamplerDescriptorTest, Defaults_ClampToTheEdge) {
 	constexpr SamplerDescriptor descriptor{};

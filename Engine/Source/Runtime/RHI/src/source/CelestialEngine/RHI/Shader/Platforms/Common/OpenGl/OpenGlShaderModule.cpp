@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/RHI/Shader/Platforms/Common/OpenGl/OpenGlShaderModule.hpp"
@@ -25,17 +25,17 @@ namespace CE::RHI {
 
 namespace {
 
-/// Where the GLSL the engine ships lives: the engine's own read-only mount, never the application's.
+/// Where the GLSL the engine ships lives: the engine's own read-only mount, never the application's
 constexpr auto ShadersSubdirectory = "engine://Shaders/OpenGL";
 
-/// GLSL has one entry point and it is spelled this way, so the name never varies from module to module.
+/// GLSL has one entry point and it is spelled this way, so the name never varies from module to module
 constexpr auto GlslEntryPoint = "main";
 
 /**
  * @brief Resolves the engine's name for a shader into the virtual path of the GLSL file that holds it
  * @details The whole convention: one file per name, next to its siblings, with the extension the language uses. It
  *			lives here because it is the OpenGL answer to "where is this shader" - the caller states a name and knows
- *			nothing of files, and this function knows nothing of where the packaging put them.
+ *			nothing of files, and this function knows nothing of where the packaging put them
  */
 std::string ResolveSourcePath(const std::string_view name) {
 	return std::format("{}/{}.glsl", ShadersSubdirectory, name);
@@ -45,7 +45,7 @@ std::string ResolveSourcePath(const std::string_view name) {
 
 OpenGlShaderModule::OpenGlShaderModule(const ShaderModuleDescriptor& descriptor):
 	_entryPoint(GlslEntryPoint), _stage(descriptor.stage) {
-	// Owned, not a view: it feeds std::format calls that outlive the ternary's temporaries.
+	// Owned, not a view: it feeds std::format calls that outlive the ternary's temporaries
 	const std::string name = descriptor.name.empty() ? std::format("{}", descriptor.stage) : std::string(descriptor.name);
 
 	if (not Types::IsShaderTypeSupported(Types::GraphicsApi::OpenGL, descriptor.stage)) [[unlikely]] {
@@ -61,7 +61,7 @@ OpenGlShaderModule::OpenGlShaderModule(const ShaderModuleDescriptor& descriptor)
 	}
 
 	// A missing file is the same class of failure as a missing artifact on a backend that compiles ahead of time: the
-	// packaging is broken, and a module that cannot be built is reported the way this constructor reports everything.
+	// packaging is broken, and a module that cannot be built is reported the way this constructor reports everything
 	const auto path = ResolveSourcePath(name);
 	const auto source = IO::FileSystem::ReadText(path);
 	if (not source) [[unlikely]] {
@@ -81,7 +81,7 @@ OpenGlShaderModule::OpenGlShaderModule(const ShaderModuleDescriptor& descriptor)
 
 OpenGlShaderModule::OpenGlShaderModule(OpenGlShaderModule&& other) noexcept:
 	_entryPoint(std::move(other._entryPoint)), _shaderId(other._shaderId), _stage(other._stage) {
-	// The moved-from module must forget the name, otherwise its destructor deletes the shader we just took.
+	// The moved-from module must forget the name, otherwise its destructor deletes the shader we just took
 	other._shaderId = 0;
 	other._stage = Types::ShaderType::None;
 }
@@ -107,7 +107,7 @@ OpenGlShaderModule::~OpenGlShaderModule() {
 	if (_shaderId == 0) [[unlikely]]
 		return;
 
-	// GL only frees the object once it is detached from every program, so outliving pipelines is not a leak.
+	// GL only frees the object once it is detached from every program, so outliving pipelines is not a leak
 	glDeleteShader(_shaderId);
 }
 

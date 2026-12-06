@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Core/Layers/ImGui/ImGuiHelpers.hpp>
@@ -18,7 +18,7 @@ namespace {
 
 /**
  * @brief Test fixture for the engine-to-ImGui key and mouse-button conversions
- * @details Moved from the Types tests together with the conversions: Types knows nothing of ImGui.
+ * @details Moved from the Types tests together with the conversions: Types knows nothing of ImGui
  */
 class ImGuiKeyTest: public ::testing::Test {};
 
@@ -59,7 +59,7 @@ TEST_F(ImGuiKeyTest, ImGuiKeyFromMouseButton_MapsMainButtons) {
 
 /**
  * @brief Test that the wheel axes are reported on the middle-button slot
- * @details ImGui models the wheel as part of the middle button, so both wheel axes fold onto index 2.
+ * @details ImGui models the wheel as part of the middle button, so both wheel axes fold onto index 2
  */
 TEST_F(ImGuiKeyTest, ImGuiKeyFromMouseButton_WheelAxes_MapToMiddleButton) {
 	EXPECT_EQ(ImGuiKeyFromMouseButton(MouseButtonCode::WheelX), 2);

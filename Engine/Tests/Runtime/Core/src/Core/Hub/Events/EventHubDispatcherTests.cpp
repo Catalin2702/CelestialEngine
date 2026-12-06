@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-05
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "TestEventHub.hpp"
@@ -27,6 +27,10 @@ namespace {
 template <typename EventType>
 class ChannelSubscriber {
 public:
+	/**
+	 * @brief Counts the call and keeps a copy of the event
+	 * @param event The event
+	 */
 	void OnEvent(EventType& event) {
 		++calls;
 		lastEvent.emplace(event);
@@ -43,14 +47,22 @@ public:
  *			covers the other half, which is shared: the Dispatch* methods are implemented once on
  *			I_EventHubDispatcher and reach their channel through the Get*EventHub accessors, so a subscriber never
  *			has to name a backend. The GLFW hub is used only as the concrete object; nothing here is GLFW-specific,
- *			and nothing initialises GLFW.
+ *			and nothing initialises GLFW
  */
 class EventHubDispatcherTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Initialises the logger
+	 */
 	void SetUp() override { CE::Tools::Log::Init(); }
+	/**
+	 * @brief Shuts the logger down
+	 */
 	void TearDown() override { CE::Tools::Log::Shutdown(); }
 
-	/// Held as the interface on purpose: every assertion below has to hold for any backend.
+	/**
+	 * @brief Held as the interface on purpose: every assertion below has to hold for any backend
+	 */
 	[[nodiscard]] I_EventHubDispatcher& Hub() { return _hub; }
 
 protected:
@@ -66,7 +78,7 @@ protected:
 /**
  * @brief Test that the accessors hand out the concrete hub's own channels
  * @details The whole point of them: a subscriber holding the interface reaches the same structs the backend holds
- *			by value, so it never has to downcast to subscribe.
+ *			by value, so it never has to downcast to subscribe
  */
 TEST_F(EventHubDispatcherTest, Accessors_HandOutTheConcreteHubsOwnChannels) {
 	EXPECT_EQ(&Hub().GetApplicationEventHub(), &_hub.applicationEventHub);
@@ -88,7 +100,7 @@ TEST_F(EventHubDispatcherTest, Accessors_ConstAndNonConstAgree) {
 
 /**
  * @brief Test that the hub reports which backend feeds it
- * @details What a subscriber checks before reaching for a backend-only channel, instead of guessing at a downcast.
+ * @details What a subscriber checks before reaching for a backend-only channel, instead of guessing at a downcast
  */
 TEST_F(EventHubDispatcherTest, ReportsTheBackendThatFeedsIt) {
 	EXPECT_EQ(Hub().GetWindowApi(), CE::Tests::TestEventHubWindowApi);
@@ -102,7 +114,7 @@ TEST_F(EventHubDispatcherTest, ReportsTheBackendThatFeedsIt) {
  * @brief Test that the VSync change reaches the rendering channel
  * @details The channel this used to be called RenderContext, back when a context owned the swap behaviour. The
  *			route is what matters and it is unchanged: Dispatch on the interface, arrive on the hub the accessor
- *			hands out.
+ *			hands out
  */
 TEST_F(EventHubDispatcherTest, DispatchRenderChangeVSyncEvent_ReachesTheRenderChannel) {
 	ChannelSubscriber<Events::VSyncEvent> subscriber;
@@ -142,7 +154,7 @@ TEST_F(EventHubDispatcherTest, DispatchWindowCloseEvent_ReachesOnlyTheWindowChan
 /**
  * @brief Test that the four application lifecycle events stay on their own channels
  * @details They share a hub and differ only in type, which is exactly the shape where a copy-paste in the Dispatch
- *			implementations goes unnoticed.
+ *			implementations goes unnoticed
  */
 TEST_F(EventHubDispatcherTest, DispatchApplicationEvents_StayOnTheirOwnChannels) {
 	ChannelSubscriber<Events::AppTickEvent> tick;
@@ -174,7 +186,7 @@ TEST_F(EventHubDispatcherTest, DispatchApplicationEvents_StayOnTheirOwnChannels)
 /**
  * @brief Test that dispatching to a channel with no subscriber is silent
  * @details Every channel spends most of the application's life empty; a hub that only worked once something was
- *			listening would fail exactly during startup and shutdown.
+ *			listening would fail exactly during startup and shutdown
  */
 TEST_F(EventHubDispatcherTest, Dispatch_WithNoSubscriber_IsSilent) {
 	Events::VSyncEvent vsync{false};

@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-21
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-02
+# Updated: 2026-12-06
 #
 
 set(HEADERS
@@ -57,7 +57,7 @@ ce_configure_module_library_rpath(CE_Utility)
 
 # Generic helpers only - delegates and dispatchers, ranges, strings, time - so anything can link it, a command-line tool
 # included: no window, no graphics API, no ImGui. What only an application needs (the command line options, Config, the
-# ImGui glue) lives in Core.
+# ImGui glue) lives in Core
 target_link_libraries(CE_Utility PUBLIC
 	CE_Config
 	CE_Define

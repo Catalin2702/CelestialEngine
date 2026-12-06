@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Types/Render/Color.hpp>
@@ -23,7 +23,7 @@ namespace {
  */
 class ColorTest: public ::testing::Test {};
 
-/// Tolerance for values computed with std::pow: far below the 1/255 that one level of an 8-bit channel is worth.
+/// Tolerance for values computed with std::pow: far below the 1/255 that one level of an 8-bit channel is worth
 constexpr float Tolerance = 1e-5f;
 
 }
@@ -35,7 +35,7 @@ constexpr float Tolerance = 1e-5f;
 /**
  * @brief Test that black and white are the same in both encodings
  * @details The curve only redistributes the values in between: an sRGB pipeline that changed 0 or 1 would be wrong at
- *			once, with no subtle case needed to show it.
+ *			once, with no subtle case needed to show it
  */
 TEST_F(ColorTest, EndPoints_AreFixed) {
 	EXPECT_NEAR(SrgbToLinear(0.0f), 0.0f, Tolerance);
@@ -47,7 +47,7 @@ TEST_F(ColorTest, EndPoints_AreFixed) {
 /**
  * @brief Test the values that show what the curve is for
  * @details Mid-grey on screen (0.5) is only about 21% of the light of white; half of white's light (0.5 linear) is
- *			0.735 on screen. Shading on the encoded values is wrong by exactly this much.
+ *			0.735 on screen. Shading on the encoded values is wrong by exactly this much
  */
 TEST_F(ColorTest, MidGrey_IsAFifthOfTheLight) {
 	EXPECT_NEAR(SrgbToLinear(0.5f), 0.21404f, 1e-4f);
@@ -57,7 +57,7 @@ TEST_F(ColorTest, MidGrey_IsAFifthOfTheLight) {
 /**
  * @brief Test the linear segment near black, which a plain power curve would not have
  * @details Below 0.04045 the decode is a straight division by 12.92. A 2.2 power there would give 0.0000... and make
- *			the darkest levels indistinguishable.
+ *			the darkest levels indistinguishable
  */
 TEST_F(ColorTest, NearBlack_IsTheLinearSegment) {
 	EXPECT_NEAR(SrgbToLinear(0.04f), 0.04f / 12.92f, Tolerance);
@@ -76,7 +76,7 @@ TEST_F(ColorTest, Pieces_AreContinuous) {
  * @brief Test that every 8-bit level survives a decode and an encode unchanged
  * @details It is what the composite does to every pixel the ImGui overlay wrote: the sRGB scene target hands back the
  *			decoded value, the shader encodes it again, and the swapchain rounds it to 8 bits. Any level that came back
- *			different would shift the UI's colours.
+ *			different would shift the UI's colours
  */
 TEST_F(ColorTest, EveryByte_SurvivesTheRoundTrip) {
 	for (int level = 0; level <= 255; ++level) {
@@ -100,7 +100,7 @@ TEST_F(ColorTest, SrgbToLinear_IsIncreasing) {
 
 /**
  * @brief Test that a colour is converted channel by channel and its alpha is left alone
- * @details Alpha is coverage, not light: decoding it would make a half-transparent edge far more transparent.
+ * @details Alpha is coverage, not light: decoding it would make a half-transparent edge far more transparent
  */
 TEST_F(ColorTest, Vec4_ConvertsColourAndKeepsAlpha) {
 	const glm::vec4 decoded = SrgbToLinear(glm::vec4{0.5f, 1.0f, 0.0f, 0.5f});

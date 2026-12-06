@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -57,6 +57,11 @@ struct CE_TYPES_API CameraData {
 
 }
 
+/**
+ * @brief The name of a projection, for std::format and the logs
+ * @param projection The projection
+ * @return std::string_view Its name
+ */
 constexpr std::string_view format_as(const CE::Types::CameraProjection projection) {
 	switch (projection) {
 		case CE::Types::CameraProjection::None: return "None";
@@ -67,6 +72,11 @@ constexpr std::string_view format_as(const CE::Types::CameraProjection projectio
 	}
 }
 
+/**
+ * @brief The name of a camera controller, for std::format and the logs
+ * @param controller The controller
+ * @return std::string_view Its name
+ */
 constexpr std::string_view format_as(const CE::Types::CameraController controller) {
 	switch (controller) {
 		case CE::Types::CameraController::None: return "None";
@@ -84,6 +94,11 @@ constexpr std::string_view format_as(const CE::Types::CameraController controlle
 	}
 }
 
+/**
+ * @brief The name of a clip convention, for std::format and the logs
+ * @param convention The convention
+ * @return std::string_view Its name
+ */
 constexpr std::string_view format_as(const CE::Types::ClipConvention convention) {
 	switch (convention) {
 		case CE::Types::ClipConvention::None: return "None";
@@ -96,6 +111,12 @@ constexpr std::string_view format_as(const CE::Types::ClipConvention convention)
 
 template <>
 struct std::formatter<CE::Types::CameraProjection>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the CameraProjection as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::Types::CameraProjection value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}
@@ -103,6 +124,12 @@ struct std::formatter<CE::Types::CameraProjection>: std::formatter<std::string_v
 
 template <>
 struct std::formatter<CE::Types::CameraController>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the CameraController as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::Types::CameraController value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}
@@ -110,6 +137,12 @@ struct std::formatter<CE::Types::CameraController>: std::formatter<std::string_v
 
 template <>
 struct std::formatter<CE::Types::ClipConvention>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the ClipConvention as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::Types::ClipConvention value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}

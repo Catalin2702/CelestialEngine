@@ -10,7 +10,7 @@
 cmake_minimum_required(VERSION 4.1)
 
 # Normally already included by the top-level CMakeLists.txt (it has to be, for the applications to see its variables);
-# included here too for a project that only adds this directory. The include guard makes the second inclusion free.
+# included here too for a project that only adds this directory. The include guard makes the second inclusion free
 include("${CMAKE_CURRENT_LIST_DIR}/CMake/CelestialEngineMacros.cmake")
 
 project(CE_Engine LANGUAGES CXX VERSION 0.5.5)
@@ -20,10 +20,10 @@ set(HEADERS
 )
 
 # Not a header and not part of CE_Engine: Source/Launch/src/source/CelestialEngine/EntryPoint.cpp (main) is compiled into each application by
-# ce_configure_application, see CEApplication.cmake.
+# ce_configure_application, see CEApplication.cmake
 
 # Third-party libraries (CMake wrappers; ImGui and metal-cpp also hold their git submodule). The backend-specific ones are added only when their backend is compiled in (CE_RENDER_BACKENDS), so
-# a build without OpenGL does not even look for glad, and one without a GLFW window does not look for GLFW.
+# a build without OpenGL does not even look for glad, and one without a GLFW window does not look for GLFW
 if (CE_RENDER_OPENGL)
 	add_subdirectory(ThirdParty/Glad)
 endif ()
@@ -67,7 +67,7 @@ add_subdirectory(Shaders)
 # link.exe skips the import library of such a DLL, so every executable linking CE_Engine failed with the Visual Studio
 # generator; an exported GetEngineVersion() used to be there only to dodge that. With no binary there is no DLL, no
 # import library and no dylib to embed. GetEngineVersion() now lives in CE_Core (CelestialEngine/Core/Version.hpp).
-# The headers are listed so IDEs show them under the target; an INTERFACE library compiles nothing.
+# The headers are listed so IDEs show them under the target; an INTERFACE library compiles nothing
 add_library(CE_Engine INTERFACE
 	${HEADERS}
 )
@@ -106,7 +106,7 @@ target_include_directories(CE_Engine INTERFACE
 # The engine's tests live with it (Engine/Tests) and come last, once every module target they link exists. They build
 # into <build>/Out/<config>/Tests/. Turn them off to configure without them:
 #   cmake --preset config-preset-clang -DCE_BUILD_TESTS=OFF
-# A cache variable read at configure time, so flipping it needs a re-configure.
+# A cache variable read at configure time, so flipping it needs a re-configure
 option(CE_BUILD_TESTS "Build the engine's test executables" ON)
 
 if (CE_BUILD_TESTS)

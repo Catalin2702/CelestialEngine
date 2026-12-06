@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -28,10 +28,10 @@ struct CE_CORE_API CameraProjectionDescriptor {
 	u32 viewportWidth = 1280;
 	u32 viewportHeight = 720;
 
-	/// Perspective only: vertical field of view, in degrees.
+	/// Perspective only: vertical field of view, in degrees
 	f32 fieldOfView = 60.0;
 
-	/// Orthographic only: half-height of the visible box, in world units.
+	/// Orthographic only: half-height of the visible box, in world units
 	f32 orthographicSize = 10.0;
 };
 

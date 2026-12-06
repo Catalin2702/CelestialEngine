@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-26
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -34,7 +34,7 @@ namespace CE::ShaderCompiler {
  *			  sampled_image name=sceneColor set=0 binding=0
  *			Read from SPIR-V, so it is what the compiled shader really declares, not what a comment says it does. Plain
  *			text so that tests (and people) read it without a parser: the engine's tests compare it with the slots and
- *			layouts the C++ side uses.
+ *			layouts the C++ side uses
  */
 [[nodiscard]] std::expected<std::string, std::string> Reflect(const SpirvBinary& spirv, ShaderStage stage);
 

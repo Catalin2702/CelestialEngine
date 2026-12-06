@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Core/CMD/CommandLine.hpp>
@@ -26,15 +26,21 @@ namespace {
 /**
  * @brief Test fixture for InitFromCommandLine
  * @details Config is process-wide: each test starts from a known value of it, so the order the tests run in does not
- *			matter.
+ *			matter
  */
 class CommandLineTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Initialises the logger and stores known window properties, so each test starts from the same configuration
+	 */
 	void SetUp() override {
 		Log::Init();
 		Config::SetWindowProps(WindowProps{"Before", 640, 480, false, 0, GetDefaultGraphicsApi(), GetDefaultWindowApi(GetDefaultGraphicsApi())});
 	}
 
+	/**
+	 * @brief Shuts the logger down
+	 */
 	void TearDown() override { Log::Shutdown(); }
 };
 
@@ -57,7 +63,7 @@ TEST_F(CommandLineTest, InitFromCommandLine_ValidArguments_StoresWindowPropsInCo
 
 /**
  * @brief Test that a graphics API this build lacks throws, and leaves Config as it was
- * @details Vulkan is not implemented yet, so no build compiles it in (CERenderBackends.cmake refuses it).
+ * @details Vulkan is not implemented yet, so no build compiles it in (CERenderBackends.cmake refuses it)
  */
 TEST_F(CommandLineTest, InitFromCommandLine_GraphicsApiNotCompiled_ThrowsAndStoresNothing) {
 	const char* argv[] = {"program", "-g", "vulkan"};
@@ -78,7 +84,7 @@ TEST_F(CommandLineTest, InitFromCommandLine_InvalidValue_ThrowsAndStoresNothing)
 
 /**
  * @brief Test that the command line cannot change the title
- * @details "-t" is no longer an option: the window is always titled with the application's display name.
+ * @details "-t" is no longer an option: the window is always titled with the application's display name
  */
 TEST_F(CommandLineTest, InitFromCommandLine_TitleOnCommandLine_KeepsApplicationName) {
 	const char* argv[] = {"program", "-t", "FromArgs"};

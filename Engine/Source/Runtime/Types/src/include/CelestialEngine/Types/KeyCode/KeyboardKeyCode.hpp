@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-08
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -27,7 +27,7 @@ namespace CE::Types {
  *			printable key is readable on sight and needs no table to check. The keys ASCII has no code for continue
  *			above 255, where the numbering is conventional rather than meaningful.
  *			The enum includes standard keys (A-Z, 0-9), function keys (F1-F12), arrow keys, and special keys (Space, Enter, Escape, etc.).
- *			An Unknown value is also provided to represent unrecognized or unsupported key codes.
+ *			An Unknown value is also provided to represent unrecognized or unsupported key codes
  */
 enum class KeyboardKeyCode: u16 {
 	// Alphabet
@@ -114,7 +114,7 @@ enum class KeyboardKeyCode: u16 {
  * @return int The integer representation of the KeyCode
  * @details Converts the KeyCode enum value to its underlying integer representation.
  *			This is useful for interfacing with APIs that expect key codes as plain integers.
- *			The function uses static_cast to ensure a safe conversion from the enum class to its underlying type (uint16_t) and then to int for compatibility with typical key code representations.
+ *			The function uses static_cast to ensure a safe conversion from the enum class to its underlying type (uint16_t) and then to int for compatibility with typical key code representations
  */
 inline int ToInt(KeyboardKeyCode key) { return static_cast<int>(key); }
 
@@ -124,7 +124,7 @@ inline int ToInt(KeyboardKeyCode key) { return static_cast<int>(key); }
  * @return unsigned int The unsigned integer representation of the KeyCode
  * @details Converts the KeyCode enum value to its underlying unsigned integer representation.
  *			This can be useful in contexts where key codes are expected as unsigned integers, such as certain input handling systems or when interfacing with APIs that use unsigned types for key codes.
- *			The function uses static_cast to ensure a safe conversion from the enum class to its underlying type (uint16_t) and then to unsigned int for compatibility with such systems.
+ *			The function uses static_cast to ensure a safe conversion from the enum class to its underlying type (uint16_t) and then to unsigned int for compatibility with such systems
  */
 inline unsigned int ToUInt(KeyboardKeyCode key) { return static_cast<unsigned int>(key); }
 
@@ -133,7 +133,7 @@ inline unsigned int ToUInt(KeyboardKeyCode key) { return static_cast<unsigned in
  * @param key The value to name
  * @return std::string_view The key's name, or "Unknown" for a value outside the enum
  * @details The only one of these switches kept out of line: it maps over a hundred keys, and every translation unit
- *			that touches input includes this header.
+ *			that touches input includes this header
  */
 CE_TYPES_API std::string_view format_as(KeyboardKeyCode key);
 
@@ -141,11 +141,23 @@ CE_TYPES_API std::string_view format_as(KeyboardKeyCode key);
 
 template <>
 struct std::formatter<CE::Types::KeyboardKeyCode>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the KeyboardKeyCode as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::Types::KeyboardKeyCode value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}
 };
 
+/**
+ * @brief Compares a raw code with a key code, so platform tables can be range-checked
+ * @param lhs The raw code
+ * @param rhs The key code
+ * @return auto The ordering of lhs and the key code's value
+ */
 inline auto operator <=> (const unsigned lhs, const CE::Types::KeyboardKeyCode rhs) {
 	return lhs <=> CE::Types::ToUInt(rhs);
 };

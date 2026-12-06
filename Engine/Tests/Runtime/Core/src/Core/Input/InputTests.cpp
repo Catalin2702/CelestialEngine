@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Core/Input/Input.hpp>
@@ -37,10 +37,13 @@ namespace {
  * @brief Test fixture for the event-driven input state
  * @details The input system no longer polls the OS: it subscribes to the event hub and is fed exclusively by the
  *			events the hub multicasts. The tests therefore drive a real hub instance and assert on what the Input
- *			queries report, which is the same path the engine uses at runtime, without needing a window.
+ *			queries report, which is the same path the engine uses at runtime, without needing a window
  */
 class InputTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Initialises the logger and the input state, subscribed to the test's hub
+	 */
 	void SetUp() override {
 		CE::Tools::Log::Init();
 
@@ -48,6 +51,9 @@ protected:
 		Input::SubscribeToHub(_hub.keyboardEventHub, _hub.mouseEventHub, _hub.windowEventHub);
 	}
 
+	/**
+	 * @brief Unsubscribes the input state from the hub and shuts it and the logger down
+	 */
 	void TearDown() override {
 		Input::UnsubscribeFromHub(_hub.keyboardEventHub, _hub.mouseEventHub, _hub.windowEventHub);
 		Input::Shutdown();
@@ -118,30 +124,87 @@ protected:
 /**
  * @brief A window that only records the cursor modes it is told to apply
  * @details Lets the tests check what Input asks of the window - how often, and with which mode - without a real
- *			windowing backend. Everything else is an inert stub.
+ *			windowing backend. Everything else is an inert stub
  */
 class RecordingWindow final: public CE::Core::I_Window {
 public:
+	/**
+	 * @brief Does nothing
+	 */
 	void Show() override {}
+	/**
+	 * @brief Does nothing
+	 */
 	void ConnectToEventHub(CE::Core::I_EventHubDispatcher&) override {}
+	/**
+	 * @brief Does nothing
+	 */
 	void Miniaturize() override {}
+	/**
+	 * @brief Does nothing
+	 */
 	void Deminiaturize() override {}
+	/**
+	 * @brief Does nothing
+	 */
 	void ToggleFullScreen() override {}
+	/**
+	 * @brief Does nothing
+	 */
 	void SetWindowSize(u32, u32) override {}
+	/**
+	 * @brief Does nothing
+	 */
 	void SetTitle(std::string_view) override {}
 
+	/**
+	 * @brief Records the mode and keeps it
+	 * @param cursorMode The mode
+	 */
 	void SetCursorMode(const CursorMode cursorMode) override {
 		appliedModes.push_back(cursorMode);
 		_cursorMode = cursorMode;
 	}
 
+	/**
+	 * @brief No size
+	 * @return std::pair<u32, u32> 0 by 0
+	 */
 	[[nodiscard]] std::pair<u32, u32> GetWindowSize() const override { return {0, 0}; }
+	/**
+	 * @brief No title
+	 * @return std::string Empty
+	 */
 	[[nodiscard]] std::string GetTitle() const override { return {}; }
+	/**
+	 * @brief The last mode set
+	 * @return CursorMode The mode
+	 */
 	[[nodiscard]] CursorMode GetCursorMode() const override { return _cursorMode; }
+	/**
+	 * @brief No size
+	 * @return std::pair<u32, u32> 0 by 0
+	 */
 	[[nodiscard]] std::pair<u32, u32> GetFrameSize() const override { return {0, 0}; }
+	/**
+	 * @brief No scaling
+	 * @return f32 1
+	 */
 	[[nodiscard]] f32 GetContentScale() const override { return 1.0f; }
+	/**
+	 * @brief No refresh rate
+	 * @return u32 0
+	 */
 	[[nodiscard]] u32 GetRefreshRate() const override { return 0; }
+	/**
+	 * @brief No native window
+	 * @return void* Null
+	 */
 	[[nodiscard]] void* GetNativeWindow() const override { return nullptr; }
+	/**
+	 * @brief No windowing backend
+	 * @return CE::Types::WindowApi None
+	 */
 	[[nodiscard]] CE::Types::WindowApi GetWindowApi() const override { return CE::Types::WindowApi::None; }
 
 public:
@@ -193,7 +256,7 @@ TEST_F(InputTest, HeldKey_StaysDownButIsJustPressedOnlyOnce) {
 
 /**
  * @brief Test that an auto-repeat press does not produce a new just-pressed
- * @details The platform sends repeats while a key is held; only the initial transition counts as "just pressed".
+ * @details The platform sends repeats while a key is held; only the initial transition counts as "just pressed"
  */
 TEST_F(InputTest, RepeatedKeyPress_DoesNotProduceNewJustPressed) {
 	PressKey(KeyboardKeyCode::W);
@@ -254,7 +317,7 @@ TEST_F(InputTest, UnknownKeyCode_IsIgnored) {
 
 /**
  * @brief Test that the highest tracked key code is handled
- * @details The key bitset is sized on the GLFW range: the highest code (RightSuper, 347) must still fit.
+ * @details The key bitset is sized on the GLFW range: the highest code (RightSuper, 347) must still fit
  */
 TEST_F(InputTest, HighestKeyCode_IsTracked) {
 	PressKey(KeyboardKeyCode::RightSuper);
@@ -315,7 +378,7 @@ TEST_F(InputTest, UnknownMouseButtonCode_IsIgnored) {
 /**
  * @brief Test that the wheel pseudo-buttons do not disturb the real buttons
  * @details Scrolling is reported through the scroll deltas; the wheel button codes fall inside the tracked range,
- *			so what matters is that they stay on their own slot instead of aliasing a real button.
+ *			so what matters is that they stay on their own slot instead of aliasing a real button
  */
 TEST_F(InputTest, WheelPseudoButtons_DoNotAliasRealButtons) {
 	PressButton(MouseButtonCode::WheelY);
@@ -355,7 +418,7 @@ TEST_F(InputTest, MouseMovedEvent_UpdatesPosition) {
 /**
  * @brief Test that a drag updates the position too
  * @details While a button is held the platform reports drags instead of moves; the tracked position must follow
- *			them, otherwise the cursor would appear frozen for the whole drag.
+ *			them, otherwise the cursor would appear frozen for the whole drag
  */
 TEST_F(InputTest, MouseDraggedEvent_UpdatesPosition) {
 	Events::MouseDraggedEvent event{MouseButtonCode::Left, 42.0f, 84.0f};
@@ -382,7 +445,7 @@ TEST_F(InputTest, EndFrame_KeepsCursorPosition) {
 
 /**
  * @brief Test that the first cursor position produces no motion
- * @details The cursor was never seen before, so measuring from the origin would report a jump nobody made.
+ * @details The cursor was never seen before, so measuring from the origin would report a jump nobody made
  */
 TEST_F(InputTest, FirstMouseMove_ProducesNoDelta) {
 	MoveMouse(300.0f, 200.0f);
@@ -395,7 +458,7 @@ TEST_F(InputTest, FirstMouseMove_ProducesNoDelta) {
 
 /**
  * @brief Test that the delta is measured from the position at the end of the previous frame
- * @details Several moves within one frame add up to the net motion of that frame.
+ * @details Several moves within one frame add up to the net motion of that frame
  */
 TEST_F(InputTest, MouseDelta_IsMotionSinceThePreviousFrame) {
 	MoveMouse(100.0f, 100.0f);
@@ -423,7 +486,7 @@ TEST_F(InputTest, EndFrame_ResetsMouseDelta) {
 
 /**
  * @brief Test that the first position after a focus loss produces no motion
- * @details The cursor moved elsewhere while the window was unfocused; that travel is not motion of this window.
+ * @details The cursor moved elsewhere while the window was unfocused; that travel is not motion of this window
  */
 TEST_F(InputTest, FocusLost_FirstMouseMoveAfterwardsProducesNoDelta) {
 	MoveMouse(100.0f, 100.0f);
@@ -455,7 +518,7 @@ TEST_F(InputTest, ScrollEvents_AccumulateWithinTheFrame) {
 
 /**
  * @brief Test that the scroll deltas are reset at the end of the frame
- * @details Scroll is a per-frame delta, not a state: it must not leak into the next frame.
+ * @details Scroll is a per-frame delta, not a state: it must not leak into the next frame
  */
 TEST_F(InputTest, EndFrame_ResetsScrollDeltas) {
 	ScrollWheel(1.0f, 2.0f);
@@ -471,7 +534,7 @@ TEST_F(InputTest, EndFrame_ResetsScrollDeltas) {
 
 /**
  * @brief Test that losing focus releases every held key and button
- * @details A key released while another window has focus never reaches us, so it would otherwise stay stuck down.
+ * @details A key released while another window has focus never reaches us, so it would otherwise stay stuck down
  */
 TEST_F(InputTest, FocusLost_ReleasesHeldKeysAndButtons) {
 	PressKey(KeyboardKeyCode::A);
@@ -521,7 +584,7 @@ TEST_F(InputTest, UnsubscribeFromHub_StopsTrackingEvents) {
 /**
  * @brief Test that the raw platform callbacks feed the input state through the hub
  * @details This is the full runtime path: GLFW callback → hub Receive → engine event → multicast → input state. GLFW's
- *			raw callbacks only exist where the GLFW backend does (CE_WINDOW_GLFW).
+ *			raw callbacks only exist where the GLFW backend does (CE_WINDOW_GLFW)
  */
 TEST_F(InputTest, RawHubCallbacks_FeedTheInputState) {
 	constexpr int glfwKeyA = 65;   // GLFW_KEY_A

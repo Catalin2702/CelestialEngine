@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversion.hpp>
@@ -28,7 +28,7 @@ class OpenGlTypesTest: public ::testing::Test {};
 /**
  * @brief Test that each buffer bit matches the OpenGL constant it stands for
  * @details The enum hard-codes the GL values so the render code can build clear masks without including glad in
- *			every header: if the two ever drift apart the frame would be cleared with the wrong buffers.
+ *			every header: if the two ever drift apart the frame would be cleared with the wrong buffers
  */
 TEST_F(OpenGlTypesTest, BufferBit_MatchesTheOpenGlConstants) {
 	EXPECT_EQ(ToInt(BufferBit::Color), GL_COLOR_BUFFER_BIT);
@@ -69,7 +69,7 @@ TEST_F(OpenGlTypesTest, ToOpenGlShaderType_UnmappedStage_ReturnsInvalid) {
 
 /**
  * @brief Test that the magnification filters map onto the GL filters, never onto a mipmapped one
- * @details Magnification always reads level 0, and GL_TEXTURE_MAG_FILTER rejects the *_MIPMAP_* values.
+ * @details Magnification always reads level 0, and GL_TEXTURE_MAG_FILTER rejects the *_MIPMAP_* values
  */
 TEST_F(OpenGlTypesTest, ToOpenGl_MapsSamplerFilters) {
 	EXPECT_EQ(ToOpenGl(FilterMode::Nearest), static_cast<u32>(GL_NEAREST));
@@ -89,7 +89,7 @@ TEST_F(OpenGlTypesTest, ToOpenGl_MapsSamplerAddressModes) {
  * @brief Test that an empty sampler descriptor converts to values glSamplerParameteri accepts
  * @details A field left out used to convert to 0: GL_INVALID_ENUM, and the sampler kept OpenGL's own mipmapped default
  *			filter. The default minification is now trilinear, which a one-level texture reads correctly because
- *			OpenGlTexture sets GL_TEXTURE_MAX_LEVEL to its last level.
+ *			OpenGlTexture sets GL_TEXTURE_MAX_LEVEL to its last level
  */
 TEST_F(OpenGlTypesTest, ToOpenGl_DefaultSamplerDescriptor_IsLinearAndClamped) {
 	constexpr CE::RHI::SamplerDescriptor descriptor{};
@@ -102,7 +102,7 @@ TEST_F(OpenGlTypesTest, ToOpenGl_DefaultSamplerDescriptor_IsLinearAndClamped) {
 
 /**
  * @brief Test that the min filter and the mip filter fold into the one GL minification value
- * @details GL names them <inside a level>_MIPMAP_<between levels>; MipFilter::None is the plain filter.
+ * @details GL names them <inside a level>_MIPMAP_<between levels>; MipFilter::None is the plain filter
  */
 TEST_F(OpenGlTypesTest, ToOpenGlMinFilter_FoldsTheMipFilterIn) {
 	EXPECT_EQ(ToOpenGlMinFilter(FilterMode::Nearest, MipFilter::None), static_cast<u32>(GL_NEAREST));

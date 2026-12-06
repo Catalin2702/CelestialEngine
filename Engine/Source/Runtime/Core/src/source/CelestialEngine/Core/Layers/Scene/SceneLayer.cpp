@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-08
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Core/Layers/Scene/SceneLayer.hpp"
@@ -57,13 +57,13 @@ void SceneLayer::SubscribeToEventHub(I_EventHubDispatcher& eventHubDispatcher) {
 
 void SceneLayer::UnsubscribeFromEventHub() {
 	// Assigning an empty array over the live one runs every token's Reset: no hub to reach for, and nothing to keep
-	// in step with the enum by hand.
+	// in step with the enum by hand
 	_subscriptions = {};
 }
 
 void SceneLayer::SetOnRenderDelegate(const EventDelegate<>& onRender) {
 	// Unbind first: Bind refuses to overwrite a live binding, and replacing the render delegate is a legitimate thing
-	// to want - a client that swaps scenes should not have to know a previous one is still attached.
+	// to want - a client that swaps scenes should not have to know a previous one is still attached
 	_OnRender.Unbind();
 	_OnRender.Bind(onRender);
 }
@@ -73,7 +73,7 @@ void SceneLayer::_OnTick(const Events::AppTickEvent& event) {
 }
 
 void SceneLayer::_OnWindowResize(const Events::WindowResizeEvent& event) {
-	// Zero on a minimised window, which would make the aspect ratio a division by zero.
+	// Zero on a minimised window, which would make the aspect ratio a division by zero
 	if (event.GetWidth() == 0 or event.GetHeight() == 0) [[unlikely]]
 		return;
 

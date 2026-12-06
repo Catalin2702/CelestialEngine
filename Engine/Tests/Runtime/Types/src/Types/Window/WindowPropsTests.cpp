@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Types/Types.hpp>
@@ -104,7 +104,7 @@ TEST_F(WindowPropsTest, IsWindowApiSupported_NativeApis_FollowThePlatform) {
 
 /**
  * @brief Test that GLFW pairs with OpenGL
- * @details This is the cross-platform combination the engine falls back to.
+ * @details This is the cross-platform combination the engine falls back to
  */
 TEST_F(WindowPropsTest, IsGraphicsApiCompatibleWithWindowApi_GlfwAndOpenGl_AreCompatible) {
 	EXPECT_TRUE(IsGraphicsApiCompatible(GraphicsApi::OpenGL, WindowApi::GLFW));
@@ -141,7 +141,7 @@ TEST_F(WindowPropsTest, IsGraphicsApiCompatibleWithWindowApi_NativePairings_Foll
 
 /**
  * @brief Test that Metal is never driven through GLFW
- * @details Metal needs the Cocoa window and its MetalKit view; GLFW only carries the OpenGL context.
+ * @details Metal needs the Cocoa window and its MetalKit view; GLFW only carries the OpenGL context
  */
 TEST_F(WindowPropsTest, IsGraphicsApiCompatibleWithWindowApi_MetalAndGlfw_AreIncompatible) {
 	EXPECT_FALSE(IsGraphicsApiCompatible(GraphicsApi::Metal, WindowApi::GLFW));
@@ -179,7 +179,7 @@ TEST_F(WindowPropsTest, GetDefaultWindowApi_PairsEachGraphicsApiWithItsWindow) {
 
 /**
  * @brief Test that the build's default graphics API comes with a window this build has, and that the two pair up
- * @details What a launch with no arguments relies on: whatever CE_RENDER_BACKENDS selected, it has to open.
+ * @details What a launch with no arguments relies on: whatever CE_RENDER_BACKENDS selected, it has to open
  */
 TEST_F(WindowPropsTest, DefaultApis_AreCompiledAndCompatible) {
 	const auto graphicsApi = GetDefaultGraphicsApi();

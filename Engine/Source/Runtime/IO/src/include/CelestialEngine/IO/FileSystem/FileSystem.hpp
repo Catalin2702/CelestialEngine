@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-23
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -38,6 +38,11 @@ enum class Mount: u8 {
 	Unknown,
 };
 
+/**
+ * @brief The name of a standard mount, as written in a virtual path
+ * @param mount The mount
+ * @return std::string_view Its name: engine, resources, config or cache
+ */
 constexpr std::string_view format_as(const Mount mount) {
 	switch (mount) {
 		case Mount::None: return "";
@@ -51,18 +56,18 @@ constexpr std::string_view format_as(const Mount mount) {
 	}
 }
 
-/// Read-only: the files the engine ships inside every application (shaders). Contents/Resources/Engine in a bundle.
+/// Read-only: the files the engine ships inside every application (shaders). Contents/Resources/Engine in a bundle
 inline constexpr std::string_view ENGINE_MOUNT = format_as(Mount::Engine);
 
-/// Read-only: the files shipped with the application (shaders, textures). Inside the bundle on macOS.
+/// Read-only: the files shipped with the application (shaders, textures). Inside the bundle on macOS
 inline constexpr std::string_view RESOURCES_MOUNT = format_as(Mount::Resources);
 
-/// Read-write: what the running engine keeps for the user (settings, the ImGui layout). Outside the bundle.
+/// Read-write: what the running engine keeps for the user (settings, the ImGui layout). Outside the bundle
 inline constexpr std::string_view CONFIG_MOUNT = format_as(Mount::Config);
 
 /// Read-write: what the application can rebuild at any time (pipeline caches, shaders compiled for this GPU), one folder
 /// per application. Outside the bundle, skipped by backups, and the system may empty it: nothing here may be the only
-/// copy of anything.
+/// copy of anything
 inline constexpr std::string_view CACHE_MOUNT = format_as(Mount::Cache);
 
 /**
@@ -87,7 +92,7 @@ enum class MountAccess: u8 {
  *			a FileSystemError, and the caller - who knows what the file was for - decides whether it is fatal.
  *
  *			The mount table is shared and guarded: mounting takes it exclusively, every resolution shares it. Reads
- *			and writes themselves take no lock, so two threads touching the same file is the callers' business.
+ *			and writes themselves take no lock, so two threads touching the same file is the callers' business
  */
 class CE_IO_API FileSystem {
 public:
@@ -110,7 +115,7 @@ public:
 	 *			that needed them reports what it was trying to do.
 	 *
 	 *			Only an engine application calls it. A command-line tool linking CE_IO - a shader compiler, an asset
-	 *			converter - has no bundle and no user data: it mounts the directories it works on with Mount instead.
+	 *			converter - has no bundle and no user data: it mounts the directories it works on with Mount instead
 	 */
 	static void Initialize(std::string_view executablePath, std::string_view applicationName);
 
@@ -129,6 +134,11 @@ public:
 	 */
 	static void Unmount(std::string_view name);
 
+	/**
+	 * @brief Whether a mount of that name exists
+	 * @param name The mount's name
+	 * @return bool True when it is mounted
+	 */
 	[[nodiscard]] static bool IsMounted(std::string_view name);
 
 public:
@@ -138,7 +148,7 @@ public:
 	 *		   there is not checked - or InvalidPath / UnknownMount
 	 * @details For the APIs that insist on opening the file themselves: Metal's library loader, ImGui's ini file. Any
 	 *			code that only needs the content should read it through ReadBytes / ReadText instead, which keeps it
-	 *			working when a mount stops being a directory.
+	 *			working when a mount stops being a directory
 	 */
 	[[nodiscard]] static std::expected<std::filesystem::path, FileSystemError> ToNativePath(std::string_view virtualPath);
 
@@ -151,7 +161,7 @@ public:
 	 * @brief Reads a whole file as raw bytes
 	 * @return std::expected<std::vector<std::byte>, FileSystemError> The content, or why it could not be read
 	 * @details Sized once from the file's length and filled with a single read - the binary path every asset (images,
-	 *			meshes, compiled shaders) goes through.
+	 *			meshes, compiled shaders) goes through
 	 */
 	[[nodiscard]] static std::expected<std::vector<std::byte>, FileSystemError> ReadBytes(std::string_view virtualPath);
 
@@ -166,7 +176,7 @@ public:
 	 *		   NotAFile) when the file could not be written
 	 * @details Creates the missing parent directories, writes the content to a temporary file beside the target and
 	 *			renames it over the target: a crash halfway through leaves the old file or the new one, never half of
-	 *			each.
+	 *			each
 	 */
 	[[nodiscard]] static std::expected<void, FileSystemError> WriteBytes(std::string_view virtualPath, std::span<const std::byte> bytes);
 
@@ -180,6 +190,12 @@ public:
 
 template <>
 struct std::formatter<CE::IO::Mount>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the Mount as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::IO::Mount value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}

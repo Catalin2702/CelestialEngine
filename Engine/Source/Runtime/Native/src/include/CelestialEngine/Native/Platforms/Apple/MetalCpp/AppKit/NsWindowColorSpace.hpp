@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -27,7 +27,7 @@ namespace CE::Native {
  *			colour-matches them like every other app's content. A CAMetalLayer carries its own colour space (MTKView
  *			sets sRGB); an OpenGL view has none, and this is what gives it one.
  *
- *			metal-cpp's NS::Window has no colorSpace, so the message is sent through the Objective-C runtime.
+ *			metal-cpp's NS::Window has no colorSpace, so the message is sent through the Objective-C runtime
  */
 CE_APPLE_API void SetSrgbColorSpace(NS::Window& window);
 

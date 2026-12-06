@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-01
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Types/Render/Color.hpp"
@@ -15,7 +15,7 @@
 namespace CE::Types {
 
 f32 SrgbToLinear(const f32 value) {
-	// The linear segment keeps the curve's slope finite at black, where a pure power would be vertical.
+	// The linear segment keeps the curve's slope finite at black, where a pure power would be vertical
 	if (value <= 0.04045_f32)
 		return value / 12.92_f32;
 

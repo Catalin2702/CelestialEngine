@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-14
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -20,14 +20,14 @@ namespace CE::Core {
  * @class GlfwEventHubDispatcher
  * @brief The event hub fed by the GLFW callbacks
  * @details Holds the shared channels and translates GLFW's raw C callback arguments into engine events. Everything
- *			backend-specific stops at the Receive* methods; what leaves through the hub is the same on every platform.
+ *			backend-specific stops at the Receive* methods; what leaves through the hub is the same on every platform
  */
 class CE_CORE_API GlfwEventHubDispatcher final: public I_EventHubDispatcherBase<Types::WindowApi::GLFW> {
 public:
 	// The user-declared destructor suppresses the implicit move constructor and move assignment, so a move of an owner
 	// holding this dispatcher by value would silently fall back to a copy. They are re-declared here (memberwise: every
 	// member is a nothrow-movable dispatcher). Copies stay deleted: this is a polymorphic type, and duplicating a hub
-	// would deliver every event twice.
+	// would deliver every event twice
 	GlfwEventHubDispatcher() = default;
 	GlfwEventHubDispatcher(const GlfwEventHubDispatcher&) = delete;
 	GlfwEventHubDispatcher(GlfwEventHubDispatcher&&) noexcept = default;
@@ -112,32 +112,72 @@ public:
 	 * @brief Translates the raw GLFW focus callback value into a WindowFocusEvent
 	 * @param focused GLFW_TRUE when the window gained input focus, GLFW_FALSE when it lost it
 	 * @details Focus loss is what lets the input state release held keys: their key-up callbacks would otherwise be
-	 *			delivered to another window and the keys would remain stuck as "down".
+	 *			delivered to another window and the keys would remain stuck as "down"
 	 */
 	void ReceiveWindowFocusEvent(int focused);
 	/**
 	 * @brief Turns a cursor mode the window has just applied into a WindowCursorModeEvent
 	 * @param cursorMode The mode now in effect
 	 * @details Not a native callback: no windowing API reports a cursor mode change, because it is the engine that makes
-	 *			it. The window calls this right after applying the mode, so the event reports what took effect.
+	 *			it. The window calls this right after applying the mode, so the event reports what took effect
 	 */
 	void ReceiveWindowCursorModeEvent(Types::CursorMode cursorMode);
 #pragma endregion
 
 public:
+	/**
+	 * @brief The hub of the application events, to subscribe to
+	 * @return ApplicationEventHub& The tick, update and render event dispatchers
+	 */
 	[[nodiscard]] ApplicationEventHub& GetApplicationEventHub() override { return applicationEventHub; }
+	/**
+	 * @brief The hub of the application events, read-only
+	 * @return const ApplicationEventHub& The tick, update and render event dispatchers
+	 */
 	[[nodiscard]] const ApplicationEventHub& GetApplicationEventHub() const override { return applicationEventHub; }
 
+	/**
+	 * @brief The hub of the keyboard events, to subscribe to
+	 * @return KeyboardEventHub& The key event dispatchers
+	 */
 	[[nodiscard]] KeyboardEventHub& GetKeyboardEventHub() override { return keyboardEventHub; }
+	/**
+	 * @brief The hub of the keyboard events, read-only
+	 * @return const KeyboardEventHub& The key event dispatchers
+	 */
 	[[nodiscard]] const KeyboardEventHub& GetKeyboardEventHub() const override { return keyboardEventHub; }
 
+	/**
+	 * @brief The hub of the mouse events, to subscribe to
+	 * @return MouseEventHub& The mouse event dispatchers
+	 */
 	[[nodiscard]] MouseEventHub& GetMouseEventHub() override { return mouseEventHub; }
+	/**
+	 * @brief The hub of the mouse events, read-only
+	 * @return const MouseEventHub& The mouse event dispatchers
+	 */
 	[[nodiscard]] const MouseEventHub& GetMouseEventHub() const override { return mouseEventHub; }
 
+	/**
+	 * @brief The hub of the window events, to subscribe to
+	 * @return WindowEventHub& The window event dispatchers
+	 */
 	[[nodiscard]] WindowEventHub& GetWindowEventHub() override { return windowEventHub; }
+	/**
+	 * @brief The hub of the window events, read-only
+	 * @return const WindowEventHub& The window event dispatchers
+	 */
 	[[nodiscard]] const WindowEventHub& GetWindowEventHub() const override { return windowEventHub; }
 
+	/**
+	 * @brief The hub of the render events, to subscribe to
+	 * @return RenderEventHub& The render event dispatchers
+	 */
 	[[nodiscard]] RenderEventHub& GetRenderEventHub() override { return renderEventHub; }
+	/**
+	 * @brief The hub of the render events, read-only
+	 * @return const RenderEventHub& The render event dispatchers
+	 */
 	[[nodiscard]] const RenderEventHub& GetRenderEventHub() const override { return renderEventHub; }
 
 public:

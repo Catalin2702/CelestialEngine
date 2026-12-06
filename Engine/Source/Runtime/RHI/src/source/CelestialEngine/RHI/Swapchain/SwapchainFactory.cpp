@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/RHI/Device/I_GraphicDevice.hpp"
@@ -31,7 +31,7 @@ namespace CE::RHI {
 
 std::unique_ptr<I_Swapchain> I_Swapchain::MakeSwapchain(I_Surface& surface, I_GraphicDevice& graphicDevice, const Types::GraphicsApi api) {
 	// Checked here rather than asserted: it is the one mistake that produces no error at all further down - the
-	// swapchain would present buffers the device never rendered into - and it costs one comparison, once per window.
+	// swapchain would present buffers the device never rendered into - and it costs one comparison, once per window
 	if (graphicDevice.GetGraphicApi() != api) [[unlikely]] {
 		const auto error = std::format("I_Swapchain::MakeSwapchain: The graphic device speaks {} but a {} swapchain was asked for!", graphicDevice.GetGraphicApi(), api);
 		CE_CORE_ERROR(error);
@@ -61,7 +61,7 @@ std::unique_ptr<I_Swapchain> I_Swapchain::MakeSwapchain(I_Surface& surface, I_Gr
 		}
 #endif
 		default: {
-			// Either a backend that does not exist yet, or one this build was configured without (CE_RENDER_BACKENDS).
+			// Either a backend that does not exist yet, or one this build was configured without (CE_RENDER_BACKENDS)
 			const auto error = std::format("I_Swapchain::MakeSwapchain: {} is not compiled into this build!", api);
 			CE_CORE_ERROR(error);
 			throw std::logic_error(error);

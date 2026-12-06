@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Core/Window/Platforms/Common/Glfw/GlfwPlatform.hpp"
@@ -29,7 +29,7 @@ namespace {
 // The GLFW error callback is a plain C function pointer with no user data slot, so the platform holding the dispatcher
 // has to be reachable from file scope. Set before glfwInit and cleared in the destructor, so it always names a live
 // object for as long as GLFW can call back - unlike the application singleton, which is not published yet while the
-// first window is being built.
+// first window is being built
 GlfwPlatform* g_st_Platform = nullptr;
 
 }
@@ -45,7 +45,7 @@ GlfwPlatform::GlfwPlatform() {
 
 #if CE_PLATFORM_MACOS
 	// GLFW builds a menu bar of its own during glfwInit unless told not to. Ours replaces it either way, and the two
-	// backends have to offer the same menu - so the one that would be thrown away is never built.
+	// backends have to offer the same menu - so the one that would be thrown away is never built
 	glfwInitHint(GLFW_COCOA_MENUBAR, GLFW_FALSE);
 #endif
 
@@ -70,7 +70,7 @@ void GlfwPlatform::Prepare() {
 #if CE_PLATFORM_MACOS
 	// GLFW brought a real NSApplication up in glfwInit, so the menu bar is installed on it exactly as the Cocoa
 	// backend does - same items, same shortcuts, same actions. Here rather than in the constructor because the bar
-	// reaches the engine through Application::Get, and the platform is built before the application publishes itself.
+	// reaches the engine through Application::Get, and the platform is built before the application publishes itself
 	InstallMacMenuBar();
 #endif
 
@@ -84,7 +84,7 @@ void GlfwPlatform::PollEvents() const {
 void GlfwPlatform::ConnectToEventHub(I_EventHubDispatcher& eventHub) {
 	// The hub's Receive* methods are not on the interface - they take this backend's raw argument shapes - so reaching
 	// them means naming the concrete hub. Legitimate here: a GLFW platform can only ever be fed into a GLFW hub, and
-	// the check turns a mismatched pair into a message instead of undefined behaviour.
+	// the check turns a mismatched pair into a message instead of undefined behaviour
 	auto* const glfwEventHub = dynamic_cast<GlfwEventHubDispatcher*>(&eventHub);
 	if (not glfwEventHub) [[unlikely]] {
 		constexpr auto error = "GlfwPlatform::ConnectToEventHub: a GLFW platform needs a GLFW event hub!";
@@ -97,7 +97,7 @@ void GlfwPlatform::ConnectToEventHub(I_EventHubDispatcher& eventHub) {
 }
 
 void GlfwPlatform::ApplyWindowHints(const Types::GraphicsApi graphicsApi) const {
-	// Hints are global and sticky: without this every hint set for a previous window would still apply to the next one.
+	// Hints are global and sticky: without this every hint set for a previous window would still apply to the next one
 	glfwDefaultWindowHints();
 
 	switch (graphicsApi) {
@@ -110,7 +110,7 @@ void GlfwPlatform::ApplyWindowHints(const Types::GraphicsApi graphicsApi) const 
 			return;
 
 		// Metal, Vulkan and DirectX all create their own surface from the native handle, so GLFW must not make a
-		// context: asking it for one would fail outright on a machine with no OpenGL driver.
+		// context: asking it for one would fail outright on a machine with no OpenGL driver
 		case Types::GraphicsApi::Metal:
 		case Types::GraphicsApi::Vulkan:
 		case Types::GraphicsApi::DirectX11:

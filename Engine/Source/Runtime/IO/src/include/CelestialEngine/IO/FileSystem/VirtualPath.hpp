@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-23
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -32,7 +32,7 @@ enum class Mount: u8;
  *			lives no longer than that string: it is a parsing result to use on the spot, not something to store.
  *
  *			The relative part always uses '/', on every platform, and can never leave its mount: an absolute path, a
- *			drive letter, a backslash or a ".." segment is refused here, before any operating-system path sees it.
+ *			drive letter, a backslash or a ".." segment is refused here, before any operating-system path sees it
  */
 struct CE_IO_API VirtualPath {
 	std::string_view mount;
@@ -41,7 +41,7 @@ struct CE_IO_API VirtualPath {
 	/**
 	 * @brief Checks a mount name: not empty, and only lowercase ASCII letters, digits and '_'
 	 * @details Narrow on purpose. A name is written into every path that uses it, so it must never need escaping, and
-	 *			one spelling per mount ("resources", never "Resources") keeps two strings for the same file impossible.
+	 *			one spelling per mount ("resources", never "Resources") keeps two strings for the same file impossible
 	 */
 	[[nodiscard]] static bool IsValidMountName(std::string_view name);
 
@@ -53,6 +53,12 @@ struct CE_IO_API VirtualPath {
 	 */
 	[[nodiscard]] static std::expected<VirtualPath, FileSystemError> Parse(std::string_view path);
 
+	/**
+	 * @brief Builds the virtual path of a file in a standard mount
+	 * @param mount The mount
+	 * @param path The path relative to it
+	 * @return std::string mount://path
+	 */
 	[[nodiscard]] static std::string Compose(Mount mount, std::string_view path);
 };
 

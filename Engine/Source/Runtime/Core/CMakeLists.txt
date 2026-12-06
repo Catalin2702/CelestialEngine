@@ -4,14 +4,14 @@
 # Created by: Catalin Chirosca
 # Created: 2026-02-15
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-02
+# Updated: 2026-12-06
 #
 
 # Backend-specific files are grouped by what they belong to, and each group is compiled only when it is selected:
 #   $<BOOL:${CE_RENDER_OPENGL}> / $<BOOL:${CE_RENDER_METAL}>  - graphics backends (CE_RENDER_BACKENDS)
 #   $<BOOL:${CE_WINDOW_GLFW}>  / $<BOOL:${CE_WINDOW_COCOA}>   - window backends, derived from the graphics ones
 #   $<PLATFORM_ID:Darwin>                                      - the OS itself, whatever the backends (the menu bar)
-# See Engine/CMake/CERenderBackends.cmake.
+# See Engine/CMake/CERenderBackends.cmake
 
 # region Headers
 set(CORE_HEADERS
@@ -350,21 +350,21 @@ target_link_libraries(CE_Core PUBLIC
 target_link_libraries(CE_Core PRIVATE
 	CE_Internal
 
-	# Like IO: Application.hpp only declares the Async classes it holds, and clients get the module from CE_Engine.
+	# Like IO: Application.hpp only declares the Async classes it holds, and clients get the module from CE_Engine
 	CE_Async
 
 	# No public header of Core includes IO (main() and the ImGui layers use it from .cpp files); clients that want the
-	# file system get it from CE_Engine.
+	# file system get it from CE_Engine
 	CE_IO
 
 	# Only Image.cpp includes stb_image.h, and no public header does: PRIVATE keeps it off the include path of every
-	# target that links CE_Core.
+	# target that links CE_Core
 	CE_Vendor_Stb
 )
 
 # Vendor libraries
 # ImGui is public: CelestialEngine/Core/Layers/ImGui/ImGuiHelpers.hpp includes imgui.h. spdlog is not linked here: Core never names it,
-# and the logging macros bring it through CE_Tools.
+# and the logging macros bring it through CE_Tools
 target_link_libraries(CE_Core PUBLIC
 	CE_Vendor_ImGui
 )
@@ -374,7 +374,7 @@ target_link_libraries(CE_Core PUBLIC
 # carry them for its conversion tables, knows no backend any more.
 # GLFW, its ImGui backend and glad are PRIVATE: only Core's .cpp files include them (GlfwWindow, the GLFW event hub,
 # ImGuiOpenGlLayer), never a public header. They are static libraries, so linking them PUBLIC copied GLFW into every
-# executable that linked CE_Core as well - two copies of GLFW's global state in one process.
+# executable that linked CE_Core as well - two copies of GLFW's global state in one process
 if (CE_WINDOW_GLFW)
 	target_link_libraries(CE_Core PRIVATE
 		CE_Vendor_Glfw
@@ -401,6 +401,6 @@ target_include_directories(CE_Core PUBLIC
 
 target_compile_definitions(CE_Core PRIVATE
 	CE_CORE_EXPORTS
-	# GetEngineVersion (CelestialEngine/Core/Version.hpp). Core has no project() of its own, so this is Engine/CMakeLists.txt's version.
+	# GetEngineVersion (CelestialEngine/Core/Version.hpp). Core has no project() of its own, so this is Engine/CMakeLists.txt's version
 	CE_ENGINE_VERSION="${PROJECT_VERSION}"
 )

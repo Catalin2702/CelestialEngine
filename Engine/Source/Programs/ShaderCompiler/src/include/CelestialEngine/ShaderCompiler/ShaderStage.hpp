@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-26
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -24,7 +24,7 @@ namespace CE::ShaderCompiler {
 /**
  * @enum ShaderStage
  * @brief The pipeline stages the compiler accepts
- * @details Its own enum rather than Types::ShaderType: this program links no engine module (see its CMakeLists.txt).
+ * @details Its own enum rather than Types::ShaderType: this program links no engine module (see its CMakeLists.txt)
  */
 enum class ShaderStage: u8 {
 	Vertex,
@@ -38,7 +38,9 @@ enum class ShaderStage: u8 {
  */
 [[nodiscard]] std::optional<ShaderStage> StageFromExtension(const std::filesystem::path& path);
 
-/// The stage's name in messages and in the reflection file: "vertex", "fragment".
+/**
+ * @brief The stage's name in messages and in the reflection file: "vertex", "fragment"
+ */
 constexpr std::string_view format_as(const ShaderStage shaderStage) {
 	switch (shaderStage) {
 		case ShaderStage::Vertex: return "Vertex";

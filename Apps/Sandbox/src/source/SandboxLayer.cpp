@@ -33,10 +33,10 @@ void SandboxLayer::OnAttach() {
 }
 
 void SandboxLayer::OnDetach() {
-	// First: a load still on its way would otherwise arrive at a layer that has let its device resources go.
+	// First: a load still on its way would otherwise arrive at a layer that has let its device resources go
 	_loads.CancelAll();
 
-	// Released here, at a moment the application controls, rather than whenever the last owner of the layer lets go.
+	// Released here, at a moment the application controls, rather than whenever the last owner of the layer lets go
 	_pipeline.reset();
 	_vertexBuffer.reset();
 	_indexBuffer.reset();
@@ -59,7 +59,7 @@ void SandboxLayer::OnRenderScene(CE::Core::I_Renderer& renderer) const {
 		renderer.Submit(command);
 	}
 
-	// The logo is optional: a missing file leaves it all null, and the rest of the scene still draws.
+	// The logo is optional: a missing file leaves it all null, and the rest of the scene still draws
 	if (_texturedPipeline and _texture and _sampler) {
 		const Core::DrawCommand texturedCommand{
 			.pipelineState = _texturedPipeline.get(),
@@ -75,7 +75,7 @@ void SandboxLayer::OnRenderScene(CE::Core::I_Renderer& renderer) const {
 void SandboxLayer::_CreateCube(CE::RHI::I_GraphicDevice& graphicDevice) {
 	using namespace CE;
 	// x, y, z, r, g, b, a - centred on the origin, which the camera looks at: x and y span ±0.625 and ±0.825. One vertex
-	// per row: clang-format would otherwise put every number on a line of its own.
+	// per row: clang-format would otherwise put every number on a line of its own
 	// clang-format off
 	constexpr std::array vertices{
 		// Front face (green)
@@ -106,7 +106,7 @@ void SandboxLayer::_CreateCube(CE::RHI::I_GraphicDevice& graphicDevice) {
 
 	// Named, because it is needed twice: the buffer uses it to compute its stride, and the pipeline needs it to build
 	// its vertex descriptor. Backends that bake that descriptor into the compiled pipeline draw nothing without it,
-	// while those that read the layout at bind time never miss it - so leaving it off is a bug that hides on some.
+	// while those that read the layout at bind time never miss it - so leaving it off is a bug that hides on some
 	const RHI::BufferLayout vertexLayout{
 		{Types::ShaderDataType::Float3, "inputPosition"},
 		{Types::ShaderDataType::Float4, "inputColor"}
@@ -115,13 +115,13 @@ void SandboxLayer::_CreateCube(CE::RHI::I_GraphicDevice& graphicDevice) {
 	_vertexBuffer = graphicDevice.CreateVertexBuffer(vertices, vertexLayout);
 	_indexBuffer = graphicDevice.CreateIndexBuffer(indices);
 
-	// Named, not described: which artifact these two names stand for, and where it lives, is the device's to work out.
+	// Named, not described: which artifact these two names stand for, and where it lives, is the device's to work out
 	RHI::PipelineDescriptor pipelineDescriptor{};
 	pipelineDescriptor.vertexLayout = vertexLayout;
 	pipelineDescriptor.vertexShader = graphicDevice.CreateShaderModule({.stage = Types::ShaderType::Vertex, .name = "Vertex"});
 	pipelineDescriptor.fragmentShader = graphicDevice.CreateShaderModule({.stage = Types::ShaderType::Fragment, .name = "Fragment"});
 
-	// Asked rather than assumed: most backends reject a pipeline whose format disagrees with what it draws into.
+	// Asked rather than assumed: most backends reject a pipeline whose format disagrees with what it draws into
 	pipelineDescriptor.formats.colors[0] = _renderer.get().GetSceneColorFormat();
 	pipelineDescriptor.formats.colorCount = 1;
 
@@ -131,7 +131,7 @@ void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) 
 	using namespace CE;
 
 	// Runs up to its first co_await and returns: the rest comes in later frames. The quad is drawn from the frame the
-	// coroutine creates the texture in.
+	// coroutine creates the texture in
 	_loads.Spawn(_LoadText());
 	_loads.Spawn(_LoadLogo());
 
@@ -145,7 +145,7 @@ void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) 
 	});
 
 	// x, y, z, u, v - centred on the origin like the test geometry, and in front of it (z = 1). v = 0 is the image's
-	// first row, its top, on every backend: the top corners get v = 0, and nothing has to be flipped anywhere.
+	// first row, its top, on every backend: the top corners get v = 0, and nothing has to be flipped anywhere
 	// clang-format off
 	constexpr std::array vertices{
 		-0.1f, -0.1f, 1.0f, 0.0f, 1.0f, // 0 bottom-left
@@ -177,7 +177,7 @@ void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) 
 	});
 
 	// The default blend state is straight alpha, which is what lets the logo's transparent corners show the clear
-	// colour through.
+	// colour through
 	pipelineDescriptor.formats.colors[0] = _renderer.get().GetSceneColorFormat();
 	pipelineDescriptor.formats.colorCount = 1;
 
@@ -186,13 +186,13 @@ void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) 
 CE::Async::Task SandboxLayer::_LoadLogo() {
 	using namespace CE;
 
-	// Shipped from Apps/Sandbox/Content/Textures by CONTENT in this directory's CMakeLists.txt.
+	// Shipped from Apps/Sandbox/Content/Textures by CONTENT in this directory's CMakeLists.txt
 	auto path = IO::VirtualPath::Compose(IO::Mount::Resources, "Textures/Logo.png");
 
 	// Read on the reader's threads, then decoded on a worker of the job system - one step after the other, the worker
 	// that finishes the read queueing the decode - and only the decoded image comes back: the body resumes once, in one
 	// Drain, where awaiting the read and the decode apart cost one each. The decode is a lambda on a worker, so it keeps
-	// off `this`: it gets the bytes as its argument and a copy of the path. A read that fails skips it.
+	// off `this`: it gets the bytes as its argument and a copy of the path. A read that fails skips it
 	const auto image = co_await _fileReader.get().DeferReadBytes(path, Async::JobPriority::Normal)
 		.Then(_jobSystem.get(), [path](const std::vector<std::byte>& bytes) {
 			return Core::Image::Decode(bytes, Types::ColorSpace::Srgb, path);
@@ -208,7 +208,7 @@ CE::Async::Task SandboxLayer::_LoadLogo() {
 		co_return; // Image::Decode has already said why
 
 	// Sampled only: nothing renders into it, and saying so is what lets a backend skip render-target layouts. The whole
-	// mip chain, because the logo is drawn far smaller than its 1024 pixels.
+	// mip chain, because the logo is drawn far smaller than its 1024 pixels
 	_texture = _renderer.get().GetGraphicDevice().CreateTexture({
 		.width = decoded->width,
 		.height = decoded->height,

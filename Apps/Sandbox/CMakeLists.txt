@@ -16,7 +16,7 @@ project(CE_Sandbox LANGUAGES CXX VERSION 1.0.2)
 # frameworks, signing. An editor or a game is another directory under Apps/ shaped like this one.
 #
 # The output keeps the engine's name, so the bundle is still <build>/Out/<config>/CelestialEngine.app and the
-# bundle id - under which macOS keeps the window frame and full-screen state - is the one it always had.
+# bundle id - under which macOS keeps the window frame and full-screen state - is the one it always had
 
 add_executable(CE_Sandbox
 	src/include/SandboxLayer.hpp

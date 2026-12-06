@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-17
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Core/Layers/ImGui/Platforms/Mac/Metal/ImGuiMetalLayer.hpp"
@@ -33,7 +33,7 @@ ImGuiMetalLayer::ImGuiMetalLayer(): I_ImGuiLayer("ImGuiMetalLayer"), _window(std
 
 ImGuiMetalLayer::~ImGuiMetalLayer() {
 	// Explicit, though _subscriptions would release itself a moment later anyway: the dispatchers must stop being able
-	// to call back into this layer before _Shutdown starts tearing its ImGui context down.
+	// to call back into this layer before _Shutdown starts tearing its ImGui context down
 	ImGuiMetalLayer::UnsubscribeFromEventHub();
 
 	// Ensure _Shutdown is called if OnDetach was not called
@@ -65,7 +65,7 @@ void ImGuiMetalLayer::SubscribeToEventHub(I_EventHubDispatcher& eventHubDispatch
 	UnsubscribeFromEventHub();
 
 	// Named concretely: the Metal-only view-resize channel lives on the derived type, not on the interface. The hub
-	// arrives as a parameter, so the layer no longer has to know which application owns it.
+	// arrives as a parameter, so the layer no longer has to know which application owns it
 	auto* const hub = dynamic_cast<CocoaEventHubDispatcher*>(&eventHubDispatcher);
 	if (not hub) [[unlikely]] {
 		constexpr auto error = "ImGuiMetalLayer::SubscribeToEventHub: the Metal ImGui layer needs a Cocoa event hub!";
@@ -86,7 +86,7 @@ void ImGuiMetalLayer::SubscribeToEventHub(I_EventHubDispatcher& eventHubDispatch
 
 void ImGuiMetalLayer::UnsubscribeFromEventHub() {
 	// Assigning an empty array over the live one runs every token's Reset: no hub to reach for, and nothing to keep
-	// in step with the enum by hand.
+	// in step with the enum by hand
 	_subscriptions = {};
 }
 
@@ -97,18 +97,18 @@ void ImGuiMetalLayer::Begin(const f32 deltaTime) {
 	// The scene target, not the drawable. The overlay is a second pass over what the renderer has already drawn, and
 	// that image lives in a texture of ours until the composite pass copies it into the back buffer. Opening this on
 	// the drawable is what used to leave the scene's stored image in the buffer the display was scanning - visible,
-	// above about 240 fps with display sync off, as a band of the previous pass across the top of the window.
+	// above about 240 fps with display sync off, as a band of the previous pass across the top of the window
 	const auto* const sceneColor = Application::Get().GetRenderer().GetSceneColorTarget();
 	if (not sceneColor) [[unlikely]] {
 		// No target means the renderer skipped this frame; the overlay skips it too, and says nothing - the renderer
-		// has already reported it once.
+		// has already reported it once
 		return;
 	}
 
 	_frameContext.sceneTexture = _PlainSceneView(static_cast<const RHI::MetalTexture*>(sceneColor)->GetTexture());
 
 	// The frame's buffer, shared with the renderer's passes rather than one of our own: the overlay is another pass of
-	// the same frame, and Metal only orders a pass that loads against a pass that wrote within one command buffer.
+	// the same frame, and Metal only orders a pass that loads against a pass that wrote within one command buffer
 	_frameContext.commandBuffer = _graphicDevice->GetFrameCommandBuffer();
 
 	const auto renderPassDescriptor = NS::RetainPtr(MTL::RenderPassDescriptor::renderPassDescriptor());
@@ -116,7 +116,7 @@ void ImGuiMetalLayer::Begin(const f32 deltaTime) {
 	auto* const colorAttachment = renderPassDescriptor->colorAttachments()->object(0);
 	colorAttachment->setTexture(_frameContext.sceneTexture);
 
-	// Load, never clear: this is a second pass over a target the scene has already been drawn into.
+	// Load, never clear: this is a second pass over a target the scene has already been drawn into
 	colorAttachment->setLoadAction(MTL::LoadActionLoad);
 	colorAttachment->setStoreAction(MTL::StoreActionStore);
 
@@ -140,7 +140,7 @@ void ImGuiMetalLayer::End() {
 	_frameContext.renderCommandEncoder->endEncoding();
 
 	// Neither presented nor committed: the buffer is the frame's, and the swapchain commits it with the present once
-	// every pass has closed.
+	// every pass has closed
 	_frameContext.commandBuffer = nullptr;
 }
 
@@ -155,7 +155,7 @@ void ImGuiMetalLayer::_Init() {
 		auto& io = ImGui::GetIO();
 
 		// The layout is the user's, so it lives in the writable per-user mount. Without that mount the path is empty
-		// and saving is turned off, rather than ImGui writing next to the executable.
+		// and saving is turned off, rather than ImGui writing next to the executable
 		Core::SetImGuiIniFile(io, IO::FileSystem::ToNativePath("config://imgui.ini").value_or(std::filesystem::path{}));
 
 		io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
@@ -173,7 +173,7 @@ void ImGuiMetalLayer::_Init() {
 		_window = *window;
 
 		// Checked, not asserted, and once: the renderer is built before any layer is attached, but a mismatched pair
-		// would otherwise show up as a crash inside the ImGui backend rather than as a sentence.
+		// would otherwise show up as a crash inside the ImGui backend rather than as a sentence
 		auto& renderer = app.GetRenderer();
 		if (renderer.GetGraphicApi() != Types::GraphicsApi::Metal) [[unlikely]] {
 			constexpr auto error = "ImGuiMetalLayer::_Init: the Metal ImGui layer needs a Metal renderer!";
@@ -185,7 +185,7 @@ void ImGuiMetalLayer::_Init() {
 		_swapchain = &static_cast<RHI::MetalSwapchain&>(renderer.GetSwapchain());
 
 		// The backend builds its font atlas and its buffer pool on this device, and never touches the engine's RHI -
-		// which is why ImGui needs no I_Texture and no 16-bit index buffer to run here.
+		// which is why ImGui needs no I_Texture and no 16-bit index buffer to run here
 		ImGuiMetalInit(_graphicDevice->GetDevice());
 
 		const auto [width, height] = _window->get().GetFrameSize();
@@ -195,7 +195,7 @@ void ImGuiMetalLayer::_Init() {
 		// Points, with the scale declared separately - the same pair _OnViewResized computes. Setting pixels here and
 		// points there left the two disagreeing by the content scale until the first resize arrived, and ImGui derives
 		// its render target size from DisplaySize * DisplayFramebufferScale: twice the drawable, so every scissor
-		// rectangle landed off the part of the buffer that is actually shown.
+		// rectangle landed off the part of the buffer that is actually shown
 		io.DisplaySize = ImVec2(static_cast<f32>(width) / safeScale, static_cast<f32>(height) / safeScale);
 		io.DisplayFramebufferScale = ImVec2(safeScale, safeScale);
 
@@ -217,7 +217,7 @@ void ImGuiMetalLayer::_Shutdown() {
 }
 
 void ImGuiMetalLayer::_OnMouseMoved(Events::MouseMovedEvent& event) const {
-	// Captured, the pointer belongs to the camera: the virtual position must not hover or click an invisible UI.
+	// Captured, the pointer belongs to the camera: the virtual position must not hover or click an invisible UI
 	if (Input::IsCursorCaptured())
 		return;
 
@@ -226,7 +226,7 @@ void ImGuiMetalLayer::_OnMouseMoved(Events::MouseMovedEvent& event) const {
 }
 
 void ImGuiMetalLayer::_OnMouseDragged(Events::MouseDraggedEvent& event) const {
-	// Captured, the pointer belongs to the camera: the virtual position must not hover or click an invisible UI.
+	// Captured, the pointer belongs to the camera: the virtual position must not hover or click an invisible UI
 	if (Input::IsCursorCaptured())
 		return;
 
@@ -235,7 +235,7 @@ void ImGuiMetalLayer::_OnMouseDragged(Events::MouseDraggedEvent& event) const {
 }
 
 void ImGuiMetalLayer::_OnMouseScrolled(Events::MouseWheelScrolledEvent& event) const {
-	// Captured, the pointer belongs to the camera: the virtual position must not hover or click an invisible UI.
+	// Captured, the pointer belongs to the camera: the virtual position must not hover or click an invisible UI
 	if (Input::IsCursorCaptured())
 		return;
 
@@ -244,7 +244,7 @@ void ImGuiMetalLayer::_OnMouseScrolled(Events::MouseWheelScrolledEvent& event) c
 }
 
 void ImGuiMetalLayer::_OnMouseButtonPressed(Events::MouseButtonPressedEvent& event) const {
-	// Captured, the pointer belongs to the camera: the virtual position must not hover or click an invisible UI.
+	// Captured, the pointer belongs to the camera: the virtual position must not hover or click an invisible UI
 	if (Input::IsCursorCaptured())
 		return;
 
@@ -292,7 +292,7 @@ void ImGuiMetalLayer::_OnViewResized(Events::WindowResizeEvent& event) const {
 
 	// The event reports the resize in backing pixels (the drawable size). ImGui expects DisplaySize in logical points and
 	// applies DisplayFramebufferScale on top, so feeding pixels here would f64-count the scale and render the UI zoomed in
-	// with its right/bottom pushed off the drawable. Convert back to points.
+	// with its right/bottom pushed off the drawable. Convert back to points
 	const auto scale = _window ? _window->get().GetContentScale() : 1.0f;
 	const auto safeScale = scale > 0.0f ? scale : 1.0f;
 
@@ -302,11 +302,11 @@ void ImGuiMetalLayer::_OnViewResized(Events::WindowResizeEvent& event) const {
 MTL::Texture* ImGuiMetalLayer::_PlainSceneView(MTL::Texture* sceneTexture) {
 	const auto plainFormat = RHI::ToMetal(Types::WithoutSrgb(RHI::FromMetal(sceneTexture->pixelFormat())));
 
-	// A target that is not sRGB needs no view: ImGui can draw into it as it is.
+	// A target that is not sRGB needs no view: ImGui can draw into it as it is
 	if (plainFormat == sceneTexture->pixelFormat())
 		return sceneTexture;
 
-	// Once per target, not per frame: the renderer keeps the same texture until the window is resized.
+	// Once per target, not per frame: the renderer keeps the same texture until the window is resized
 	if (sceneTexture != _plainSceneViewSource) {
 		_plainSceneView = NS::TransferPtr(sceneTexture->newTextureView(plainFormat));
 		_plainSceneViewSource = sceneTexture;

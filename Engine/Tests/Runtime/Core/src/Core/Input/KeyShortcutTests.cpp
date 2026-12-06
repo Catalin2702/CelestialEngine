@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Core/Input/KeyShortcut.hpp>
@@ -21,7 +21,7 @@ using CE::Types::KeyboardKeyCode;
 
 namespace {
 
-// A shortcut has to stay usable in a constexpr descriptor: checked at compile time, where the guarantee lives.
+// A shortcut has to stay usable in a constexpr descriptor: checked at compile time, where the guarantee lives
 constexpr KeyShortcut stShiftF1{KeyboardKeyCode::LeftShift, KeyboardKeyCode::F1};
 static_assert(stShiftF1.GetKeys().size() == 2);
 static_assert(not stShiftF1.IsEmpty());

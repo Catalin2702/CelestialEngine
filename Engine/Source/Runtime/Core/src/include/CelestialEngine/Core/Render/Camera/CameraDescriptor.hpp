@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -31,7 +31,7 @@ struct CE_CORE_API CameraDescriptor {
 	 *			pitch (around +X) touches only w and x, a pure yaw (around +Y) only w and y, a pure roll (around +Z) only
 	 *			w and z. Once two of them are combined, every component depends on all three angles.
 	 *			To build it from angles use glm::quat(glm::radians(glm::vec3(pitch, yaw, roll))).
-	 *			Identity: glm::quat takes w first, so {1,0,0,0} is no rotation at all.
+	 *			Identity: glm::quat takes w first, so {1,0,0,0} is no rotation at all
 	 */
 	glm::quat rotation{1.0, 0.0, 0.0, 0.0};
 	std::optional<glm::vec3> lookAtTarget = std::nullopt; ///< If present, wins against rotation

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-21
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -25,7 +25,7 @@ namespace CE::Core {
  * @struct GlfwWindowDestructor
  * @brief Custom deleter for GLFW window smart pointers
  * @details Provides proper cleanup for GLFW windows when used with std::unique_ptr.
- *			Ensures that glfwDestroyWindow is called when the window goes out of scope.
+ *			Ensures that glfwDestroyWindow is called when the window goes out of scope
  */
 struct CE_CORE_API GlfwWindowDestructor {
 	/**
@@ -40,7 +40,7 @@ struct CE_CORE_API GlfwWindowDestructor {
  * @typedef GLFWwindowPtr
  * @brief Smart pointer type for GLFW windows with automatic cleanup
  * @details Uses std::unique_ptr with a custom deleter to manage GLFW window lifetime.
- *			Automatically calls glfwDestroyWindow when the pointer goes out of scope.
+ *			Automatically calls glfwDestroyWindow when the pointer goes out of scope
  */
 using GlfwWindowPtr = std::unique_ptr<GLFWwindow, GlfwWindowDestructor>;
 

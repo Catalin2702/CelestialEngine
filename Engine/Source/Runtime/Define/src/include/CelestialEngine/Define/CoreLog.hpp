@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 /**
@@ -19,7 +19,7 @@
  *			translation units too, where they do not exist. Route such messages through a function defined in a .cpp
  *			instead (see CelestialEngine/Utility/Delegate/Dispatcher.hpp).
  *
- *			Configurations keep the same levels as the client macros - see the table in CelestialEngine/Define/Log.hpp.
+ *			Configurations keep the same levels as the client macros - see the table in CelestialEngine/Define/Log.hpp
  */
 
 #pragma once

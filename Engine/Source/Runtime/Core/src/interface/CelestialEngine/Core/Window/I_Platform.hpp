@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -32,7 +32,7 @@ class I_EventHubDispatcher;
  *			reference-count itself to know when the last one is going away.
  *
  *			Constructed before any window and destroyed after all of them, which the owner gets for free by declaring
- *			it first: members are destroyed in reverse declaration order.
+ *			it first: members are destroyed in reverse declaration order
  */
 class CE_CORE_API I_Platform {
 public:
@@ -43,7 +43,7 @@ public:
 	 * @brief Brings up the windowing library selected by @p windowApi
 	 * @param windowApi Which backend to initialise
 	 * @return std::unique_ptr<I_Platform> The live library, which must outlive every window built from it
-	 * @details Throws rather than returning null: an application that cannot open a window has nothing left to do.
+	 * @details Throws rather than returning null: an application that cannot open a window has nothing left to do
 	 */
 	[[nodiscard]] static std::unique_ptr<I_Platform> MakePlatform(Types::WindowApi windowApi);
 
@@ -52,7 +52,7 @@ public:
 	 * @brief Drains the event queue and delivers the callbacks
 	 * @details One queue for the whole process however many windows exist, which is why this is called once per frame
 	 *			by the run loop and never by a window. A backend whose events are delivered by the OS run loop itself
-	 *			has nothing to do here.
+	 *			has nothing to do here
 	 */
 	/**
 	 * @brief Brings the backend to the point where a window can be created, then fires onReadyDispatcher
@@ -63,36 +63,39 @@ public:
 	 *
 	 *			Called once, by the application, before the run loop takes the thread. Everything that needs a live
 	 *			window - the window itself, the renderer built against it - hangs off the dispatcher rather than off
-	 *			the application's constructor, which is what makes the same ordering correct on both backends.
+	 *			the application's constructor, which is what makes the same ordering correct on both backends
 	 */
 	virtual void Prepare() = 0;
 
+	/**
+	 * @brief Processes the native events waiting in the queue, feeding the hub
+	 */
 	virtual void PollEvents() const = 0;
 
 	/**
 	 * @brief Routes this backend's raw callbacks into the event hub
 	 * @details The translation from a native callback to an engine event is backend-specific, and so is the shape the
 	 *			native side hands out, so the wiring lives here where the backend is already known, instead of in the
-	 *			application, which would otherwise have to downcast to do it.
+	 *			application, which would otherwise have to downcast to do it
 	 */
 	virtual void ConnectToEventHub(I_EventHubDispatcher& eventHub) = 0;
 
 public:
 	/**
 	 * @brief Gets which windowing backend this is
-	 * @details Lets a factory check what it is holding before downcasting to reach a backend-specific facility.
+	 * @details Lets a factory check what it is holding before downcasting to reach a backend-specific facility
 	 */
 	[[nodiscard]] virtual Types::WindowApi GetWindowApi() const = 0;
 
 public:
 	/// @brief Fires for every error the windowing library reports, including failures during its own initialisation.
 	/// @details A plain member rather than a virtual getter because it is the same channel on every backend, and one
-	///			 a backend with nothing to report simply never fires.
+	///			 a backend with nothing to report simply never fires
 	UnicastDispatcher<int, const char*> onErrorDispatcher;
 
 	/// @brief Fires once, from Prepare(), when the backend is ready for windows to be created.
 	/// @details A plain member for the same reason as the one above: it is the same moment on every backend, only
-	///			 reached at a different time, and a subscriber cannot tell the two apart - which is the point.
+	///			 reached at a different time, and a subscriber cannot tell the two apart - which is the point
 	UnicastDispatcher<> onReadyDispatcher;
 };
 
@@ -100,7 +103,11 @@ template <Types::WindowApi Api>
 class I_PlatformBase: public I_Platform {
 public:
 	// Every specialisation is the base of an exported platform class, whose vtable instantiates this override on any
-	// compiler.
+	// compiler
+	/**
+	 * @brief Which windowing backend this platform is: the one the class was instantiated for
+	 * @return Types::WindowApi Api
+	 */
 	[[nodiscard]] Types::WindowApi GetWindowApi() const override { return Api; } // NOLINT(portability-template-virtual-member-function)
 };
 

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -23,7 +23,7 @@ namespace CE::Core {
  * @brief What one frame cost, counted on the CPU side
  * @details Counted rather than measured: these are submissions the renderer made, not work the GPU finished, and
  *			nothing here needs a query or a fence. GPU timings are a separate concern, because reading them back
- *			always lags a frame or more behind.
+ *			always lags a frame or more behind
  */
 struct CE_CORE_API RenderStats {
 	///< Commands that reached the encoder; the ones skipped as invalid are not counted
@@ -35,6 +35,9 @@ struct CE_CORE_API RenderStats {
 	///< Indices asked for across every draw - the closest thing to a triangle count that holds for every topology
 	u64 indices = 0;
 
+	/**
+	 * @brief Sets every counter back to zero, at the start of a frame
+	 */
 	void Reset() { *this = RenderStats{}; }
 };
 

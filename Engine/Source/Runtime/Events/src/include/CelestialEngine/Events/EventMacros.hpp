@@ -4,14 +4,14 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-17
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 /**
  * @file EventMacros.hpp
  * @brief The macros every concrete event is declared with
  * @details They name Events::EventType and EventCategory, so they belong to Events: in Define, which links only
- *			CE_Config, they compiled only by accident of include order.
+ *			CE_Config, they compiled only by accident of include order
  */
 
 #pragma once
@@ -27,7 +27,7 @@
  *			- GetStaticType(): Returns the static event type
  *			- GetEventType(): Virtual method returning the instance's event type
  *			- GetName(): Virtual method returning the event type name as a string
- *			This macro must be used in every concrete event class that inherits from I_Event.
+ *			This macro must be used in every concrete event class that inherits from I_Event
  * @example
  *			class WindowCloseEvent: public I_Event {
  *				EVENT_CLASS_TYPE(WindowClose)
@@ -45,7 +45,7 @@
  * @param category Bitwise OR combination of EventCategory flags
  * @details Generates the GetCategoryFlags() virtual method that returns the event's
  *			category flags. Categories are used to filter and route events.
- *			Multiple categories can be combined using bitwise OR operator.
+ *			Multiple categories can be combined using bitwise OR operator
  * @example
  *			class KeyPressedEvent: public I_Event {
  *				EVENT_CLASS_CATEGORY(EventCategoryKeyboard | EventCategoryInput)

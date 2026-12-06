@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-16
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Utility/Time/Chronometer.hpp"
@@ -22,7 +22,7 @@ Chronometer::~Chronometer() {
 	Stop();
 
 	// Formatting and logging can throw, and a throw escaping a destructor is std::terminate: losing one timing line
-	// is the lesser evil.
+	// is the lesser evil
 	try {
 		PrintResult();
 	}

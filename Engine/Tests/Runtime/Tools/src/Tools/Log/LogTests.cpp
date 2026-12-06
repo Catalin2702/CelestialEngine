@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Tools/Tools.hpp>
@@ -20,8 +20,14 @@ namespace {
  */
 class LogTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Nothing to set up
+	 */
 	void SetUp() override {}
 
+	/**
+	 * @brief Nothing to tear down
+	 */
 	void TearDown() override {}
 };
 
@@ -37,6 +43,9 @@ TEST_F(LogTest, Init_CallInitAndShutdown_NoErrors) {
 	});
 }
 
+/**
+ * @brief Test that Init may be called again: the first call wins and the others do nothing
+ */
 TEST_F(LogTest, Init_CallInitMultipleTimes_NoErrors) {
 	EXPECT_NO_THROW({
 		Log::Init();
@@ -51,7 +60,7 @@ TEST_F(LogTest, Init_CallInitMultipleTimes_NoErrors) {
  * @details In Dist the name picks the log file; an empty one (the tests' default) or one with a separator only means no
  *			file, never an exception - Init runs before main's try block. Only unusable names on purpose: a usable one
  *			would create a real folder under ~/Library/Logs when the Dist tests run. The usable path is exercised by the
- *			application itself (EntryPoint.cpp).
+ *			application itself (EntryPoint.cpp)
  */
 TEST_F(LogTest, Init_WithUnusableApplicationName_NoErrors) {
 	for (const auto* name: {"", ".", "..", "bad/name", "bad\\name", "bad:name", "bad\"name"}) {
@@ -219,7 +228,7 @@ TEST_F(LogTest, GetLogger_BeforeInit_ReturnsLogger) {
 /**
  * @brief Test that every configuration has loggers, and that Dist keeps only the critical level
  * @details Dist used to run with no logger at all; it now writes CRITICAL to stderr and to a file, so both loggers exist
- *			there too - set to critical, while Debug and Release log everything the macros let through.
+ *			there too - set to critical, while Debug and Release log everything the macros let through
  */
 TEST_F(LogTest, Loggers_LevelFollowsTheConfiguration) {
 	Log::Init();
@@ -250,7 +259,7 @@ TEST_F(LogTest, LogCoreCritical_AfterInit_NoErrors) {
 
 /**
  * @brief Test that the critical path is a no-op, not a crash, before Init
- * @details Asserted in Debug as a caller's bug, so only checked where asserts are compiled out.
+ * @details Asserted in Debug as a caller's bug, so only checked where asserts are compiled out
  */
 #if not CE_DEBUG
 TEST_F(LogTest, LogCoreCritical_BeforeInit_DoesNothing) {
@@ -283,7 +292,7 @@ TEST_F(LogTest, Logger_MultipleAccesses_ThreadSafe) {
  * @brief Test that every logging macro expands and runs in every configuration
  * @details The levels a configuration removes expand to an empty statement, arguments included, so this mostly checks
  *			that the macros stay well-formed in all three. CE_CORE_* is available here because the tests link
- *			CE_Internal, as the engine modules do.
+ *			CE_Internal, as the engine modules do
  */
 TEST_F(LogTest, Macros_ExpandInEveryConfiguration) {
 	Log::Init();

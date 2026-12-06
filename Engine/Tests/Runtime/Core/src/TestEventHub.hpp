@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 /**
@@ -13,7 +13,7 @@
  * @details Most tests only need a real hub to dispatch through: the Dispatch* methods and the channels belong to the
  *			shared base, so every backend's hub serves equally. Which ones exist depends on CE_RENDER_BACKENDS, so this
  *			picks the first one compiled in - GLFW, the one the tests were written against, then Cocoa - and names the
- *			window API it reports. Tests that exercise a backend's own raw callbacks stay behind that backend's macro.
+ *			window API it reports. Tests that exercise a backend's own raw callbacks stay behind that backend's macro
  */
 
 #pragma once

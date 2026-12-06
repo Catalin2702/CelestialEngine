@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-16
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -24,7 +24,7 @@ namespace CE::Events {
  * @brief Event triggered on each application tick
  * @details This event can be used for fixed-rate updates or game logic that needs
  *			to run at regular intervals. The tick rate is typically independent of
- *			the frame rate.
+ *			the frame rate
  */
 class AppTickEvent: public I_Event {
 public:
@@ -36,8 +36,16 @@ public:
 	explicit AppTickEvent(const f32 deltaTime, const bool isMutable = true): I_Event(isMutable), _deltaTime(deltaTime) {}
 
 public:
+	/**
+	 * @brief Describes the event for the logs
+	 * @return std::string The name and the delta time
+	 */
 	[[nodiscard]] std::string ToString() const override;
 
+	/**
+	 * @brief The time since the previous tick
+	 * @return f32 The delta time, in seconds
+	 */
 	[[nodiscard]] f32 GetDeltaTime() const { return _deltaTime; }
 
 public:
@@ -53,7 +61,7 @@ private:
  * @brief Event triggered on each application update cycle
  * @details This event is generated every frame and can be used for general
  *			update logic, animations, and state management. Update frequency
- *			is typically tied to the frame rate.
+ *			is typically tied to the frame rate
  */
 class AppUpdateEvent: public I_Event {
 public:
@@ -73,7 +81,7 @@ public:
  * @brief Event triggered on each render cycle
  * @details This event is generated when the application is ready to render a new frame.
  *			Handlers can use this event to submit rendering commands or update
- *			rendering-related state.
+ *			rendering-related state
  */
 class AppRenderEvent: public I_Event {
 public:

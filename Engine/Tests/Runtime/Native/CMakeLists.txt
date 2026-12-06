@@ -4,12 +4,12 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-02
+# Updated: 2026-12-06
 #
 
 enable_testing()
 
-# Added on Apple only (Engine/Tests/CMakeLists.txt): every test here is CE_Apple's.
+# Added on Apple only (Engine/Tests/CMakeLists.txt): every test here is CE_Apple's
 set(SOURCES
 	src/Apple/AppleHeadersTests.cpp
 	src/Apple/MetalCpp/AppKit/NsViewEventDispatcherTests.cpp

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -39,17 +39,17 @@ enum SamplerAddressMode: std::uintptr_t;
 }
 
 // Temporarily in Core: these tables belong to the RHI backends, and move with them when the RHI becomes a module of
-// its own. They were in Types, which must not know any graphics API.
+// its own. They were in Types, which must not know any graphics API
 namespace CE::RHI {
 
 /// Vertex-stage buffer slot the geometry is bound to. Metal gives the vertex stage 31 buffer slots and lets the
 /// shader pick; slot 0 is the geometry by convention here, so uniforms and argument buffers start at 1. The pipeline's
-/// MTLVertexDescriptor and the encoder's setVertexBuffer must agree on it, hence the shared constant.
+/// MTLVertexDescriptor and the encoder's setVertexBuffer must agree on it, hence the shared constant
 inline constexpr u32 METAL_VERTEX_BUFFER_INDEX = 0;
 
 /**
  * @brief Converts an engine pixel format into the Metal one
- * @details Returns MTL::PixelFormatInvalid for None, which is what the pipeline validation reports on.
+ * @details Returns MTL::PixelFormatInvalid for None, which is what the pipeline validation reports on
  */
 [[nodiscard]] CE_RHI_API MTL::PixelFormat ToMetal(Types::PixelFormat pixelFormat);
 
@@ -66,7 +66,7 @@ inline constexpr u32 METAL_VERTEX_BUFFER_INDEX = 0;
 
 /**
  * @brief Converts a blend factor into the Metal one
- * @details Metal calls the blend constant "BlendColor"/"BlendAlpha" where the engine (and OpenGL) call it Constant*.
+ * @details Metal calls the blend constant "BlendColor"/"BlendAlpha" where the engine (and OpenGL) call it Constant*
  */
 [[nodiscard]] CE_RHI_API MTL::BlendFactor ToMetal(Types::BlendFactor blendFactor);
 
@@ -94,7 +94,7 @@ inline constexpr u32 METAL_VERTEX_BUFFER_INDEX = 0;
  * @brief Converts a topology into the primitive type the draw call takes
  * @details Metal splits what OpenGL keeps in one value: the *type* is a draw-call argument, the *class* below is
  *			pipeline state. Both come from the same PrimitiveTopology, which is why there are two functions and not
- *			one overload set.
+ *			one overload set
  */
 [[nodiscard]] CE_RHI_API MTL::PrimitiveType ToMetalPrimitiveType(Types::PrimitiveTopology primitiveTopology);
 
@@ -106,10 +106,15 @@ inline constexpr u32 METAL_VERTEX_BUFFER_INDEX = 0;
 /**
  * @brief Converts a vertex attribute type into the Metal vertex format
  * @details Returns MTL::VertexFormatInvalid for the matrix types: a mat4 attribute is four Float4 attributes in
- *			consecutive slots in every API, and expanding it belongs to the vertex-descriptor builder, not here.
+ *			consecutive slots in every API, and expanding it belongs to the vertex-descriptor builder, not here
  */
 [[nodiscard]] CE_RHI_API MTL::VertexFormat ToMetal(Types::ShaderDataType shaderDataType);
 
+/**
+ * @brief The Metal texture usage
+ * @param textureUsage The engine's usage flags
+ * @return MTL::TextureUsage The Metal flags
+ */
 [[nodiscard]] CE_RHI_API MTL::TextureUsage ToMetal(Types::TextureUsage textureUsage);
 
 /**

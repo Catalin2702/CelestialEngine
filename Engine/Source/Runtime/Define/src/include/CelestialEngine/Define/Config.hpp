@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-25
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -16,7 +16,7 @@
 // can be used both by the preprocessor and by `if constexpr`. The fallbacks exist because those two uses fail differently: an
 // undefined macro is silently 0 inside #if, but a hard "use of undeclared identifier" inside `if constexpr` - which is exactly
 // what a translation unit that forgot to link CE_Config would hit. Defaulting them here keeps that failure mode uniform, and
-// the checks below turn a missing or contradictory definition into one readable error instead of a wrong build.
+// the checks below turn a missing or contradictory definition into one readable error instead of a wrong build
 
 #ifndef CE_DEBUG
 	#define CE_DEBUG 0
@@ -52,7 +52,7 @@
 
 // Graphics backends compiled in, chosen with CE_RENDER_BACKENDS (Engine/CMake/CERenderBackends.cmake). These say what was
 // BUILT; CE_PLATFORM_* says what the OS is. Code that only exists for a backend - a Metal swapchain, a GL loader call -
-// is guarded by these, never by the platform macro it happens to coincide with today.
+// is guarded by these, never by the platform macro it happens to coincide with today
 #ifndef CE_RENDER_OPENGL
 	#define CE_RENDER_OPENGL 0
 #endif
@@ -73,7 +73,7 @@
 	#define CE_RENDER_DIRECTX12 0
 #endif
 
-// Window backends, derived from the graphics ones by CMake rather than chosen: GLFW for OpenGL/Vulkan, Cocoa for Metal.
+// Window backends, derived from the graphics ones by CMake rather than chosen: GLFW for OpenGL/Vulkan, Cocoa for Metal
 #ifndef CE_WINDOW_GLFW
 	#define CE_WINDOW_GLFW 0
 #endif
@@ -103,7 +103,7 @@
 #endif
 
 // The GraphicsApi enumerator a launch without -g starts on: the first entry of CE_RENDER_BACKENDS. No fallback - there is
-// no backend that is always present to fall back to.
+// no backend that is always present to fall back to
 #ifndef CE_RENDER_DEFAULT_API
 	#error "CE_RENDER_DEFAULT_API is not defined - link CE_Config."
 #endif

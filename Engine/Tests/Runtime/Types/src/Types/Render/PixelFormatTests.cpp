@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-05
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Types/Render/PixelFormat.hpp>
@@ -52,7 +52,7 @@ TEST_F(PixelFormatTest, IsDepthFormat_FalseForColourFormatsAndNone) {
 /**
  * @brief Test that only the two combined formats report a stencil
  * @details A depth format is not a stencil format: Depth32Float is the default the swapchain allocates and has no
- *			stencil plane, so a pass that clears one against it is asking for something that is not there.
+ *			stencil plane, so a pass that clears one against it is asking for something that is not there
  */
 TEST_F(PixelFormatTest, HasStencil_OnlyForTheCombinedFormats) {
 	EXPECT_TRUE(HasStencil(PixelFormat::Depth24UnormStencil8));
@@ -93,7 +93,7 @@ TEST_F(PixelFormatTest, GetBytesPerPixel_MatchesTheFormatWidth) {
 /**
  * @brief Test that the sRGB variants cost the same as their linear counterparts
  * @details The transfer function is applied by the sampling hardware, not stored: an sRGB format that measured
- *			differently would mean the conversion had been baked into the layout.
+ *			differently would mean the conversion had been baked into the layout
  */
 TEST_F(PixelFormatTest, GetBytesPerPixel_SrgbCostsTheSameAsLinear) {
 	EXPECT_EQ(GetBytesPerPixel(PixelFormat::RGBA8UnormSrgb), GetBytesPerPixel(PixelFormat::RGBA8Unorm));
@@ -103,7 +103,7 @@ TEST_F(PixelFormatTest, GetBytesPerPixel_SrgbCostsTheSameAsLinear) {
 /**
  * @brief Test that the packed formats are the cheap alternatives they exist to be
  * @details RGB10A2 and RG11B10 both fit in a 32-bit word - that is their whole reason for existing next to
- *			RGBA16Float, which costs twice as much for the same dynamic range.
+ *			RGBA16Float, which costs twice as much for the same dynamic range
  */
 TEST_F(PixelFormatTest, GetBytesPerPixel_PackedFormatsFitInOneWord) {
 	EXPECT_EQ(GetBytesPerPixel(PixelFormat::RGB10A2Unorm), 4u);
@@ -125,7 +125,7 @@ TEST_F(PixelFormatTest, GetBytesPerPixel_NoneIsZero) {
 /**
  * @brief Test that only the two 8-bit sRGB formats are reported as sRGB
  * @details Float formats store linear light as it is and need no curve; the plain 8-bit formats are what the sRGB ones
- *			are twins of, and must not be mistaken for them - OpenGL turns encoding on from this answer.
+ *			are twins of, and must not be mistaken for them - OpenGL turns encoding on from this answer
  */
 TEST_F(PixelFormatTest, IsSrgb_TrueOnlyForTheSrgbFormats) {
 	EXPECT_TRUE(IsSrgb(PixelFormat::RGBA8UnormSrgb));
@@ -141,7 +141,7 @@ TEST_F(PixelFormatTest, IsSrgb_TrueOnlyForTheSrgbFormats) {
 /**
  * @brief Test that WithSrgb gives the sRGB twin of the 8-bit colour formats, keeping the channel order
  * @details The renderer builds its scene target from the swapchain's format through this: a BGRA swapchain must give
- *			a BGRA scene target, or the composite would swap red and blue.
+ *			a BGRA scene target, or the composite would swap red and blue
  */
 TEST_F(PixelFormatTest, WithSrgb_GivesTheTwinWithTheSameChannelOrder) {
 	EXPECT_EQ(WithSrgb(PixelFormat::RGBA8Unorm), PixelFormat::RGBA8UnormSrgb);
@@ -151,7 +151,7 @@ TEST_F(PixelFormatTest, WithSrgb_GivesTheTwinWithTheSameChannelOrder) {
 /**
  * @brief Test that WithSrgb leaves alone a format that already is sRGB, or has no twin
  * @details A float target already holds linear values with enough precision: the scene would be stored in it as it is,
- *			so "itself" is the right answer, and None would make the renderer fail to build its target.
+ *			so "itself" is the right answer, and None would make the renderer fail to build its target
  */
 TEST_F(PixelFormatTest, WithSrgb_LeavesOtherFormatsUnchanged) {
 	EXPECT_EQ(WithSrgb(PixelFormat::RGBA8UnormSrgb), PixelFormat::RGBA8UnormSrgb);
@@ -163,7 +163,7 @@ TEST_F(PixelFormatTest, WithSrgb_LeavesOtherFormatsUnchanged) {
 
 /**
  * @brief Test that WithoutSrgb undoes WithSrgb, and leaves every other format as it is
- * @details It is the format of the view the ImGui overlay draws through on Metal: the same bytes, written as they are.
+ * @details It is the format of the view the ImGui overlay draws through on Metal: the same bytes, written as they are
  */
 TEST_F(PixelFormatTest, WithoutSrgb_IsTheInverseOfWithSrgb) {
 	EXPECT_EQ(WithoutSrgb(PixelFormat::RGBA8UnormSrgb), PixelFormat::RGBA8Unorm);
@@ -177,7 +177,7 @@ TEST_F(PixelFormatTest, WithoutSrgb_IsTheInverseOfWithSrgb) {
 
 /**
  * @brief Test that a format and its sRGB twin take the same number of bytes
- * @details The twin is a different way of reading the same memory, which is what lets Metal view one as the other.
+ * @details The twin is a different way of reading the same memory, which is what lets Metal view one as the other
  */
 TEST_F(PixelFormatTest, WithSrgb_KeepsTheSize) {
 	EXPECT_EQ(GetBytesPerPixel(WithSrgb(PixelFormat::RGBA8Unorm)), GetBytesPerPixel(PixelFormat::RGBA8Unorm));

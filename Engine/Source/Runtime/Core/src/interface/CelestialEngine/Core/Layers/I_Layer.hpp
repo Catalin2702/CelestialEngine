@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-19
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -29,7 +29,7 @@ class I_Renderer;
  * @brief Abstract base class for application layers
  * @details Layers are stackable components that can handle events, update logic, and rendering.
  *			The layer system allows for organizing application logic into separate, manageable units.
- *			Layers are updated and rendered in order, and events propagate through the layer stack.
+ *			Layers are updated and rendered in order, and events propagate through the layer stack
  */
 class CE_CORE_API I_Layer {
 protected:
@@ -51,14 +51,14 @@ public:
 	/**
 	 * @brief Called when the layer is attached to the layer stack
 	 * @details Pure virtual method for layer initialization. Called once when the layer
-	 *			is added to the application. Use this for setting up resources.
+	 *			is added to the application. Use this for setting up resources
 	 */
 	virtual void OnAttach() = 0;
 
 	/**
 	 * @brief Called when the layer is detached from the layer stack
 	 * @details Pure virtual method for layer cleanup. Called once when the layer
-	 *			is removed from the application. Use this for releasing resources.
+	 *			is removed from the application. Use this for releasing resources
 	 */
 	virtual void OnDetach() = 0;
 
@@ -79,7 +79,7 @@ public:
 	 * @param renderer The renderer whose pass is open: Submit what the layer draws, and nothing else
 	 * @details Called between BeginPass and EndPass, for every layer from the bottom of the stack to the top, overlays
 	 *			last. Distinct from OnRender, which runs later, inside the ImGui frame, where only UI belongs. Const for
-	 *			the same reason OnRender is: drawing reads the layer's state, and the state changes in OnUpdate.
+	 *			the same reason OnRender is: drawing reads the layer's state, and the state changes in OnUpdate
 	 */
 	virtual void OnRenderScene([[maybe_unused]] I_Renderer& renderer) const {}
 
@@ -87,14 +87,14 @@ public:
 	 * @brief Subscribes the layer's handlers to the event hub (no-op by default)
 	 *			unsubscribes, so the hub must outlive the subscription
 	 * @details Handed the hub rather than reaching for Application::Get(): a layer that is given the hub it should
-	 *			subscribe to needs no application at all, which is what makes one testable on its own.
+	 *			subscribe to needs no application at all, which is what makes one testable on its own
 	 */
 	virtual void SubscribeToEventHub(I_EventHubDispatcher&) {}
 	/**
 	 * @brief Removes the layer's handlers from the event hub (no-op by default)
 	 * @details Takes no hub, and needs none: an implementation holds Utility::Subscription tokens, each of which
 	 *			already knows the dispatcher it came from. Releasing them is the whole of the work, which is also why
-	 *			forgetting to call this at all is no longer fatal - the tokens die with the layer.
+	 *			forgetting to call this at all is no longer fatal - the tokens die with the layer
 	 */
 	virtual void UnsubscribeFromEventHub() {}
 

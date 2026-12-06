@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Types/Render/GraphicsApi.hpp>
@@ -69,7 +69,7 @@ TEST_F(GraphicsApiTest, IsGraphicsApiSupported_PlatformExclusiveApis_FollowThePl
 /**
  * @brief Test that the engine reports exactly the backends CE_RENDER_BACKENDS compiled in
  * @details Checked against the same CE_RENDER_* macros the test is compiled with: the answer comes from the engine
- *			library, so this also catches a library and a client that disagree on the selection.
+ *			library, so this also catches a library and a client that disagree on the selection
  */
 TEST_F(GraphicsApiTest, IsGraphicsApiCompiled_MatchesTheBuildSelection) {
 	EXPECT_EQ(IsGraphicsApiCompiled(GraphicsApi::OpenGL), static_cast<bool>(CE_RENDER_OPENGL));

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/RHI/Texture/I_Texture.hpp>
@@ -23,15 +23,18 @@ namespace {
 /**
  * @brief Test fixture for the texture descriptor's mip chain
  * @details Pure value checks, no device: what every backend validates before allocating, so a wrong count is refused
- *			the same way on Metal and OpenGL.
+ *			the same way on Metal and OpenGL
  */
 class TextureDescriptorTest: public ::testing::Test {};
 
-/// 4x4 RGBA8 texels, enough for every descriptor below that needs initial data.
+/// 4x4 RGBA8 texels, enough for every descriptor below that needs initial data
 constexpr std::array<std::byte, 4 * 4 * 4> Texels{};
 
-/// A 4x4 RGBA8 descriptor with the given level count, with or without the texels. Filled field by field rather than
-/// with designated initializers, which would have to name debugName too (-Wmissing-designated-field-initializers).
+/**
+ * @brief A 4x4 RGBA8 descriptor with the given level count, with or without the texels
+ * @details Filled field by field rather than with designated initializers, which would have to name debugName too
+ *			(-Wmissing-designated-field-initializers)
+ */
 TextureDescriptor Make4x4(const u32 mipLevelCount, const bool withData) {
 	TextureDescriptor descriptor{};
 	descriptor.width = 4;
@@ -61,7 +64,7 @@ TEST_F(TextureDescriptorTest, GetFullMipLevelCount_PowerOfTwo_IsLog2PlusOne) {
 
 /**
  * @brief Test that the longest side decides the count
- * @details The short side stops at 1 and stays there while the long one keeps halving: 1024x1 still has 11 levels.
+ * @details The short side stops at 1 and stays there while the long one keeps halving: 1024x1 still has 11 levels
  */
 TEST_F(TextureDescriptorTest, GetFullMipLevelCount_Rectangle_FollowsTheLongestSide) {
 	EXPECT_EQ(GetFullMipLevelCount(1024, 1), 11u);
@@ -114,7 +117,7 @@ TEST_F(TextureDescriptorTest, MipLevelCount_UpToTheFullChainWithData_IsValid) {
 
 /**
  * @brief Test that a chain longer than the texture can have is refused
- * @details A 4x4 texture has 3 levels (4, 2, 1); a fourth would be smaller than one texel.
+ * @details A 4x4 texture has 3 levels (4, 2, 1); a fourth would be smaller than one texel
  */
 TEST_F(TextureDescriptorTest, MipLevelCount_BeyondTheFullChain_IsInvalid) {
 	EXPECT_FALSE(Make4x4(4, true).IsValidMipLevelCount());
@@ -130,7 +133,7 @@ TEST_F(TextureDescriptorTest, MipLevelCount_Zero_IsInvalid) {
 /**
  * @brief Test that a chain without initial data is refused
  * @details The levels are generated from the uploaded image at creation; a render target has nothing to build them
- *			from yet, and its levels would stay undefined.
+ *			from yet, and its levels would stay undefined
  */
 TEST_F(TextureDescriptorTest, MipLevelCount_ChainWithoutData_IsInvalid) {
 	EXPECT_FALSE(Make4x4(3, false).IsValidMipLevelCount());

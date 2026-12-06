@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-10-31
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -22,6 +22,10 @@ namespace CE::Core {
 
 class CE_CORE_API FreeCameraController final: public I_CameraController {
 public:
+	/**
+	 * @brief Keeps the move and look settings
+	 * @param descriptor A descriptor holding a CameraFreeControllerDescriptor
+	 */
 	explicit FreeCameraController(const CameraControllerDescriptor& descriptor);
 
 	FreeCameraController(const FreeCameraController&) = delete;
@@ -32,10 +36,30 @@ public:
 	FreeCameraController& operator = (FreeCameraController&&) noexcept = default;
 
 public:
+	/**
+	 * @brief Starts looking from wherever the camera already looks, at rest
+	 * @param camera The camera to drive
+	 */
 	void OnAttach(Camera& camera) override;
+	/**
+	 * @brief Releases the cursor, if this controller captured it
+	 */
 	void OnDetach() override;
+	/**
+	 * @brief Updates the capture, then the look, the speed and the move, in that order
+	 * @param camera The camera to move
+	 * @param deltaTime The seconds since the previous frame
+	 */
 	void OnUpdate(Camera& camera, f32 deltaTime) override;
+	/**
+	 * @brief Reads the input state every frame instead of reacting to events
+	 * @return bool Always false
+	 */
 	bool OnEvent(Events::I_Event&) override { return false; }
+	/**
+	 * @brief Which controller this is
+	 * @return Types::CameraController Free
+	 */
 	[[nodiscard]] Types::CameraController GetController() const override { return Types::CameraController::Free; }
 
 private:

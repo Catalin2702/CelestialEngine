@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/IO/FileSystem/FileSystem.hpp>
@@ -100,7 +100,7 @@ TEST(VirtualPathTest, Compose_StandardMount_RoundTripsThroughParse) {
 /**
  * @brief Test that a path composed from no mount is one Parse refuses
  * @details Compose does not validate: Mount::None spells as "", so the result has no mount, and the error surfaces
- *			where the path is used (any FileSystem call parses it).
+ *			where the path is used (any FileSystem call parses it)
  */
 TEST(VirtualPathTest, Compose_NoneMount_IsInvalidPath) {
 	EXPECT_EQ(VirtualPath::Parse(VirtualPath::Compose(Mount::None, "imgui.ini")).error(), FileSystemError::InvalidPath);

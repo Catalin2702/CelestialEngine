@@ -4,11 +4,11 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-03
+// Updated: 2026-12-06
 //
 
 // Two halves. AwaiterTest gives the awaiter a fake operation, whose completion the test calls by hand: no thread, every
-// step in order. JobSystemRunTest awaits real jobs: the work on a worker, the rest of the coroutine in a Drain.
+// step in order. JobSystemRunTest awaits real jobs: the work on a worker, the rest of the coroutine in a Drain
 
 #include <CelestialEngine/Async/Coroutine/Awaiter.hpp>
 #include <CelestialEngine/Async/Coroutine/Task.hpp>
@@ -35,18 +35,21 @@ using CE::Async::Task;
 
 namespace {
 
-/// Long enough for a loaded CI machine, short enough that a hang fails the test instead of the job.
+/// Long enough for a loaded CI machine, short enough that a hang fails the test instead of the job
 constexpr auto Timeout = std::chrono::seconds(5);
 
-/// A local of the coroutine that says when it is destroyed: the frame goes with it.
+/// A local of the coroutine that says when it is destroyed: the frame goes with it
 struct Sentinel {
 	bool& destroyed;
+	/**
+	 * @brief Records that the coroutine's frame is gone
+	 */
 	~Sentinel() { destroyed = true; }
 };
 
 /**
  * @brief An operation that only keeps its completion, for the test to call
- * @details What Start receives is what a real operation would call on the main thread; here the test calls it.
+ * @details What Start receives is what a real operation would call on the main thread; here the test calls it
  */
 template <typename Result>
 struct FakeOperation {
@@ -55,6 +58,10 @@ struct FakeOperation {
 	unsigned starts = 0;
 	Completion completion;
 
+	/**
+	 * @brief An awaiter on this operation: awaiting it keeps the completion for the test and counts the start
+	 * @return Awaiter<Result> The awaiter
+	 */
 	[[nodiscard]] Awaiter<Result> Await() {
 		return Awaiter<Result>{[this](Completion received) {
 			++starts;
@@ -64,17 +71,26 @@ struct FakeOperation {
 	}
 };
 
-// The coroutines take references to the test's own locals, which outlive them; real code takes its parameters by value.
+// The coroutines take references to the test's own locals, which outlive them; real code takes its parameters by value
 
+/**
+ * @brief Awaits one int and stores it
+ */
 Task AwaitInt(FakeOperation<int>& operation, std::optional<int>& received) {
 	received = co_await operation.Await();
 }
 
+/**
+ * @brief Awaits a void operation and records that the body went on
+ */
 Task AwaitVoid(FakeOperation<void>& operation, bool& resumed) {
 	co_await operation.Await();
 	resumed = true;
 }
 
+/**
+ * @brief Awaits an int and then a string, and records each step
+ */
 Task AwaitTwice(FakeOperation<int>& first, FakeOperation<std::string>& second, std::vector<std::string>& steps) {
 	const int number = co_await first.Await();
 	steps.push_back(std::to_string(number));
@@ -163,7 +179,7 @@ namespace {
 /**
  * @brief Test fixture for co_await JobSystem::Run
  * @details Owns the MainThreadQueue, declared before any system a test builds, so it outlives it as the application's
- *			does.
+ *			does
  */
 class JobSystemRunTest: public ::testing::Test {
 protected:
@@ -182,7 +198,9 @@ protected:
 		return true;
 	}
 
-	/// Waits until the workers have run everything queued, without draining anything.
+	/**
+	 * @brief Waits until the workers have run everything queued, without draining anything
+	 */
 	static bool WaitUntilRun(const JobSystem& jobs) {
 		const auto deadline = std::chrono::steady_clock::now() + Timeout;
 		while (jobs.GetPendingCount() != 0) {
@@ -197,7 +215,7 @@ protected:
 	MainThreadQueue _queue;
 };
 
-/// What a coroutine saw: where its work ran, where its body went on, and what it got.
+/// What a coroutine saw: where its work ran, where its body went on, and what it got
 struct Observed {
 	std::thread::id workThread;
 	std::thread::id bodyThread;
@@ -207,10 +225,13 @@ struct Observed {
 	bool frameDestroyed = false;
 };
 
+/**
+ * @brief Runs one job and records where the work and the body ran
+ */
 Task AwaitJob(JobSystem& jobs, Observed& observed) {
 	const Sentinel sentinel{observed.frameDestroyed};
 
-	// The work writes only what the test reads after the job is over; the body runs on the main thread.
+	// The work writes only what the test reads after the job is over; the body runs on the main thread
 	observed.result = co_await jobs.Run(JobPriority::Normal, [&observed] {
 		observed.workThread = std::this_thread::get_id();
 		observed.workRan = true;
@@ -221,16 +242,22 @@ Task AwaitJob(JobSystem& jobs, Observed& observed) {
 	observed.resumed = true;
 }
 
+/**
+ * @brief Runs a void job and records that the body went on
+ */
 Task AwaitVoidJob(JobSystem& jobs, std::atomic<bool>& workRan, bool& resumed) {
 	co_await jobs.Run(JobPriority::Normal, [&workRan] { workRan = true; });
 	resumed = true;
 }
 
+/**
+ * @brief Runs two jobs, the second on the first one's result
+ */
 Task AwaitChain(JobSystem& jobs, std::vector<int>& results) {
 	const int first = co_await jobs.Run(JobPriority::Normal, [] { return 1; });
 	results.push_back(first);
 
-	// The second job uses the first one's result, captured by value as any work must.
+	// The second job uses the first one's result, captured by value as any work must
 	const int second = co_await jobs.Run(JobPriority::Normal, [first] { return first + 1; });
 	results.push_back(second);
 }
@@ -295,7 +322,7 @@ TEST_F(JobSystemRunTest, Run_Chained) {
 
 /**
  * @brief Test that cancelling the task before its job starts cancels the job: the work never runs
- * @details Paused, so the job is still waiting when the task's frame - and the awaiter's JobHandle in it - is destroyed.
+ * @details Paused, so the job is still waiting when the task's frame - and the awaiter's JobHandle in it - is destroyed
  */
 TEST_F(JobSystemRunTest, Cancel_BeforeTheWork_SkipsTheWork) {
 	JobSystem jobs{1, _queue};

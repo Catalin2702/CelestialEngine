@@ -4,13 +4,13 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-26
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-06
 #
 
 cmake_minimum_required(VERSION 4.1)
 
 # SPIRV-Cross: reads SPIR-V and writes it back out as source in another shading language (MSL, GLSL, HLSL), and
-# answers questions about it (reflection). One package per back end; the core is pulled in by each of them.
+# answers questions about it (reflection). One package per back end; the core is pulled in by each of them
 find_package(spirv_cross_core CONFIG REQUIRED)
 find_package(spirv_cross_glsl CONFIG REQUIRED)
 find_package(spirv_cross_msl CONFIG REQUIRED)
@@ -32,5 +32,5 @@ target_link_libraries(CE_Vendor_SpirvCross INTERFACE
 	spirv-cross-msl
 )
 
-# Same rule as glslang: a build tool's dependency, kept out of the engine.
+# Same rule as glslang: a build tool's dependency, kept out of the engine
 ce_restrict_link(CE_Vendor_SpirvCross ALLOWED CE_ShaderCompiler)

@@ -32,7 +32,7 @@ namespace Detail {
  * @struct WhenAllState
  * @brief What the chains of one WhenAll share: a slot for each result, and how many are still running
  * @details Each chain writes only its own slot, from whichever worker finishes it; the one that brings the count to
- *			zero is the last, and the only one to read them all.
+ *			zero is the last, and the only one to read them all
  */
 template <typename Result>
 struct WhenAllState {
@@ -48,8 +48,8 @@ struct WhenAllState {
  * @param chains What to run side by side - a material's textures - all ending in the same MainThreadQueue; not empty
  * @return Chain The results, one per chain, once the last one has finished: every chain runs to its end, an error
  *		   included, since each Result says for itself whether it failed. Lazy, like any chain, and cancelled as one:
- *		   every chain in it gets the same stop token.
- * @details Waiting costs no thread: the chain that finishes last goes on with the next step, on the worker it ran on.
+ *		   every chain in it gets the same stop token
+ * @details Waiting costs no thread: the chain that finishes last goes on with the next step, on the worker it ran on
  */
 template <typename Result>
 [[nodiscard]] Chain<std::vector<Result>> WhenAll(std::vector<Chain<Result>> chains) {
@@ -71,7 +71,7 @@ template <typename Result>
 				chains[index]._launch(stopToken, [state, index](Result result) {
 					state->results[index].emplace(std::move(result));
 
-					// acq_rel: this chain's write is published (release), and the last one sees every other's (acquire).
+					// acq_rel: this chain's write is published (release), and the last one sees every other's (acquire)
 					if (state->remaining.fetch_sub(1, std::memory_order_acq_rel) != 1)
 						return;
 

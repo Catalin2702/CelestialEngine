@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-04
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -29,7 +29,7 @@ namespace Detail {
 
 // The dispatchers are templates, so their bodies are compiled in every translation unit that uses them - client code
 // included, where the engine's CE_CORE_* macros do not exist (CelestialEngine/Define/CoreLog.hpp). Their messages go through these two
-// functions instead, defined in Dispatcher.cpp inside the engine, where the core logger is in reach.
+// functions instead, defined in Dispatcher.cpp inside the engine, where the core logger is in reach
 
 /**
  * @brief Reports, on the core logger, a Bind refused because a delegate is already bound
@@ -50,7 +50,7 @@ CE_UTILITY_API void ReportDelegateAlreadyBound();
  * @tparam Args Argument types the bound delegate is invoked with
  * @details Holds exactly one EventDelegate: Bind refuses to overwrite an existing binding (logs a warning),
  *			Dispatch is a no-op while unbound. Used for the raw native event channels (view/window callbacks) that
- *			feed the event hub, where exactly one receiver is expected.
+ *			feed the event hub, where exactly one receiver is expected
  */
 template <typename... Args>
 class UnicastDispatcher {
@@ -60,7 +60,7 @@ public:
 public:
 	// Declared explicitly rather than left implicit: the dispatchers are held by value inside movable owners
 	// (GlfwWindow, CocoaWindow, ...), and a move that is not noexcept would silently degrade into a copy inside
-	// std::vector and friends. Copies stay available - a dispatcher is just a delegate holder, cheap and trivially copyable.
+	// std::vector and friends. Copies stay available - a dispatcher is just a delegate holder, cheap and trivially copyable
 	UnicastDispatcher() = default;
 	UnicastDispatcher(const UnicastDispatcher&) = default;
 	UnicastDispatcher(UnicastDispatcher&&) noexcept = default;
@@ -73,7 +73,7 @@ public:
 	/**
 	 * @brief Binds the listener delegate
 	 * @param delegate The delegate to invoke on Dispatch
-	 * @details Refuses (with a warning) if a delegate is already bound: Unbind first to rebind.
+	 * @details Refuses (with a warning) if a delegate is already bound: Unbind first to rebind
 	 */
 	void Bind(DelegateType delegate) {
 		if (IsBound()) [[unlikely]] {
@@ -93,7 +93,7 @@ public:
 
 	/**
 	 * @brief Invokes the bound delegate with the given arguments
-	 * @details No-op while unbound.
+	 * @details No-op while unbound
 	 */
 	void Dispatch(Args... args) const {
 		if (not IsBound()) [[unlikely]]
@@ -118,7 +118,7 @@ private:
  * @tparam R Return type of the bound callback
  * @tparam Args Argument types the bound callback is invoked with
  * @details Unlike UnicastDispatcher, Execute must produce a result: invoking it while unbound throws instead of
- *			silently doing nothing.
+ *			silently doing nothing
  */
 template <typename R, typename... Args>
 class CallbackDispatcher {
@@ -138,7 +138,7 @@ public:
 	/**
 	 * @brief Binds the callback delegate
 	 * @param callback The callback to invoke on Execute
-	 * @details Refuses (with a warning) if a callback is already bound: Unbind first to rebind.
+	 * @details Refuses (with a warning) if a callback is already bound: Unbind first to rebind
 	 */
 	void Bind(CallbackType callback) {
 		if (IsBound()) [[unlikely]] {
@@ -159,7 +159,7 @@ public:
 	/**
 	 * @brief Invokes the bound callback and returns its result
 	 * @return R The callback's return value
-	 * @details Throws std::runtime_error if no callback is bound: a missing result cannot be silently ignored.
+	 * @details Throws std::runtime_error if no callback is bound: a missing result cannot be silently ignored
 	 */
 	R Execute(Args... args) {
 		if (not IsBound()) [[unlikely]]
@@ -198,7 +198,7 @@ template <typename... Args> class MulticastDispatcher;
  *			**The dispatcher must outlive the Subscription.** Nothing here can check that - the token holds a raw
  *			pointer, deliberately, because weak tracking would cost an allocation per subscription. In this engine the
  *			hub belongs to the Application and is destroyed after everything that subscribes to it, which is what
- *			makes the raw pointer safe.
+ *			makes the raw pointer safe
  */
 class Subscription {
 public:
@@ -220,16 +220,25 @@ public:
 	Subscription(const Subscription&) = delete;
 	Subscription& operator = (const Subscription&) = delete;
 
+	/**
+	 * @brief Takes the subscription over; the moved-from token holds none
+	 * @param other The token to move from
+	 */
 	Subscription(Subscription&& other) noexcept:
 		_dispatcher(std::exchange(other._dispatcher, nullptr)),
 		_handle(std::exchange(other._handle, 0)),
 		_unsubscribe(std::exchange(other._unsubscribe, nullptr)) {}
 
+	/**
+	 * @brief Unsubscribes what this token held, then takes the other's subscription over
+	 * @param other The token to move from
+	 * @return Subscription& This token
+	 */
 	Subscription& operator = (Subscription&& other) noexcept {
 		if (this == &other) [[unlikely]]
 			return *this;
 
-		// Releases what this token held before taking the other's: assigning over a live subscription must not leak it.
+		// Releases what this token held before taking the other's: assigning over a live subscription must not leak it
 		Reset();
 
 		_dispatcher = std::exchange(other._dispatcher, nullptr);
@@ -239,13 +248,16 @@ public:
 		return *this;
 	}
 
+	/**
+	 * @brief Unsubscribes, if the token still holds a subscription
+	 */
 	~Subscription() { Reset(); }
 
 public:
 	/**
 	 * @brief Cancels the subscription now, instead of waiting for the destructor
 	 * @details Safe to call on an empty token, and safe to call twice. Called from inside a handler it is deferred by
-	 *			the dispatcher to the end of the dispatch, like any other Unsubscribe.
+	 *			the dispatcher to the end of the dispatch, like any other Unsubscribe
 	 */
 	void Reset() {
 		if (_unsubscribe)
@@ -274,7 +286,7 @@ private:
  * @details Backbone of the event hub: every hub channel is a MulticastDispatcher that delivers each event to all
  *			subscribers in subscription order (which is why subscription order matters, e.g. the input state must
  *			subscribe first). Subscribe/Unsubscribe issued while a Dispatch is running are deferred and flushed at the
- *			end of it, so handlers may safely (un)subscribe from within a callback.
+ *			end of it, so handlers may safely (un)subscribe from within a callback
  */
 template <typename... Args>
 class MulticastDispatcher {
@@ -289,9 +301,13 @@ public:
 
 	MulticastDispatcher& operator = (const MulticastDispatcher&) = default;
 
-	// Written out instead of defaulted only for the assert: moving a dispatcher while Dispatch is walking _callbacks
-	// would leave that loop iterating a moved-from vector. The handle counter is carried over (not reset) so tokens
-	// handed out before the move never collide with tokens handed out after it.
+	/**
+	 * @brief Takes the callbacks and the pending changes over, and carries the handle counter on
+	 * @param other The dispatcher to move from; must not be dispatching
+	 * @details Written out instead of defaulted only for the assert: moving a dispatcher while Dispatch is walking
+	 *			_callbacks would leave that loop iterating a moved-from vector. The handle counter is carried over (not
+	 *			reset) so tokens handed out before the move never collide with tokens handed out after it
+	 */
 	MulticastDispatcher(MulticastDispatcher&& other) noexcept:
 		_callbacks(std::move(other._callbacks)),
 		_pendingAdds(std::move(other._pendingAdds)),
@@ -300,6 +316,11 @@ public:
 		assert(not other._isDispatching and "MulticastDispatcher: moved while dispatching");
 	}
 
+	/**
+	 * @brief Takes the other's callbacks over, as the move constructor
+	 * @param other The dispatcher to move from; must not be dispatching
+	 * @return MulticastDispatcher& This dispatcher
+	 */
 	MulticastDispatcher& operator = (MulticastDispatcher&& other) noexcept {
 		if (this == &other) [[unlikely]]
 			return *this;
@@ -319,7 +340,7 @@ public:
 	 * @brief Adds a subscriber
 	 * @param delegate The delegate to invoke on every Dispatch
 	 * @return Handle Token identifying the subscription, needed to Unsubscribe
-	 * @details Deferred to the end of the dispatch if called from within a handler.
+	 * @details Deferred to the end of the dispatch if called from within a handler
 	 */
 	Handle Subscribe(DelegateType delegate) {
 		const auto handle = _handle++;
@@ -338,7 +359,7 @@ public:
 	 * @param delegate The delegate to invoke on every Dispatch
 	 * @return Subscription Owning token; letting it die unsubscribes
 	 * @details Preferred over Subscribe wherever the subscription has an owner with a lifetime - which is every
-	 *			subscriber in the engine. The raw Subscribe stays for the cases that genuinely outlive their holder.
+	 *			subscriber in the engine. The raw Subscribe stays for the cases that genuinely outlive their holder
 	 */
 	[[nodiscard]] Subscription SubscribeScoped(DelegateType delegate) {
 		return Subscription{*this, Subscribe(delegate)};
@@ -347,7 +368,7 @@ public:
 	/**
 	 * @brief Removes a subscriber by its handle
 	 * @param handle Token returned by Subscribe
-	 * @details Deferred to the end of the dispatch if called from within a handler; unknown handles are ignored.
+	 * @details Deferred to the end of the dispatch if called from within a handler; unknown handles are ignored
 	 */
 	void Unsubscribe(const Handle handle) {
 		if (_isDispatching) [[unlikely]]
@@ -359,7 +380,7 @@ public:
 	/**
 	 * @brief Invokes every subscribed delegate, in subscription order, with the given arguments
 	 * @details Subscriptions added during the dispatch are not invoked for the current event; pending
-	 *			additions/removals are flushed once the iteration completes.
+	 *			additions/removals are flushed once the iteration completes
 	 */
 	void Dispatch(Args... args) {
 		_isDispatching = true;

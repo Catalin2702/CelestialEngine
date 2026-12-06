@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-02-15
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-02
+# Updated: 2026-12-06
 #
 
 # The engine's build entry point: CE_Config and CE_Internal, the output layout (Out/, Modules/), the module
@@ -20,10 +20,10 @@
 # Engine/CMakeLists.txt includes it too, for a project that only adds the engine directory - the include guard makes
 # that second inclusion free. Paths inside the engine are taken from CE_ENGINE_ROOT_DIR, never from CMAKE_SOURCE_DIR,
 # which is the top-level project's directory: the engine need not be the repository it is built from. The build
-# outputs, on the other hand, deliberately follow the top-level project (CMAKE_BINARY_DIR).
+# outputs, on the other hand, deliberately follow the top-level project (CMAKE_BINARY_DIR)
 include_guard(GLOBAL)
 
-# Where the engine lives, whoever includes it. Cached (internal) so sibling directories of the engine see them too.
+# Where the engine lives, whoever includes it. Cached (internal) so sibling directories of the engine see them too
 get_filename_component(_ce_engine_root "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 set(CE_ENGINE_ROOT_DIR "${_ce_engine_root}" CACHE INTERNAL "CelestialEngine's Engine/ directory")
 set(CE_ENGINE_CMAKE_DIR "${CMAKE_CURRENT_LIST_DIR}" CACHE INTERNAL "CelestialEngine's Engine/CMake/ directory")
@@ -38,13 +38,13 @@ set(CMAKE_CXX_STANDARD 23)
 # (a clang-scan-deps step per file plus a ninja dyndep file per target). When those dyndep files are
 # regenerated, ninja only discovers mid-build that the objects are dirty: a full build linked the
 # libraries BEFORE recompiling their objects, so the very next build (the one an IDE runs before
-# launching) relinked every module again. Turning the scan off removes the dyndep step altogether.
+# launching) relinked every module again. Turning the scan off removes the dyndep step altogether
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 # Where every executable is built: <build>/Out/<config>/[<subfolder>]. Each toolchain (and each restricted backend
 # selection) has a build tree of its own (.exclude/build/<preset>), so this is already one folder per toolchain and per
 # configuration: nothing is copied anywhere else after the build. Shipping a build to another machine is a separate,
-# explicit step (see docs/roadmap/Distribution.md), not a side effect of compiling.
+# explicit step (see docs/roadmap/Distribution.md), not a side effect of compiling
 set(CE_BUILD_OUTPUT_DIR "${CMAKE_BINARY_DIR}/Out/$<CONFIG>")
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CE_BUILD_OUTPUT_DIR}")
@@ -57,7 +57,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
 # The backend selection should already be resolved: the top-level CMakeLists.txt includes CERenderBackends.cmake before
 # project(), because that is the only point where it can still tell vcpkg which optional dependencies to install. A
 # project that skipped it gets the selection resolved here instead - the build works, but vcpkg has already installed
-# whatever its manifest lists, glad and GLFW included.
+# whatever its manifest lists, glad and GLFW included
 if (NOT DEFINED CE_RENDER_DEFAULT_BACKEND)
 	message(WARNING "CE_RENDER_BACKENDS was not resolved before project(): resolving it now, too late to select the vcpkg features. Include ${CMAKE_CURRENT_LIST_DIR}/CERenderBackends.cmake before project() in the top-level CMakeLists.txt.")
 	include("${CMAKE_CURRENT_LIST_DIR}/CERenderBackends.cmake")
@@ -77,14 +77,14 @@ if (NOT TARGET CE_Config)
 
 		# Graphics and window backends compiled in, 0 or 1 like the platform macros above (see CERenderBackends.cmake).
 		# On the INTERFACE, not private to the engine: the public umbrella headers include a backend's headers only when
-		# it exists, so every consumer has to agree with the engine on which ones do.
+		# it exists, so every consumer has to agree with the engine on which ones do
 		CE_RENDER_OPENGL=$<BOOL:${CE_RENDER_OPENGL}>
 		CE_RENDER_METAL=$<BOOL:${CE_RENDER_METAL}>
 		CE_RENDER_VULKAN=$<BOOL:${CE_RENDER_VULKAN}>
 		CE_RENDER_DIRECTX11=$<BOOL:${CE_RENDER_DIRECTX11}>
 		CE_RENDER_DIRECTX12=$<BOOL:${CE_RENDER_DIRECTX12}>
 
-		# A bare GraphicsApi enumerator name (OpenGL, Metal, ...), spliced in as Types::GraphicsApi::CE_RENDER_DEFAULT_API.
+		# A bare GraphicsApi enumerator name (OpenGL, Metal, ...), spliced in as Types::GraphicsApi::CE_RENDER_DEFAULT_API
 		CE_RENDER_DEFAULT_API=${CE_RENDER_DEFAULT_BACKEND}
 
 		CE_WINDOW_GLFW=$<BOOL:${CE_WINDOW_GLFW}>
@@ -102,7 +102,7 @@ if (NOT TARGET CE_Config)
 	target_compile_options(CE_Config INTERFACE
 		# Match both Homebrew LLVM (ID "Clang") and the Xcode toolchain (ID "AppleClang"): with only "Clang" the Apple
 		# toolchain got NO optimization flags at all, leaving the custom Dist config (whose CMAKE_CXX_FLAGS_DIST default
-		# is empty, unlike Release) at -O0.
+		# is empty, unlike Release) at -O0
 		$<$<AND:$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>>,$<NOT:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>>:
 			$<$<CONFIG:Debug>:
 				-O0
@@ -158,7 +158,7 @@ endif ()
 
 # Marks a translation unit as part of the engine itself. Linked PRIVATE by every engine module and by the tests - never
 # by CE_Config, which reaches the client too. What it unlocks today is the CE_CORE_* logging macros (CelestialEngine/Define/CoreLog.hpp):
-# the core logger is the engine's voice, and a client writing to it would make the two indistinguishable in the output.
+# the core logger is the engine's voice, and a client writing to it would make the two indistinguishable in the output
 if (NOT TARGET CE_Internal)
 	add_library(CE_Internal INTERFACE)
 
@@ -194,7 +194,7 @@ function(ce_restrict_link LIBRARY)
 	endif ()
 endfunction()
 
-# Collects every buildsystem target defined in DIRECTORY and below.
+# Collects every buildsystem target defined in DIRECTORY and below
 function(_ce_collect_targets DIRECTORY OUT_VAR)
 	get_property(_targets DIRECTORY "${DIRECTORY}" PROPERTY BUILDSYSTEM_TARGETS)
 	get_property(_subdirectories DIRECTORY "${DIRECTORY}" PROPERTY SUBDIRECTORIES)
@@ -213,7 +213,7 @@ function(_ce_check_restricted_links)
 	foreach (_library IN LISTS _libraries)
 		get_property(_allowed GLOBAL PROPERTY "CE_RESTRICTED_LINK_ALLOWED_${_library}")
 		# The name as a whole link item: delimited by the start or end of the list, a ';', or the '>' / ':' of a
-		# generator expression around it ($<$<BOOL:...>:name>), so CE_Vendor_ImGui does not match CE_Vendor_ImGui_Glfw.
+		# generator expression around it ($<$<BOOL:...>:name>), so CE_Vendor_ImGui does not match CE_Vendor_ImGui_Glfw
 		string(REGEX REPLACE "([][+.*()^$?|\\\\])" "\\\\\\1" _escaped "${_library}")
 		set(_pattern "(^|[;:>])${_escaped}($|[;>])")
 
@@ -243,7 +243,7 @@ endfunction()
 # Base names of the engine's own SHARED library modules (no extension): the set every
 # executable delay-loads on Windows (see ce_enable_dll_bootstrap) and whose runtime artifact
 # (.dll / .so) is redirected into the DLL/ subfolder below, so Out/<config>/ only holds
-# executables.
+# executables
 set(CE_MODULE_DLL_NAMES
 	CE_Async
 	CE_Core
@@ -265,7 +265,7 @@ set(CE_MODULE_DLL_NAMES
 # dylibs, giving the process two contexts - the backend in CE_Apple would then look up its data in a
 # context CE_Core never draws into. Built SHARED there is exactly one, by construction rather than
 # by link order. It is likewise kept out of CE_MODULE_DLL_NAMES: it is not a delay-loadable CE
-# module.
+# module
 if (APPLE)
 	set(CE_APPLE_FRAMEWORK_MODULE_NAMES ${CE_MODULE_DLL_NAMES} CE_Apple CE_Vendor_ImGui)
 else ()
@@ -376,7 +376,7 @@ endfunction()
 # Usage: ce_apple_modules_copy_target("<dest dir>" OUT_VAR)
 function(ce_apple_modules_copy_target DEST_DIR OUT_TARGET)
 	# One copy target per destination folder, shared by every executable built into it. The name is
-	# derived from the (possibly $<CONFIG>-dependent) path so two different folders cannot collide.
+	# derived from the (possibly $<CONFIG>-dependent) path so two different folders cannot collide
 	string(MAKE_C_IDENTIFIER "${DEST_DIR}" DEST_ID)
 	set(COPY_TARGET "CE_AppleModules_${DEST_ID}")
 

@@ -4,11 +4,11 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 // Every umbrella of Core, on its own and together: each one has to compile with nothing included before it, and none
-// of them may clash with another. The checks below only prove that a type from each part is reachable through it.
+// of them may clash with another. The checks below only prove that a type from each part is reachable through it
 #include <CelestialEngine/Core/Hub/Hub.hpp>
 #include <CelestialEngine/Core/Layers/ImGui/ImGui.hpp>
 #include <CelestialEngine/Core/Layers/Layers.hpp>
@@ -40,7 +40,7 @@ TEST(CoreHeadersTest, Umbrellas_ExposeEverySubModule) {
 	EXPECT_TRUE(std::is_class_v<CE::Core::ForwardRenderer>);
 	EXPECT_TRUE(std::is_class_v<CE::Core::I_Window>);
 
-	// The backends' own types come along only when the backend is compiled in (CE_RENDER_BACKENDS).
+	// The backends' own types come along only when the backend is compiled in (CE_RENDER_BACKENDS)
 #if CE_WINDOW_GLFW
 	EXPECT_TRUE(std::is_class_v<CE::Core::GlfwEventHubDispatcher>);
 	EXPECT_TRUE(std::is_class_v<CE::Core::GlfwWindow>);
@@ -55,7 +55,7 @@ TEST(CoreHeadersTest, Umbrellas_ExposeEverySubModule) {
 /**
  * @brief Test that every window a renderer can draw into is an RHI surface
  * @details I_Renderer::MakeRenderer asks the window for its RHI::I_Surface; a window that is not one would only be
- *			found out at runtime, when the renderer is created.
+ *			found out at runtime, when the renderer is created
  */
 TEST(CoreHeadersTest, Windows_AreRhiSurfaces) {
 #if CE_WINDOW_GLFW

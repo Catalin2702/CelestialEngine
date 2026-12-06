@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Types/Render/PixelFormat.hpp"
@@ -54,7 +54,7 @@ u32 GetBytesPerPixel(const PixelFormat pixelFormat) {
 			return 4;
 
 		// Depth32FloatStencil8 is padded to 8 bytes by the driver: depth and stencil live in separate planes, so the
-		// footprint is the 4 bytes of depth plus a byte of stencil, rounded up.
+		// footprint is the 4 bytes of depth plus a byte of stencil, rounded up
 		case PixelFormat::Depth32FloatStencil8:
 		case PixelFormat::RGBA16Float:
 		case PixelFormat::RG32Float:

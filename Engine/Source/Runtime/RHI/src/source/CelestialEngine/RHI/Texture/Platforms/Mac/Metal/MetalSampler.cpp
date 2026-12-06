@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-27
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalSampler.hpp"
@@ -34,7 +34,7 @@ MetalSampler::MetalSampler(MTL::Device* nativeDevice, const SamplerDescriptor& d
 	samplerDescriptor->setTAddressMode(ToMetal(descriptor.addressV));
 
 	if (not descriptor.debugName.empty()) {
-		// NS::String::string reads up to a NUL, which a string_view does not promise: copy it into one that does.
+		// NS::String::string reads up to a NUL, which a string_view does not promise: copy it into one that does
 		const std::string label{descriptor.debugName};
 		samplerDescriptor->setLabel(NS::String::string(label.c_str(), NS::UTF8StringEncoding));
 	}

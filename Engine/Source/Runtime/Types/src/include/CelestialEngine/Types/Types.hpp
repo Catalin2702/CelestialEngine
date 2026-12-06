@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-05-26
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 /**
@@ -20,7 +20,7 @@
  *			`CE_CORE_INFO("{}", value)`, which then fails with a wall of fmt template errors - hence both, delegating
  *			to one switch so they can never disagree.
  *
- *			Flag enums (EventCategory) return an owning std::string naming the set, e.g. "Color|Depth".
+ *			Flag enums (EventCategory) return an owning std::string naming the set, e.g. "Color|Depth"
  */
 
 #pragma once

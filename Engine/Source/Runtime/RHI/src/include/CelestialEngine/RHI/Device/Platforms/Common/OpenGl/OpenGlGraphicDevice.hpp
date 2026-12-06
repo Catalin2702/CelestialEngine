@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -24,23 +24,64 @@ namespace CE::RHI {
 
 class CE_RHI_API OpenGlGraphicDevice final: public I_GraphicDeviceBase<Types::GraphicsApi::OpenGL> {
 public:
+	/**
+	 * @brief Deletes the device's framebuffer and uniform buffers
+	 */
 	~OpenGlGraphicDevice() override;
 
 public:
+	/**
+	 * @brief Creates a shader module
+	 * @param descriptor The stage and the engine's name for the shader
+	 * @return std::shared_ptr<I_ShaderModule> The module; null when it does not compile
+	 */
 	[[nodiscard]] std::shared_ptr<I_ShaderModule> CreateShaderModule(const ShaderModuleDescriptor& descriptor) override;
+	/**
+	 * @brief Creates a pipeline state
+	 * @param descriptor The shaders, vertex layout, blending and depth state
+	 * @return std::shared_ptr<I_PipelineState> The pipeline; null when it cannot be built
+	 */
 	[[nodiscard]] std::shared_ptr<I_PipelineState> CreatePipelineState(const PipelineDescriptor& descriptor) override;
+	/**
+	 * @brief Creates an index buffer and uploads the indices
+	 * @param indices The indices
+	 * @return std::shared_ptr<I_IndexBuffer> The buffer
+	 */
 	[[nodiscard]] std::shared_ptr<I_IndexBuffer> CreateIndexBuffer(std::span<const u32> indices) override;
+	/**
+	 * @brief Creates a vertex buffer and uploads the vertices
+	 * @param data The vertex data
+	 * @param layout How the attributes are laid out
+	 * @return std::shared_ptr<I_VertexBuffer> The buffer
+	 */
 	[[nodiscard]] std::shared_ptr<I_VertexBuffer> CreateVertexBuffer(std::span<const f32> data, const BufferLayout& layout) override;
 
+	/**
+	 * @brief Creates a texture
+	 * @param descriptor Size, format, usage, mip levels and initial data
+	 * @return std::shared_ptr<I_Texture> The texture
+	 */
 	[[nodiscard]] std::shared_ptr<I_Texture> CreateTexture(const TextureDescriptor& descriptor) override;
 
+	/**
+	 * @brief Creates a sampler
+	 * @param descriptor Filters and address modes
+	 * @return std::shared_ptr<I_Sampler> The sampler
+	 */
 	[[nodiscard]] std::shared_ptr<I_Sampler> CreateSampler(const SamplerDescriptor& descriptor) override;
 
+	/**
+	 * @brief Opens a render pass
+	 * @param descriptor The targets, load and store actions
+	 * @return std::unique_ptr<I_CommandEncoder> The encoder that records the pass
+	 */
 	[[nodiscard]] std::unique_ptr<I_CommandEncoder> BeginRenderPass(const RenderPassDescriptor& descriptor) override;
 
 public:
-	/// Clip space runs from -1 at the near plane to 1 at the far one here; the projection matrix has to be built for
-	/// that range, and this is the only object that can say so without naming the API somewhere else.
+	/**
+	 * @brief Clip space runs from -1 at the near plane to 1 at the far one here; the projection matrix has to be built
+	 *			for that range, and this is the only object that can say so without naming the API somewhere else
+	 */
 	[[nodiscard]] Types::ClipConvention GetClipConvention() const override { return Types::ClipConvention::NegativeOneToOne; }
 
 private:

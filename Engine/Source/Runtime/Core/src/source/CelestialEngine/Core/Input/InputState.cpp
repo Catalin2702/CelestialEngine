@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-22
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Core/Input/InputState.hpp"
@@ -17,8 +17,13 @@
 
 namespace CE::Core {
 
-// Map a key/button code to its bitset index; returns false for Unknown or out-of-range codes so
-// bogus platform codes can never touch (or read) the state.
+/**
+ * @brief Map a key/button code to its bitset index; returns false for Unknown or out-of-range codes so bogus platform
+ *			codes can never touch (or read) the state
+ * @param keyCode The key
+ * @param outIndex Where the index is written
+ * @return bool False for Unknown or an out-of-range code
+ */
 static bool KeyIndex(const Types::KeyboardKeyCode keyCode, std::size_t& outIndex) {
 	if (keyCode == Types::KeyboardKeyCode::Unknown) [[unlikely]]
 		return false;
@@ -31,6 +36,12 @@ static bool KeyIndex(const Types::KeyboardKeyCode keyCode, std::size_t& outIndex
 	return true;
 }
 
+/**
+ * @brief Maps a mouse button code to its bitset index; Unknown or out-of-range codes never touch the state
+ * @param buttonCode The button
+ * @param outIndex Where the index is written
+ * @return bool False for Unknown or an out-of-range code
+ */
 static bool ButtonIndex(const Types::MouseButtonCode buttonCode, std::size_t& outIndex) {
 	if (buttonCode == Types::MouseButtonCode::Unknown) [[unlikely]]
 		return false;
@@ -69,7 +80,7 @@ bool InputState::AreKeysDown(std::span<const Types::KeyboardKeyCode> keys) const
 
 bool InputState::IsShortcutJustPressed(std::span<const Types::KeyboardKeyCode> keys) const {
 	// All held, and one of them went down this frame: fires once per press whichever key completes the chord, and not
-	// again on the following frames while it stays held.
+	// again on the following frames while it stays held
 	return AreKeysDown(keys) and std::ranges::any_of(keys, [this](const Types::KeyboardKeyCode key) {
 		return IsKeyJustPressed(key);
 	});
@@ -104,7 +115,7 @@ void InputState::SetCursorMode(const Types::CursorMode cursorMode) {
 	if (_window)
 		_window->SetCursorMode(cursorMode);
 
-	// The same rebase a focus loss does: the first position after the switch becomes the delta's origin.
+	// The same rebase a focus loss does: the first position after the switch becomes the delta's origin
 	_hasMousePosition = false;
 }
 
@@ -116,24 +127,24 @@ void InputState::EndFrame() {
 	_scrollDeltaX = 0.0f;
 	_scrollDeltaY = 0.0f;
 
-	// The position the next frame's delta is measured from.
+	// The position the next frame's delta is measured from
 	_previousMouseX = _mouseX;
 	_previousMouseY = _mouseY;
 }
 
 void InputState::Reset() {
-	// Report the force-released keys/buttons as just-released so subscribers still see the transition.
+	// Report the force-released keys/buttons as just-released so subscribers still see the transition
 	_keysJustReleased |= _keysDown;
 	_keysDown.reset();
 
 	_buttonsJustReleased |= _buttonsDown;
 	_buttonsDown.reset();
 
-	// The cursor moves elsewhere while the window is unfocused: its first position back must not count as motion.
+	// The cursor moves elsewhere while the window is unfocused: its first position back must not count as motion
 	_hasMousePosition = false;
 
 	// A captured cursor is detached from the mouse process-wide on macOS: kept captured, it would stay hidden and frozen
-	// over whatever application the user switched to.
+	// over whatever application the user switched to
 	SetCursorMode(Types::CursorMode::Normal);
 }
 
@@ -142,7 +153,7 @@ void InputState::_OnKeyPressed(const Events::KeyPressedEvent& event) {
 	if (not KeyIndex(event.GetKeyCode(), index))
 		return;
 
-	// OS key repeats re-fire KeyPressed while the key is held: they must not re-trigger "just pressed".
+	// OS key repeats re-fire KeyPressed while the key is held: they must not re-trigger "just pressed"
 	if (event.GetRepeatCount() == 0 and not _keysDown[index])
 		_keysJustPressed[index] = true;
 
@@ -183,7 +194,7 @@ void InputState::_OnMouseButtonReleased(const Events::MouseButtonReleasedEvent& 
 }
 
 void InputState::_OnMouseDragged(const Events::MouseDraggedEvent& event) {
-	// Some backends deliver no move events while a button is held, so drags are the only position source during one.
+	// Some backends deliver no move events while a button is held, so drags are the only position source during one
 	_SetMousePosition(event.GetX(), event.GetY());
 }
 

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-16
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -63,7 +63,7 @@ enum class EventType: u8 {
  * @brief Bit flags for event categories
  * @details Categories are used to filter and route events efficiently.
  *			Multiple categories can be combined using bitwise OR.
- *			Each category is a single bit, allowing for efficient filtering.
+ *			Each category is a single bit, allowing for efficient filtering
  */
 enum class EventCategory: u8 {
 	None = 0,
@@ -76,18 +76,42 @@ enum class EventCategory: u8 {
 	EventCategoryWindow = BIT(6),     ///< Window-related events
 };
 
+/**
+ * @brief The flags set in both
+ * @param x The first set
+ * @param y The second set
+ * @return EventCategory Their intersection
+ */
 constexpr EventCategory operator & (EventCategory x, EventCategory y) {
 	return static_cast<EventCategory>(static_cast<u8>(x) & static_cast<u8>(y));
 }
 
+/**
+ * @brief The flags set in either
+ * @param x The first set
+ * @param y The second set
+ * @return EventCategory Their union
+ */
 constexpr EventCategory operator | (EventCategory x, EventCategory y) {
 	return static_cast<EventCategory>(static_cast<u8>(x) | static_cast<u8>(y));
 }
 
+/**
+ * @brief The flags set in exactly one
+ * @param x The first set
+ * @param y The second set
+ * @return EventCategory Their symmetric difference
+ */
 constexpr EventCategory operator ^ (EventCategory x, EventCategory y) {
 	return static_cast<EventCategory>(static_cast<u8>(x) ^ static_cast<u8>(y));
 }
 
+/**
+ * @brief Whether the two sets share a flag
+ * @param x The first set
+ * @param y The second set
+ * @return bool True when x & y is not None
+ */
 constexpr bool HasAnyFlags(const EventCategory x, const EventCategory y) {
 	return (x & y) != EventCategory::None;
 }
@@ -97,7 +121,7 @@ constexpr bool HasAnyFlags(const EventCategory x, const EventCategory y) {
  * @param eventType The value to name
  * @return std::string_view The enumerator's name, or "Unknown" for a value outside the enum
  * @details Not the same string as I_Event::GetName(): this names the type, that names the instance and may carry
- *			the event's payload with it.
+ *			the event's payload with it
  */
 constexpr std::string_view format_as(const EventType eventType) {
 	switch (eventType) {
@@ -130,7 +154,7 @@ constexpr std::string_view format_as(const EventType eventType) {
  * @return std::string A '|'-separated list of the categories set, or "None" when none is
  * @details Returns an owning string because a category mask is a set: an input event is Input|Keyboard, and there is
  *			no single name to look up. The EventCategory prefix the enumerators carry is dropped, so the result reads
- *			"Input|Keyboard" rather than "EventCategoryInput|EventCategoryKeyboard".
+ *			"Input|Keyboard" rather than "EventCategoryInput|EventCategoryKeyboard"
  */
 inline std::string format_as(const EventCategory eventCategory) {
 	std::string name;
@@ -159,7 +183,7 @@ inline std::string format_as(const EventCategory eventCategory) {
  * @brief Base interface class for all events in the engine
  * @details Abstract base class that defines the interface for all event types.
  *			Events are immutable once created and can be dispatched to handlers.
- *			The event system uses a polling mechanism where events are processed immediately.
+ *			The event system uses a polling mechanism where events are processed immediately
  */
 class CE_EVENTS_API I_Event {
 protected:
@@ -202,7 +226,7 @@ public:
 	 * @brief Converts the event to a string representation
 	 * @return std::string String representation of the event
 	 * @details Default implementation returns the event name. Can be overridden
-	 *			for more detailed string representations.
+	 *			for more detailed string representations
 	 */
 	[[nodiscard]] virtual std::string ToString() const { return GetName(); }
 
@@ -255,6 +279,12 @@ inline std::string format_as(const I_Event& event) {
 
 template <>
 struct std::formatter<CE::Events::EventType>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the EventType as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::Events::EventType value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}
@@ -262,6 +292,12 @@ struct std::formatter<CE::Events::EventType>: std::formatter<std::string_view> {
 
 template <>
 struct std::formatter<CE::Events::EventCategory>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the EventCategory as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::Events::EventCategory value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}

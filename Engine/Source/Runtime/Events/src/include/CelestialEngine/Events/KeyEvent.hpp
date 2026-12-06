@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-16
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -28,7 +28,7 @@ namespace CE::Events {
  * @brief Template base class for all keyboard events
  * @tparam T Type of the key code (int for key press/release, unsigned int for typed characters)
  * @details Abstract base class that provides common functionality for keyboard events.
- *			All keyboard events store a key code and belong to both the Keyboard and Input categories.
+ *			All keyboard events store a key code and belong to both the Keyboard and Input categories
  */
 template <typename T>
 class I_KeyEvent: public I_Event {
@@ -39,7 +39,7 @@ public:
 	 */
 	[[nodiscard]] T GetKeyCode() const { return _keyCode; }
 
-	// Every specialisation is the base of an exported key event, whose vtable instantiates this override on any compiler.
+	// Every specialisation is the base of an exported key event, whose vtable instantiates this override on any compiler
 	EVENT_CLASS_CATEGORY(EventCategory::EventCategoryKeyboard | EventCategory::EventCategoryInput) // NOLINT(portability-template-virtual-member-function)
 
 protected:
@@ -59,7 +59,7 @@ protected:
 /**
  * @brief Type alias for keyboard key codes used in key events
  * @details This alias simplifies the type used for key codes in keyboard events, making it clear that these events are specifically related to keyboard input.
- *			It uses the KeyboardKeyCodes enum defined in the Types namespace, which provides a standardized set of key codes across the application.
+ *			It uses the KeyboardKeyCodes enum defined in the Types namespace, which provides a standardized set of key codes across the application
  */
 using KeyType = Types::KeyboardKeyCode;
 using KeyCharType = unsigned int; ///< Unicode code point of a typed character (as delivered by the platform)
@@ -69,7 +69,7 @@ using KeyCharType = unsigned int; ///< Unicode code point of a typed character (
  * @brief Event triggered when a keyboard key is pressed
  * @details Contains the key code and repeat count. When a key is held down,
  *			this event may be generated multiple times with incrementing repeat counts.
- *			A repeat count of 0 indicates the initial press, values > 0 indicate repeats.
+ *			A repeat count of 0 indicates the initial press, values > 0 indicate repeats
  */
 class CE_EVENTS_API KeyPressedEvent: public I_KeyEvent<KeyType> {
 public:
@@ -104,7 +104,7 @@ private:
  * @class KeyReleasedEvent
  * @brief Event triggered when a keyboard key is released
  * @details Contains the key code of the released key. This event is generated
- *			when the user releases a previously pressed key.
+ *			when the user releases a previously pressed key
  */
 class CE_EVENTS_API KeyReleasedEvent: public I_KeyEvent<KeyType> {
 public:
@@ -131,7 +131,7 @@ public:
  * @brief Event triggered when a character is typed
  * @details This event is used for text input and contains the Unicode code point
  *			of the typed character. Unlike KeyPressedEvent, this handles character
- *			input after keyboard layout processing and is suitable for text entry.
+ *			input after keyboard layout processing and is suitable for text entry
  */
 class CE_EVENTS_API KeyTypedEvent: public I_KeyEvent<KeyCharType> {
 public:

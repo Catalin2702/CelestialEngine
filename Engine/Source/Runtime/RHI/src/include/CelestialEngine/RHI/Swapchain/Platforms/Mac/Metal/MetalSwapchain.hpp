@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-05
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -42,7 +42,7 @@ class MetalGraphicDevice;
  *			goes with the colour one, and telling the device which pair the current frame renders into.
  *
  *			It owns the depth texture and, for the length of one frame, a reference to the drawable. It does not own
- *			the layer (the window's view does), nor the device (the renderer does); both must outlive it.
+ *			the layer (the window's view does), nor the device (the renderer does); both must outlive it
  */
 class CE_RHI_API MetalSwapchain final: public I_SwapchainBase<Types::GraphicsApi::Metal> {
 public:
@@ -51,7 +51,7 @@ public:
 	 * @param surface The window's presentation surface, which must outlive this swapchain
 	 * @param graphicDevice The device the drawables and the depth buffer belong to, which must outlive this swapchain
 	 * @details Throws std::runtime_error when the window has no layer yet: a swapchain with nothing to present into
-	 *			cannot become valid later, so failing here is better than answering false to every AcquireNextTarget.
+	 *			cannot become valid later, so failing here is better than answering false to every AcquireNextTarget
 	 */
 	MetalSwapchain(I_MetalSurface& surface, MetalGraphicDevice& graphicDevice);
 
@@ -61,7 +61,7 @@ public:
 	/**
 	 * @brief Releases the frame's drawable and unpublishes it from the device
 	 * @details A swapchain destroyed mid-frame would otherwise leave the device pointing at a drawable nobody holds a
-	 *			reference to any more, and the next BeginRenderPass would read it.
+	 *			reference to any more, and the next BeginRenderPass would read it
 	 */
 	~MetalSwapchain() override;
 
@@ -73,7 +73,7 @@ public:
 	/**
 	 * @brief Matches the layer to the window's current size, without taking a drawable
 	 * @details Everything AcquireNextTarget used to do before reaching nextDrawable. Kept separate because the frame
-	 *			needs the size at its start and the drawable only at its end.
+	 *			needs the size at its start and the drawable only at its end
 	 */
 	[[nodiscard]] bool PrepareFrame() override;
 
@@ -85,7 +85,7 @@ public:
 	 *
 	 *			Either failure clears the device's frame target, which is what commits and releases the command buffer
 	 *			the frame was encoded into: by the time this runs the frame is already recorded, and a buffer left
-	 *			pending would go on collecting the next frame's passes too.
+	 *			pending would go on collecting the next frame's passes too
 	 */
 	[[nodiscard]] bool AcquireNextTarget() override;
 
@@ -97,34 +97,42 @@ public:
 	/**
 	 * @brief Resizes the layer's buffers and rebuilds the depth texture to match
 	 * @details A texture cannot be resized in any API, so the depth buffer is a new one afterwards - which is exactly
-	 *			why the interface warns that render targets taken before a Resize are invalid after it.
+	 *			why the interface warns that render targets taken before a Resize are invalid after it
 	 */
 	void Resize(u32 width, u32 height) override;
 
 	/**
 	 * @brief Switches presentation between waiting for the display's refresh and running free
 	 * @details One flag on the layer, and no rebuild: Metal is the backend where this really is the cheap setter it
-	 *			looks like, unlike Vulkan where the present mode is baked into the swapchain.
+	 *			looks like, unlike Vulkan where the present mode is baked into the swapchain
 	 */
 	void SetVSync(bool enabled) override;
 
 public:
+	/**
+	 * @brief Whether presenting waits for the display
+	 * @return bool The layer's displaySyncEnabled
+	 */
 	[[nodiscard]] bool IsVSyncEnabled() const override;
 
 	/**
 	 * @brief Gets the colour format of the drawables
 	 * @details Read back from the layer rather than stored: the view sets it at creation, and a pipeline whose
-	 *			RenderTargetFormats disagree with it is rejected when it is compiled.
+	 *			RenderTargetFormats disagree with it is rejected when it is compiled
 	 */
 	[[nodiscard]] Types::PixelFormat GetColorFormat() const override;
 
 	/**
 	 * @brief Gets how many drawables the layer rotates through
 	 * @details Metal allows 2 or 3 and defaults to 3: triple buffering, which costs one drawable's worth of memory to
-	 *			stop a late frame from idling the GPU until the next refresh.
+	 *			stop a late frame from idling the GPU until the next refresh
 	 */
 	[[nodiscard]] u32 GetBufferCount() const override;
 
+	/**
+	 * @brief The size of the layer's drawables
+	 * @return std::pair<u32, u32> Width and height, in pixels
+	 */
 	[[nodiscard]] std::pair<u32, u32> GetSize() const override { return {_width, _height}; }
 
 public:
@@ -143,10 +151,14 @@ public:
 	 *
 	 *			Metal-only, and deliberately not on I_Swapchain: OpenGL has nothing like it (the swap interval counts
 	 *			refreshes, not time), and neither does Vulkan, whose present modes are a fixed set rather than a
-	 *			duration.
+	 *			duration
 	 */
 	void SetMinimumPresentInterval(f32 seconds);
 
+	/**
+	 * @brief The shortest time between two presents
+	 * @return f32 The interval, in seconds; 0 when none
+	 */
 	[[nodiscard]] f32 GetMinimumPresentInterval() const { return _minimumPresentInterval; }
 
 	/**
@@ -155,7 +167,7 @@ public:
 	 * @details Borrowed for the length of the frame, exactly as the device's frame target is. It exists for the code
 	 *			that has to open a second pass on the same back buffer - the ImGui overlay does, because ImGui's Metal
 	 *			backend encodes its own draws rather than going through I_CommandEncoder. Whoever uses it must load
-	 *			rather than clear, and must not present: presenting is this class's job and happens once per frame.
+	 *			rather than clear, and must not present: presenting is this class's job and happens once per frame
 	 */
 	[[nodiscard]] CA::MetalDrawable* GetCurrentDrawable() const { return _nativeDrawable.get(); }
 
@@ -165,13 +177,13 @@ private:
 	CA::MetalLayer* _nativeLayer = nullptr; ///< Borrowed; owned by the window's view
 
 	/// Held only between AcquireNextTarget and Present, and retained for that span: the layer hands it back
-	/// autoreleased, and the pool it lives in is drained long before the frame ends.
+	/// autoreleased, and the pool it lives in is drained long before the frame ends
 	NS::SharedPtr<CA::MetalDrawable> _nativeDrawable;
 
 	u32 _width = 0;
 	u32 _height = 0;
 
-	/// 0 means present as soon as the GPU is done, which is what VSync-off has always meant here. See the setter.
+	/// 0 means present as soon as the GPU is done, which is what VSync-off has always meant here. See the setter
 	f32 _minimumPresentInterval = 0.0f;
 };
 

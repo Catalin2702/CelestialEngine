@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-14
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -24,7 +24,7 @@ namespace CE::Core {
  * @brief Interface for the hub side that multicasts window events
  * @details Implemented by the platform event hub dispatchers. Each Dispatch* hook forwards a window event
  *			(resize/close/error/focus/cursor mode) to every subscriber of the matching multicast dispatcher. Defaults are no-ops so an
- *			implementation only overrides the events it actually routes.
+ *			implementation only overrides the events it actually routes
  */
 class CE_CORE_API I_WindowEventHubDispatcher {
 public:

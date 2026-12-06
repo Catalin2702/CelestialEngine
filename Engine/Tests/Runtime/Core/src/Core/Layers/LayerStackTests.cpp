@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Core/Layers/Layers.hpp>
@@ -23,7 +23,9 @@ using CE::Core::LayerStack;
 
 namespace {
 
-/// The names of the stack's layers in iteration order: what every ordering test compares against.
+/**
+ * @brief The names of the stack's layers in iteration order: what every ordering test compares against
+ */
 std::vector<std::string> NamesInOrder(LayerStack& stack) {
 	std::vector<std::string> names;
 	std::ranges::transform(stack, std::back_inserter(names), [](const auto& layer) {
@@ -35,23 +37,39 @@ std::vector<std::string> NamesInOrder(LayerStack& stack) {
 /**
  * @brief Mock layer for LayerStack tests
  * @details Ownership is shared: the test holds a shared_ptr next to the stack's own, so a popped layer stays alive
- *			and its counters remain readable after the stack dropped it.
+ *			and its counters remain readable after the stack dropped it
  */
 class MockStackLayer: public I_Layer {
 public:
+	/**
+	 * @brief A layer with a name, attached nowhere
+	 * @param name The layer's name
+	 */
 	explicit MockStackLayer(const std::string& name = "MockStackLayer"): I_Layer(name) {}
 
+	/**
+	 * @brief Records the attach
+	 */
 	void OnAttach() override {
 		attached = true;
 		++attachCount;
 	}
 
+	/**
+	 * @brief Records the detach
+	 */
 	void OnDetach() override {
 		attached = false;
 		++detachCount;
 	}
 
+	/**
+	 * @brief Counts the update
+	 */
 	void OnUpdate() override { ++updateCount; }
+	/**
+	 * @brief Draws nothing
+	 */
 	void OnRender() const override {}
 
 public:
@@ -61,6 +79,11 @@ public:
 	int updateCount = 0;
 };
 
+/**
+ * @brief Makes a mock layer
+ * @param name The layer's name
+ * @return std::shared_ptr<MockStackLayer> The layer
+ */
 std::shared_ptr<MockStackLayer> MakeLayer(const std::string& name = "MockStackLayer") {
 	return std::make_shared<MockStackLayer>(name);
 }
@@ -131,7 +154,7 @@ TEST_F(LayerStackTest, PushLayer_SharesOwnershipWithTheCaller) {
 /**
  * @brief Test that layers are inserted before overlays
  * @details Overlays (the ImGui layer, for instance) must always render last, so a layer pushed after an overlay
- *			still lands before it in the iteration order.
+ *			still lands before it in the iteration order
  */
 TEST_F(LayerStackTest, PushLayer_InsertsBeforeOverlays) {
 	LayerStack stack;
@@ -223,7 +246,7 @@ TEST_F(LayerStackTest, PopLayer_UnknownLayer_LeavesStackUntouched) {
 
 /**
  * @brief Test that popping a layer keeps the insertion point consistent
- * @details After removing a layer, a newly pushed one must still land before the overlays.
+ * @details After removing a layer, a newly pushed one must still land before the overlays
  */
 TEST_F(LayerStackTest, PopLayer_KeepsInsertionPointConsistent) {
 	LayerStack stack;
@@ -265,7 +288,7 @@ TEST_F(LayerStackTest, ReplaceLayer_DetachesOldAndAttachesNew) {
 /**
  * @brief Test that the old layer is detached before the new one is attached
  * @details ImGui layers create their context in OnAttach and destroy it in OnDetach, so overlapping the two would
- *			leave the stale context current.
+ *			leave the stale context current
  */
 TEST_F(LayerStackTest, ReplaceLayer_DetachesBeforeAttaching) {
 	LayerStack stack;
@@ -285,7 +308,7 @@ TEST_F(LayerStackTest, ReplaceLayer_DetachesBeforeAttaching) {
 /**
  * @brief Test that the replacement keeps the position of the entry it took over
  * @details Replacing in place (instead of popping and pushing) is what keeps an overlay an overlay: a PushOverlay
- *			would move it past the layers, a PushLayer would move it before the other overlays.
+ *			would move it past the layers, a PushLayer would move it before the other overlays
  */
 TEST_F(LayerStackTest, ReplaceLayer_KeepsThePositionOfTheReplacedEntry) {
 	LayerStack stack;

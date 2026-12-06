@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Types/KeyCode/KeyboardKeyCode.hpp>
@@ -21,7 +21,7 @@ namespace {
 /**
  * @brief Test fixture for KeyboardKeyCode tests
  * @details The engine key codes are GLFW-based, and each platform layer maps its own native codes onto them, so
- *			the round trips through the platform mappings are what keeps the input layer consistent.
+ *			the round trips through the platform mappings are what keeps the input layer consistent
  */
 class KeyboardKeyCodeTest: public ::testing::Test {};
 

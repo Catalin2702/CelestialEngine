@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-05-31
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -42,7 +42,7 @@ struct ShaderProgram {
  * @brief Loads the compiled .metallib from the app bundle and exposes its shader functions by name
  * @details Wraps an MTL::Library: on construction it resolves the bundled Main.metallib (via FileSystem, unless an
  *			explicit path is provided), loads it on the given device and caches every contained MTL::Function keyed by
- *			its entry-point name. Non-copyable and non-movable: it owns retained Metal objects.
+ *			its entry-point name. Non-copyable and non-movable: it owns retained Metal objects
  */
 class CE_RHI_API MetalShaderLibrary {
 public:
@@ -55,14 +55,29 @@ public:
 	 */
 	explicit MetalShaderLibrary(MTL::Device* device, const std::string& path = "");
 
-	/// Not copyable: the cached functions are owned (released in the destructor), so a copy would release them twice.
+	/**
+	 * @brief Not copyable: the cached functions are owned (released in the destructor), so a copy would release them
+	 *			twice
+	 */
 	MetalShaderLibrary(const MetalShaderLibrary&) = delete;
+	/**
+	 * @brief Takes the library over; the moved-from one holds none
+	 * @param other The MetalShaderLibrary to move from
+	 */
 	MetalShaderLibrary(MetalShaderLibrary&& other) noexcept;
 
+	/**
+	 * @brief Releases the library and every function taken from it
+	 */
 	~MetalShaderLibrary();
 
 public:
 	MetalShaderLibrary& operator = (const MetalShaderLibrary&) = delete;
+	/**
+	 * @brief Releases the library this one holds, then takes the other's over
+	 * @param other The MetalShaderLibrary to move from
+	 * @return MetalShaderLibrary& This MetalShaderLibrary
+	 */
 	MetalShaderLibrary& operator = (MetalShaderLibrary&& other) noexcept;
 
 public:

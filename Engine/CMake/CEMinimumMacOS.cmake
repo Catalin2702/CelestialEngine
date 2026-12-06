@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-27
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-27
+# Updated: 2026-12-06
 #
 
 # The oldest macOS the engine and its applications run on, written ONCE, here, as CMAKE_OSX_DEPLOYMENT_TARGET:
@@ -15,7 +15,7 @@
 # Override with -DCMAKE_OSX_DEPLOYMENT_TARGET=<version>.
 #
 # Included by the top-level CMakeLists.txt BEFORE project(): project() configures the compilers from the variable and
-# runs vcpkg install, which reads the overlay triplet. So the OS comes from CMAKE_HOST_* (APPLE is not set yet).
+# runs vcpkg install, which reads the overlay triplet. So the OS comes from CMAKE_HOST_* (APPLE is not set yet)
 
 include_guard(GLOBAL)
 
@@ -26,7 +26,7 @@ endif ()
 set(CE_DEFAULT_MINIMUM_MACOS "27.0")
 
 # Filled in when empty, not only when undefined: project() caches the variable empty, so a plain CACHE default would
-# never reach a build tree configured before this file existed.
+# never reach a build tree configured before this file existed
 if (NOT CMAKE_OSX_DEPLOYMENT_TARGET)
 	set(CMAKE_OSX_DEPLOYMENT_TARGET "${CE_DEFAULT_MINIMUM_MACOS}" CACHE STRING
 		"Minimum macOS version the engine and its applications run on" FORCE)
@@ -37,7 +37,7 @@ endif ()
 # version". The built-in triplet sets none, so an overlay with the SAME name (it shadows the built-in one) is generated
 # into the build tree from the variable above. The triplet file is part of each package's ABI hash, so changing the
 # minimum rebuilds the dependencies instead of reusing binaries built for another one.
-# CMAKE_HOST_SYSTEM_PROCESSOR is only filled in by project(): ask the host directly.
+# CMAKE_HOST_SYSTEM_PROCESSOR is only filled in by project(): ask the host directly
 cmake_host_system_information(RESULT _ce_host_arch QUERY OS_PLATFORM)
 if (_ce_host_arch MATCHES "^(arm64|aarch64)$")
 	set(_ce_vcpkg_arch arm64)

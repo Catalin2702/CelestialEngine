@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/RHI/Device/Device.hpp"
@@ -34,7 +34,7 @@ std::unique_ptr<I_GraphicDevice> I_GraphicDevice::MakeDevice(const Types::Graphi
 		}
 #endif
 		default: {
-			// Either a backend that does not exist yet, or one this build was configured without (CE_RENDER_BACKENDS).
+			// Either a backend that does not exist yet, or one this build was configured without (CE_RENDER_BACKENDS)
 			const auto error = std::format("I_GraphicDevice::MakeDevice: {} is not compiled into this build!", api);
 			CE_CORE_ERROR(error);
 			throw std::logic_error(error);

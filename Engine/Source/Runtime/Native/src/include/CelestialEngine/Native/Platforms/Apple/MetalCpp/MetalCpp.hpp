@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 /**
@@ -14,7 +14,7 @@
  *			Foundation, MetalKit and QuartzCore.
  *
  *			No umbrella per framework folder, on purpose: Apple/MetalCpp/AppKit/AppKit.hpp would share its name with
- *			metal-cpp's own <AppKit/AppKit.hpp>, and which of the two an include finds would depend on the search path.
+ *			metal-cpp's own <AppKit/AppKit.hpp>, and which of the two an include finds would depend on the search path
  */
 
 #pragma once

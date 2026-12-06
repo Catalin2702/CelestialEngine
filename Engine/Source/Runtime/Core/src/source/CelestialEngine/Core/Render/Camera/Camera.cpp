@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Core/Render/Camera/Camera.hpp"
@@ -31,12 +31,12 @@ void Camera::LookAt(const glm::vec3& target, const glm::vec3& up) {
 	// _rotation = glm::conjugate(glm::quat_cast(glm::lookAt(_position, target, up)));
 	const glm::vec3 direction = target - _position;
 
-	/// Nothing to look at: normalising a null direction would fill the view matrix with NaNs.
+	// Nothing to look at: normalising a null direction would fill the view matrix with NaNs
 	if (glm::dot(direction, direction) < glm::epsilon<f32>())
 		return;
 
-	/// lookAt derives the right vector from direction x up, which collapses when the two are parallel - looking
-	/// straight up or straight down. Swapping in a perpendicular axis keeps the basis well formed.
+	// lookAt derives the right vector from direction x up, which collapses when the two are parallel - looking
+	// straight up or straight down. Swapping in a perpendicular axis keeps the basis well formed
 	glm::vec3 safeUp = up;
 	if (const glm::vec3 side = glm::cross(direction, up); glm::dot(side, side) < glm::epsilon<f32>())
 		safeUp = glm::abs(glm::normalize(direction).y) < 0.999_f32 ? CE_WORLD_UP : CE_WORLD_FORWARD;

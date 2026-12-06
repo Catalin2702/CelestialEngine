@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-27
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Core/Render/Texture/Image.hpp>
@@ -29,7 +29,7 @@ namespace fs = std::filesystem;
 namespace {
 
 /// A 2x1 PNG, RGB without alpha: a red texel then a green one. Small enough to keep inline, and three channels on
-/// purpose, so the test sees the decoder expand it to four.
+/// purpose, so the test sees the decoder expand it to four
 constexpr std::array<unsigned char, 72> TwoTexelRgbPng{
 	0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00,
 	0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x7B, 0x40, 0xE8, 0xDD, 0x00, 0x00, 0x00,
@@ -40,10 +40,13 @@ constexpr std::array<unsigned char, 72> TwoTexelRgbPng{
 /**
  * @brief Test fixture for Image
  * @details Every test mounts its own temporary directory as "imagetest" and writes the files it decodes through the
- *			file system, the road Image::Load reads them back by. Image::Load logs its failures, so the logger is up.
+ *			file system, the road Image::Load reads them back by. Image::Load logs its failures, so the logger is up
  */
 class ImageTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Initialises the logger and mounts an empty temporary directory of the test's own
+	 */
 	void SetUp() override {
 		Tools::Log::Init();
 
@@ -55,6 +58,9 @@ protected:
 		ASSERT_TRUE(FileSystem::Mount("imagetest", _directory, MountAccess::ReadWrite).has_value());
 	}
 
+	/**
+	 * @brief Unmounts the directory, removes it and shuts the logger down
+	 */
 	void TearDown() override {
 		FileSystem::Unmount("imagetest");
 		fs::remove_all(_directory);
@@ -62,6 +68,11 @@ protected:
 		Tools::Log::Shutdown();
 	}
 
+	/**
+	 * @brief Writes a file through the file system, failing the test when it cannot
+	 * @param path The virtual path
+	 * @param bytes The content
+	 */
 	static void Write(const std::string_view path, const std::span<const std::byte> bytes) {
 		ASSERT_TRUE(FileSystem::WriteBytes(path, bytes).has_value());
 	}
@@ -75,7 +86,7 @@ protected:
 /**
  * @brief Test that a PNG is decoded into tightly packed RGBA8 rows, top row first
  * @details The file has three channels: the decoder must still hand back four, with an opaque alpha, because RGBA8 is
- *			the one format the upload path accepts.
+ *			the one format the upload path accepts
  */
 TEST_F(ImageTest, Load_DecodesAPngIntoRgba8) {
 	Write("imagetest://Two.png", std::as_bytes(std::span{TwoTexelRgbPng}));
@@ -97,7 +108,7 @@ TEST_F(ImageTest, Load_DecodesAPngIntoRgba8) {
  * @brief Test that the colour space picks the format and leaves the bytes alone
  * @details Srgb and Linear decode to the very same bytes; only the format differs, which is what tells the GPU to
  *			decode the texels when a shader reads them. Converting the bytes on the CPU instead would lose levels in
- *			the darks, which is what the sRGB encoding is there to keep.
+ *			the darks, which is what the sRGB encoding is there to keep
  */
 TEST_F(ImageTest, Load_ColorSpaceChoosesTheFormatNotTheBytes) {
 	Write("imagetest://Two.png", std::as_bytes(std::span{TwoTexelRgbPng}));
@@ -142,7 +153,7 @@ TEST_F(ImageTest, Load_UnknownMount_ReturnsNothing) {
 
 /**
  * @brief Test that bytes already in memory decode like the same file loaded from disk
- * @details What an asynchronous read hands over: Decode must give the same image as Load, with no file system involved.
+ * @details What an asynchronous read hands over: Decode must give the same image as Load, with no file system involved
  */
 TEST_F(ImageTest, Decode_MatchesLoad) {
 	const auto bytes = std::as_bytes(std::span{TwoTexelRgbPng});

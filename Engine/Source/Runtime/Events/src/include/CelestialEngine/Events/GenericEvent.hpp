@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-14
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -27,7 +27,7 @@ namespace CE::Events {
  * @brief Event triggered on each error
  * @details Carries a numeric error code and a human-readable description. Raised by the platform layers (window,
  *			application) and multicast through the event hub; immutable by default so no handler can consume it and
- *			hide the error from later subscribers.
+ *			hide the error from later subscribers
  */
 class CE_EVENTS_API ErrorEvent: public I_Event {
 public:

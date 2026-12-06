@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-03
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -26,7 +26,10 @@ class TaskScope;
 
 namespace Detail {
 
-/// Tells a scope that the task in its slot has finished, so the scope frees it at once. Defined with TaskScope.
+/**
+ * @brief Tells a scope that the task in its slot has finished, so the scope frees it at once
+ * @details Defined with TaskScope
+ */
 CE_ASYNC_API void OnScopedTaskFinished(TaskScope& scope, u32 slot) noexcept;
 
 }
@@ -45,7 +48,7 @@ CE_ASYNC_API void OnScopedTaskFinished(TaskScope& scope, u32 slot) noexcept;
  *			reaches a frame that is gone.
  *
  *			Move-only, like the coroutine it stands for. Cancel it on the main thread, and never from inside its own
- *			coroutine: the frame would be destroyed while it runs.
+ *			coroutine: the frame would be destroyed while it runs
  */
 class [[nodiscard]] Task {
 public:
@@ -54,11 +57,15 @@ public:
 	 * @brief What the compiler asks of a coroutine returning Task: the name and the members are the language's
 	 */
 	struct promise_type {
-		/// Called first, before the body: what the caller gets back.
+		/**
+		 * @brief Called first, before the body: what the caller gets back
+		 */
 		Task get_return_object() noexcept { return Task{std::coroutine_handle<promise_type>::from_promise(*this)}; }
 
-		/// The body starts at once, on the caller's thread: nothing can resume it before the first co_await returns,
-		/// since every resumption comes from the next Drain.
+		/**
+		 * @brief The body starts at once, on the caller's thread: nothing can resume it before the first co_await
+		 *			returns, since every resumption comes from the next Drain
+		 */
 		// ReSharper disable once CppMemberFunctionMayBeStatic
 		std::suspend_never initial_suspend() noexcept { return {}; }
 
@@ -67,29 +74,48 @@ public:
 		 * @brief Stops the coroutine at its end instead of freeing it: the frame is the Task's, and the Task destroys it
 		 * @details A task spawned into a TaskScope also tells the scope it has finished, and the scope destroys it right
 		 *			there - legal, since the coroutine is already suspended when await_suspend runs, and nothing touches
-		 *			the frame after the call. So a scope never holds finished tasks.
+		 *			the frame after the call. So a scope never holds finished tasks
 		 */
 		struct FinalAwaiter {
+			/**
+			 * @brief Never ready: a finished coroutine always suspends at its end, so the frame stays the task's
+			 */
 			// ReSharper disable once CppMemberFunctionMayBeStatic
 			[[nodiscard]] bool await_ready() const noexcept { return false; }
 
+			/**
+			 * @brief Tells the scope, if any, that the task is over
+			 * @param coroutine The coroutine that just finished
+			 */
 			// ReSharper disable once CppMemberFunctionMayBeStatic
 			void await_suspend(const std::coroutine_handle<promise_type> coroutine) const noexcept {
 				if (const auto& [_scope, _slot] = coroutine.promise(); _scope)
 					Detail::OnScopedTaskFinished(*_scope, _slot); // Destroys this frame: nothing after it
 			}
 
+			/**
+			 * @brief Never reached: a coroutine is not resumed after its final suspend
+			 */
 			// ReSharper disable once CppMemberFunctionMayBeStatic
 			void await_resume() const noexcept {}
 		};
 
+		/**
+		 * @brief Suspends at the end of the body, so the task, not the coroutine, decides when the frame goes
+		 * @return FinalAwaiter The awaiter that tells the scope
+		 */
 		// ReSharper disable once CppMemberFunctionMayBeStatic
 		FinalAwaiter final_suspend() noexcept { return {}; }
 
+		/**
+		 * @brief A Task returns nothing
+		 */
 		// ReSharper disable once CppMemberFunctionMayBeStatic
 		void return_void() noexcept {}
 
-		/// An exception out of the body has nowhere to go: there is no caller waiting for it.
+		/**
+		 * @brief An exception out of the body has nowhere to go: there is no caller waiting for it
+		 */
 		// ReSharper disable once CppMemberFunctionMayBeStatic
 		void unhandled_exception() noexcept { std::terminate(); }
 
@@ -98,19 +124,37 @@ public:
 	};
 
 public:
-	/// An empty task: stands for no coroutine, cancelling it does nothing.
+	/**
+	 * @brief An empty task: stands for no coroutine, cancelling it does nothing
+	 */
 	Task() = default;
 
 	Task(const Task&) = delete;
+	/**
+	 * @brief Takes the coroutine over; the moved-from task holds none
+	 * @param other The task to move from
+	 */
 	Task(Task&& other) noexcept: _coroutine(std::exchange(other._coroutine, {})) {}
 
+	/**
+	 * @brief Destroys the coroutine, which cancels what it waits on
+	 */
 	~Task() { Cancel(); }
 
 private:
+	/**
+	 * @brief Called by the promise only, with the coroutine it belongs to
+	 * @param coroutine The coroutine this task owns
+	 */
 	explicit Task(const std::coroutine_handle<promise_type> coroutine) noexcept: _coroutine(coroutine) {}
 
 public:
 	Task& operator = (const Task&) = delete;
+	/**
+	 * @brief Destroys the coroutine this task holds, then takes the other's over
+	 * @param other The task to move from
+	 * @return Task& This task
+	 */
 	Task& operator = (Task&& other) noexcept {
 		if (this == &other)
 			return *this;
@@ -124,7 +168,7 @@ public:
 	/**
 	 * @brief Destroys the coroutine, wherever it is: nothing more of its body runs
 	 * @details Waiting on a job: the awaiter's JobHandle cancels the job with it. Finished: only the frame is freed.
-	 *			The task is empty afterwards.
+	 *			The task is empty afterwards
 	 */
 	void Cancel() noexcept {
 		if (not _coroutine)
@@ -135,10 +179,14 @@ public:
 	}
 
 public:
-	/// True while the task stands for a coroutine, finished or not, until Cancel or a move empties it
+	/**
+	 * @brief True while the task stands for a coroutine, finished or not, until Cancel or a move empties it
+	 */
 	[[nodiscard]] bool IsValid() const noexcept { return static_cast<bool>(_coroutine); }
 
-	/// True once the body has reached its end (co_return, or the closing brace)
+	/**
+	 * @brief True once the body has reached its end (co_return, or the closing brace)
+	 */
 	[[nodiscard]] bool IsDone() const noexcept { return  _coroutine and _coroutine.done(); }
 
 private:

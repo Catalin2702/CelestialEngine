@@ -52,7 +52,7 @@ concept CompletionFor = (std::is_void_v<Result> and std::invocable<Completion&>)
  *			IO::AsyncFileReader has one - or it would hold the workers that computation is queued for.
  *
  *			Destroying the system stops the workers after the job each one is running, and drops every job still
- *			waiting without running it.
+ *			waiting without running it
  */
 class CE_ASYNC_API JobSystem {
 public:
@@ -65,6 +65,9 @@ public:
 	JobSystem(const JobSystem&) = delete;
 	JobSystem(JobSystem&&) noexcept = delete;
 
+	/**
+	 * @brief Drops the jobs still waiting, lets the running ones finish and joins every worker
+	 */
 	~JobSystem();
 
 public:
@@ -76,9 +79,9 @@ public:
 	 * @brief Queues work for a worker, and its completion for the main thread
 	 * @param priority Where the job goes among the waiting ones
 	 * @param work Run once on a worker. It must not throw, and must capture by value what it reads: Cancel cannot stop
-	 *		  work already running, so a `this` captured here may be gone when it runs. Copyable, as std::function wants.
+	 *		  work already running, so a `this` captured here may be gone when it runs. Copyable, as std::function wants
 	 * @param completion Run once on the main thread with the work's result (with nothing if the work returns void),
-	 *		  unless the job was cancelled. May capture `this` of whoever holds the handle. Copyable as well.
+	 *		  unless the job was cancelled. May capture `this` of whoever holds the handle. Copyable as well
 	 * @return JobHandle The job's handle: keep it as long as the result is wanted, since dropping it cancels the job
 	 */
 	template <std::invocable Work, typename Completion>
@@ -87,7 +90,7 @@ public:
 		using Result = std::invoke_result_t<Work&>;
 
 		// Type erasure: whatever Work and Completion are, the queue holds one kind of job - a function that runs on the
-		// worker, given the job's stop token, and posts its own completion. The result's type stays in here.
+		// worker, given the job's stop token, and posts its own completion. The result's type stays in here
 		return _Enqueue(priority,
 			[&mainThreadQueue = _mainThreadQueue.get(), work = std::move(work), completion = std::move(completion)]
 			(const std::stop_token& stopToken) mutable {
@@ -109,7 +112,7 @@ public:
 	 * @param priority As for Submit
 	 * @param work As for Submit: run on a worker, so it must capture by value what it reads, and never `this`
 	 * @return Awaiter The job, not started yet: it starts when the coroutine co_awaits it, and the co_await gives the
-	 *		   work's result. Destroying the coroutine while it waits cancels the job.
+	 *		   work's result. Destroying the coroutine while it waits cancels the job
 	 */
 	template <std::invocable Work>
 	[[nodiscard]] Awaiter<std::invoke_result_t<Work&>> Run(const JobPriority priority, Work work) {
@@ -125,7 +128,7 @@ public:
 	 * @param priority Where every step of the chain goes among the waiting jobs
 	 * @param work As for Submit: run on a worker, so it must capture by value what it reads, and never `this`
 	 * @return Chain A chain of one step: add more with Then and Catch, start it with Start or co_await. The system must
-	 *		   outlive the chain's start, as it must outlive any job.
+	 *		   outlive the chain's start, as it must outlive any job
 	 */
 	template <std::invocable Work>
 	[[nodiscard]] Chain<std::invoke_result_t<Work&>> Defer(const JobPriority priority, Work work) {
@@ -133,7 +136,7 @@ public:
 
 		return Chain<Result>{_mainThreadQueue.get(), priority,
 			[this, priority, work = std::move(work)](const std::stop_token& stopToken, typename Chain<Result>::Next next) mutable {
-				// The chain's token, not one of the job's own: cancelling the chain skips this step as well.
+				// The chain's token, not one of the job's own: cancelling the chain skips this step as well
 				_Enqueue(priority, stopToken, [work = std::move(work), next = std::move(next)](const std::stop_token&) mutable {
 					next(work());
 				});
@@ -144,21 +147,23 @@ public:
 	/**
 	 * @brief Stops the workers from starting new jobs; the ones already running finish
 	 * @details For queueing a batch: while paused the jobs only pile up, and on Resume the workers take them in
-	 *			priority order - instead of the first one in the batch starting before the urgent ones arrived.
+	 *			priority order - instead of the first one in the batch starting before the urgent ones arrived
 	 */
 	void Pause();
 
-	/// Lets the workers take jobs again.
+	/**
+	 * @brief Lets the workers take jobs again
+	 */
 	void Resume();
 
 	/**
 	 * @brief The jobs not finished yet: waiting, or running right now
-	 * @details Finished jobs whose completion waits in the MainThreadQueue are not counted.
+	 * @details Finished jobs whose completion waits in the MainThreadQueue are not counted
 	 */
 	[[nodiscard]] u32 GetPendingCount() const;
 
 private:
-	/// What the queue holds: runs on a worker, given the job's stop token to post the completion with.
+	/// What the queue holds: runs on a worker, given the job's stop token to post the completion with
 	using Job = std::function<void(const std::stop_token&)>;
 
 	struct Request {
@@ -171,19 +176,36 @@ private:
 	/**
 	 * @brief The heap's order: true when a is served after b
 	 * @details The standard heap functions keep the largest element at the front, so "smaller" has to mean "later":
-	 *			a lower priority, or - at the same priority - a later arrival.
+	 *			a lower priority, or - at the same priority - a later arrival
 	 */
 	struct ServedAfter {
+		/**
+		 * @brief Whether a is served after b
+		 * @param a The first request
+		 * @param b The second request
+		 * @return bool True when a has a lower priority or, at the same priority, arrived later
+		 */
 		bool operator()(const Request& a, const Request& b) const;
 	};
 
 private:
-	/// The non-template half of Submit: queues the job and gives back its handle.
+	/**
+	 * @brief The non-template half of Submit: queues the job and gives back its handle
+	 */
 	JobHandle _Enqueue(JobPriority priority, Job job);
 
+	/**
+	 * @brief The overload for a token someone else owns: a chain's, shared by all of its steps, so there is no handle
+	 *			to give back
+	 * @param priority The job's priority
+	 * @param stopToken The token the job is skipped by
+	 * @param job The job
+	 */
 	void _Enqueue(JobPriority priority, std::stop_token stopToken, Job job);
 
-	/// One worker's life: wait for a job, run it - until the system stops it.
+	/**
+	 * @brief One worker's life: wait for a job, run it - until the system stops it
+	 */
 	void _WorkerLoop(const std::stop_token& stopToken);
 
 private:
@@ -201,7 +223,7 @@ private:
 	bool _paused = false;
 
 	/// Last on purpose: members are built in order and destroyed in reverse, so the workers start once the queue, the
-	/// mutex and the condition variable exist, and are joined while those are all still alive.
+	/// mutex and the condition variable exist, and are joined while those are all still alive
 	std::vector<std::jthread> _workers;
 };
 

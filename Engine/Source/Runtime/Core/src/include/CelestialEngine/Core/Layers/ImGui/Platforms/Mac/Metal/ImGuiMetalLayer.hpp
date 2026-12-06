@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-17
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -61,9 +61,9 @@ class CE_CORE_API ImGuiMetalLayer final: public I_ImGuiLayer {
 	};
 
 	struct MetalFrameContext {
-		/// The scene target seen without the sRGB curve (see _PlainSceneView): what the overlay's pass draws into.
+		/// The scene target seen without the sRGB curve (see _PlainSceneView): what the overlay's pass draws into
 		MTL::Texture* sceneTexture = nullptr;
-		/// Borrowed from the device: it is the frame's buffer, shared with every other pass.
+		/// Borrowed from the device: it is the frame's buffer, shared with every other pass
 		MTL::CommandBuffer* commandBuffer = nullptr;
 		MTL::RenderCommandEncoder* renderCommandEncoder = nullptr;  ///< Pointer to the Metal render command encoder
 	};
@@ -74,6 +74,9 @@ public:
 	 */
 	ImGuiMetalLayer();
 
+	/**
+	 * @brief Shuts the ImGui Metal and macOS backends down
+	 */
 	~ImGuiMetalLayer() override;
 
 public:
@@ -99,7 +102,7 @@ public:
 	 * @param eventHubDispatcher The hub to subscribe to, which must be the Cocoa one - the view-resize channel this
 	 *			layer needs exists only on that backend
 	 * @details Input is delivered directly from the hub (no layer-stack traversal): each ImGui handler becomes a hub
-	 *			subscriber. Call UnsubscribeFromEventHub before the layer is destroyed to avoid dangling delegates.
+	 *			subscriber. Call UnsubscribeFromEventHub before the layer is destroyed to avoid dangling delegates
 	 */
 	void SubscribeToEventHub(I_EventHubDispatcher& eventHubDispatcher) override;
 
@@ -170,14 +173,14 @@ private:
 	 * @details ImGui's colours are sRGB values, blended as they are. Drawn into the sRGB scene target directly they
 	 *			would be encoded once more on write and come out washed out; through a BGRA8Unorm view of the same
 	 *			memory they land as the bytes ImGui meant, and the composite's decode and re-encode give them back
-	 *			unchanged. The view is a second way of reading the same texels, not a copy.
+	 *			unchanged. The view is a second way of reading the same texels, not a copy
 	 */
 	[[nodiscard]] MTL::Texture* _PlainSceneView(MTL::Texture* sceneTexture);
 
 private:
 	/// The two halves of what used to be MetalContext: the device the ImGui backend allocates its font atlas and its
 	/// buffers on, and the swapchain that owns this frame's drawable. Borrowed - the renderer owns both, and it
-	/// outlives every layer.
+	/// outlives every layer
 	RHI::MetalGraphicDevice* _graphicDevice = nullptr;
 	RHI::MetalSwapchain* _swapchain = nullptr;
 
@@ -185,13 +188,13 @@ private:
 	MetalFrameContext _frameContext;    ///< Cached frame context for the current frame
 
 	/// The plain-format view of the scene target and the texture it was made from, remade when the renderer replaces
-	/// the target (a resize). Owned: a view keeps its texture alive, and this one is dropped with the layer.
+	/// the target (a resize). Owned: a view keeps its texture alive, and this one is dropped with the layer
 	NS::SharedPtr<MTL::Texture> _plainSceneView;
 	const MTL::Texture* _plainSceneViewSource = nullptr;
 
 	/// Owning tokens, ordered to match the enum above. The hub itself is not kept: each token already knows the
 	/// dispatcher it came from, so releasing the array is the whole of unsubscribing - including when the array is
-	/// released by ~ImGuiMetalLayer rather than by anybody calling.
+	/// released by ~ImGuiMetalLayer rather than by anybody calling
 	std::array<Subscription, _Count> _subscriptions;
 };
 

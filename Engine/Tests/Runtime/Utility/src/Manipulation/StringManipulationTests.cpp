@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Utility/Manipulation/String.hpp>
@@ -20,8 +20,14 @@ namespace {
  */
 class StringManipulationTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Nothing to set up
+	 */
 	void SetUp() override {}
 
+	/**
+	 * @brief Nothing to tear down
+	 */
 	void TearDown() override {}
 };
 
@@ -115,6 +121,9 @@ TEST_F(StringManipulationTest, ToLowerCase_SingleCharLowercase_RemainsUnchanged)
 	EXPECT_EQ(result, expected);
 }
 
+/**
+ * @brief Test that ToLowerCase accepts a const char*
+ */
 TEST_F(StringManipulationTest, ToLowerCase_ConstCharPointer_ReturnsLowercase) {
 	const char* input = "CONSTANT STRING";
 	const std::string expected = "constant string";
@@ -123,6 +132,9 @@ TEST_F(StringManipulationTest, ToLowerCase_ConstCharPointer_ReturnsLowercase) {
 	EXPECT_EQ(result, expected);
 }
 
+/**
+ * @brief Test that ToLowerCase from a const char* leaves digits as they are
+ */
 TEST_F(StringManipulationTest, ToLowerCase_ConstCharPointerWithNumbers_ReturnsLowercase) {
 	const char* input = "STRING123WITH456NUMBERS";
 	const std::string expected = "string123with456numbers";

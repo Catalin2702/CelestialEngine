@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -22,7 +22,7 @@
 
 
 // Temporarily in Core: these tables belong to the RHI backends, and move with them when the RHI becomes a module of
-// its own. They were in Types, which must not know any graphics API.
+// its own. They were in Types, which must not know any graphics API
 namespace CE::RHI {
 
 inline constexpr u32 OPENGL_FRAGMENT_CONSTANTS_FIRST_BINDING = Types::MAX_CONSTANT_SLOTS;
@@ -31,7 +31,7 @@ inline constexpr u32 OPENGL_UNIFORM_BUFFER_BINDINGS = 2 * Types::MAX_CONSTANT_SL
 
 /**
  * @brief Bit flags for the OpenGL framebuffer attachments that can be cleared
- * @details Values mirror the corresponding GL_*_BUFFER_BIT constants so they can be passed to glClear directly.
+ * @details Values mirror the corresponding GL_*_BUFFER_BIT constants so they can be passed to glClear directly
  */
 enum class BufferBit: u16 {
 	None = 0,    ///< No buffer, the empty mask
@@ -45,14 +45,32 @@ enum class BufferBit: u16 {
  */
 CE_RHI_API int ToInt(BufferBit bit);
 
+/**
+ * @brief The bits set in both
+ * @param x The first set
+ * @param y The second set
+ * @return BufferBit Their intersection
+ */
 constexpr BufferBit operator & (BufferBit x, BufferBit y) {
 	return static_cast<BufferBit>(static_cast<u32>(x) & static_cast<u32>(y));
 }
 
+/**
+ * @brief The bits set in either
+ * @param x The first set
+ * @param y The second set
+ * @return BufferBit Their union
+ */
 constexpr BufferBit operator | (BufferBit x, BufferBit y) {
 	return static_cast<BufferBit>(static_cast<u32>(x) | static_cast<u32>(y));
 }
 
+/**
+ * @brief The bits set in exactly one
+ * @param x The first set
+ * @param y The second set
+ * @return BufferBit Their symmetric difference
+ */
 constexpr BufferBit operator ^ (BufferBit x, BufferBit y) {
 	return static_cast<BufferBit>(static_cast<u32>(x) ^ static_cast<u32>(y));
 }
@@ -63,17 +81,32 @@ struct GlFormat {
 	u32 type;
 };
 
+/**
+ * @brief The GL internal format, format and type of a pixel format
+ * @param pixelFormat The engine's pixel format
+ * @return GlFormat The three values glTexImage2D takes
+ */
 [[nodiscard]] CE_RHI_API GlFormat ToOpenGl(Types::PixelFormat pixelFormat);
 
+/**
+ * @brief The GL blend factor
+ * @param blendFactor The engine's blend factor
+ * @return u32 The GLenum
+ */
 CE_RHI_API u32 ToOpenGl(Types::BlendFactor blendFactor);
 
+/**
+ * @brief The GL compare function
+ * @param compareFunc The engine's compare function
+ * @return u32 The GLenum
+ */
 CE_RHI_API u32 ToOpenGl(Types::CompareFunc compareFunc);
 
 /**
  * @brief Converts a CullMode to the face constant glCullFace expects
  * @return u32 GL_FRONT or GL_BACK; GL_BACK for None, which has no face of its own
  * @details CullMode::None is not a face but the absence of culling: the caller must glDisable(GL_CULL_FACE) for it
- *			rather than pass the returned value on.
+ *			rather than pass the returned value on
  */
 CE_RHI_API u32 ToOpenGl(Types::CullMode cullMode);
 
@@ -85,13 +118,13 @@ CE_RHI_API u32 ToOpenGl(Types::FrontFace frontFace);
 /**
  * @brief Converts a PrimitiveTopology to the mode constant the glDraw* calls expect
  * @details Unlike the rest of the pipeline state, topology is not something OpenGL stores: it is an argument of every
- *			draw call, so the pipeline only exposes it and the command encoder passes it on.
+ *			draw call, so the pipeline only exposes it and the command encoder passes it on
  */
 CE_RHI_API u32 ToOpenGl(Types::PrimitiveTopology topology);
 
 /**
  * @brief Converts a FilterMode to the value glSamplerParameteri takes for GL_TEXTURE_MIN_FILTER / MAG_FILTER
- * @details Never a *_MIPMAP_* value: the engine's textures have one level, and a mipmapped filter on them samples black.
+ * @details Never a *_MIPMAP_* value: the engine's textures have one level, and a mipmapped filter on them samples black
  */
 CE_RHI_API u32 ToOpenGl(Types::FilterMode filterMode);
 
@@ -103,7 +136,7 @@ CE_RHI_API u32 ToOpenGl(Types::AddressMode addressMode);
 /**
  * @brief Converts a minification filter and a mip filter to the one value GL_TEXTURE_MIN_FILTER takes
  * @details GL folds the two into a single enum (GL_LINEAR_MIPMAP_LINEAR is linear inside a level, linear between
- *			levels), where Metal keeps them apart. MipFilter::None is the plain GL_NEAREST / GL_LINEAR.
+ *			levels), where Metal keeps them apart. MipFilter::None is the plain GL_NEAREST / GL_LINEAR
  */
 CE_RHI_API u32 ToOpenGlMinFilter(Types::FilterMode minFilter, Types::MipFilter mipFilter);
 
@@ -111,7 +144,7 @@ CE_RHI_API u32 ToOpenGlMinFilter(Types::FilterMode minFilter, Types::MipFilter m
  * @brief Converts a ShaderType enum value to the corresponding OpenGL shader type constant
  * @param type The ShaderType to convert
  * @return int The OpenGL shader type constant corresponding to the given ShaderType, or -1 if the ShaderType is unknown or unsupported
- * @details This function maps the ShaderType enum values to their corresponding OpenGL shader type constants (e.g., GL_VERTEX_SHADER, GL_FRAGMENT_SHADER). This is essential for compiling and using shaders in an OpenGL context. If the provided ShaderType does not have a corresponding OpenGL constant, the function returns -1 to indicate an error.
+ * @details This function maps the ShaderType enum values to their corresponding OpenGL shader type constants (e.g., GL_VERTEX_SHADER, GL_FRAGMENT_SHADER). This is essential for compiling and using shaders in an OpenGL context. If the provided ShaderType does not have a corresponding OpenGL constant, the function returns -1 to indicate an error
  */
 CE_RHI_API int ToOpenGlShaderType(Types::ShaderType type);
 
@@ -121,7 +154,7 @@ CE_RHI_API int ToOpenGlShaderType(Types::ShaderType type);
  * @return std::string A '|'-separated list of the bits set, or "None" when no known bit is
  * @details Returns an owning string, unlike the other enums here: a mask is a set, so "Color|Depth" has to be built
  *			rather than looked up. The temporary lives to the end of the full expression that formats it, which is
- *			all the formatter below needs.
+ *			all the formatter below needs
  */
 inline std::string format_as(const BufferBit bufferBit) {
 	std::string name;
@@ -145,6 +178,12 @@ inline std::string format_as(const BufferBit bufferBit) {
 
 template <>
 struct std::formatter<CE::RHI::BufferBit>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the BufferBit as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::RHI::BufferBit value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}

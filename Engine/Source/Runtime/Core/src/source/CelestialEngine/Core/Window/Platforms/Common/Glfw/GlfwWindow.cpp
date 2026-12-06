@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-17
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Core/Window/Platforms/Common/Glfw/GlfwWindow.hpp"
@@ -22,7 +22,7 @@
 #include <GLFW/glfw3.h>
 
 // On macOS GLFW hosts a real NSWindow, so fullscreen defers to the native (Spaces) toggleFullScreen instead of GLFW's
-// exclusive monitor fullscreen (which hides the title-bar controls).
+// exclusive monitor fullscreen (which hides the title-bar controls)
 #if CE_PLATFORM_MACOS
 	#define GLFW_EXPOSE_NATIVE_COCOA
 	#include "CelestialEngine/Native/Platforms/Apple/MetalCpp/AppKit/NsWindowColorSpace.hpp"
@@ -88,7 +88,7 @@ namespace {
 /**
  * @brief Recovers the GlfwWindow that owns a native handle
  * @details Every GLFW C callback receives the native handle and nothing else; the owning object is found through the
- *			user pointer installed by _AdoptNativeWindow. Null once that owner has been destroyed.
+ *			user pointer installed by _AdoptNativeWindow. Null once that owner has been destroyed
  */
 GlfwWindow* WindowFrom(GLFWwindow* window) {
 	return static_cast<GlfwWindow*>(glfwGetWindowUserPointer(window));
@@ -130,7 +130,7 @@ GlfwWindow& GlfwWindow::operator = (GlfwWindow&& other) noexcept {
 	if (this == &other) [[unlikely]]
 		return *this;
 
-	// Release the window this object currently owns before taking over other's, otherwise that handle would leak.
+	// Release the window this object currently owns before taking over other's, otherwise that handle would leak
 	_Shutdown();
 
 	windowEventHandler = other.windowEventHandler;
@@ -161,7 +161,7 @@ void GlfwWindow::Show() {
 
 void GlfwWindow::ConnectToEventHub(I_EventHubDispatcher& eventHub) {
 	// See GlfwPlatform::ConnectToEventHub: the Receive* methods take GLFW's own argument shapes, so they are reachable
-	// only from the concrete hub.
+	// only from the concrete hub
 	auto* const hub = dynamic_cast<GlfwEventHubDispatcher*>(&eventHub);
 	if (not hub) [[unlikely]] {
 		constexpr auto error = "GlfwWindow::ConnectToEventHub: a GLFW window needs a GLFW event hub!";
@@ -177,7 +177,7 @@ void GlfwWindow::ConnectToEventHub(I_EventHubDispatcher& eventHub) {
 	windowStateEvents.onCursorModeDispatcher.Bind(EventDelegate<Types::CursorMode>::FromMethod<Hub, &Hub::ReceiveWindowCursorModeEvent>(hub));
 
 	// The hub's resize event carries the drawable size, not the window size, because that is what the renderer and
-	// ImGui measure in - so it is the framebuffer callback that feeds it, not the window one.
+	// ImGui measure in - so it is the framebuffer callback that feeds it, not the window one
 	windowStateEvents.onFramebufferResizeDispatcher.Bind(EventDelegate<int, int>::FromMethod<Hub, &Hub::ReceiveWindowResizeEvent>(hub));
 
 	keyboardEvents.onKeyDispatcher.Bind(EventDelegate<int, int, int, int>::FromMethod<Hub, &Hub::ReceiveKeyEvent>(hub));
@@ -206,24 +206,24 @@ void GlfwWindow::ToggleFullScreen() {
 
 #if CE_PLATFORM_MACOS
 	// GLFW hosts a real NSWindow on macOS: use the native (Spaces) fullscreen so the transition animates and keeps the
-	// title-bar controls, instead of the exclusive glfwSetWindowMonitor fullscreen that covers them and hides the traffic lights.
+	// title-bar controls, instead of the exclusive glfwSetWindowMonitor fullscreen that covers them and hides the traffic lights
 	auto* const nsWindow = reinterpret_cast<NS::Window*>(glfwGetCocoaWindow(window));
 	if (not nsWindow) [[unlikely]] {
 		CE_CORE_WARN("GlfwWindow::ToggleFullScreen: Cannot toggle fullscreen because the native Cocoa window is unavailable");
 		return;
 	}
 
-	// Opt the window into native fullscreen so toggleFullScreen animates into its own Space.
+	// Opt the window into native fullscreen so toggleFullScreen animates into its own Space
 	nsWindow->setCollectionBehavior(nsWindow->collectionBehavior() | NS::WindowCollectionBehaviorFullScreenPrimary);
 	nsWindow->toggleFullScreen(nullptr);
 #else
-	// Already fullscreen (the window is attached to a monitor): restore the saved windowed placement.
+	// Already fullscreen (the window is attached to a monitor): restore the saved windowed placement
 	if (glfwGetWindowMonitor(window)) {
 		glfwSetWindowMonitor(window, nullptr, _windowedX, _windowedY, _windowedWidth, _windowedHeight, GLFW_DONT_CARE);
 		return;
 	}
 
-	// Going fullscreen: remember the current windowed placement so it can be restored on the next toggle.
+	// Going fullscreen: remember the current windowed placement so it can be restored on the next toggle
 	glfwGetWindowPos(window, &_windowedX, &_windowedY);
 	glfwGetWindowSize(window, &_windowedWidth, &_windowedHeight);
 
@@ -265,13 +265,13 @@ void GlfwWindow::SetTitle(const std::string_view title) {
 	if (not window) [[unlikely]]
 		return;
 
-	// glfwSetWindowTitle takes a C string, and a string_view carries no terminator of its own.
+	// glfwSetWindowTitle takes a C string, and a string_view carries no terminator of its own
 	const std::string terminated(title);
 	glfwSetWindowTitle(window, terminated.c_str());
 }
 
 void GlfwWindow::SetCursorMode(const Types::CursorMode cursorMode) {
-	// The same guard CocoaWindow needs for its reference-counted hide: here it only keeps the event from repeating.
+	// The same guard CocoaWindow needs for its reference-counted hide: here it only keeps the event from repeating
 	if (cursorMode == _cursorMode)
 		return;
 
@@ -289,15 +289,15 @@ void GlfwWindow::SetCursorMode(const Types::CursorMode cursorMode) {
 
 	// GLFW_CURSOR_DISABLED is the captured mode exactly: the cursor is hidden and held in the window, and the position
 	// callback keeps reporting a virtual position that grows past the screen edge. GLFW also lets go of it on focus
-	// loss and takes it back on focus gain by itself.
+	// loss and takes it back on focus gain by itself
 	glfwSetInputMode(window, GLFW_CURSOR, captured ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
 
 	// Raw motion skips the OS pointer acceleration, which is what a camera wants. GLFW offers it on Windows and X11
-	// only; on macOS the call is skipped and the accelerated motion is used.
+	// only; on macOS the call is skipped and the accelerated motion is used
 	if (glfwRawMouseMotionSupported())
 		glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, captured ? GLFW_TRUE : GLFW_FALSE);
 
-	// Raised after the mode is applied, so subscribers learn what took effect rather than what was asked.
+	// Raised after the mode is applied, so subscribers learn what took effect rather than what was asked
 	windowEventHandler.DispatchCursorModeEvent(_cursorMode);
 }
 
@@ -330,7 +330,7 @@ f32 GlfwWindow::GetContentScale() const {
 	f32 yScale = 1.0f;
 	glfwGetWindowContentScale(window, &xScale, &yScale);
 
-	// The two axes only differ on configurations the engine does not target, and every caller wants a single factor.
+	// The two axes only differ on configurations the engine does not target, and every caller wants a single factor
 	return xScale;
 }
 
@@ -339,7 +339,7 @@ u32 GlfwWindow::GetRefreshRate() const {
 	if (not window) [[unlikely]]
 		return 0;
 
-	// When fullscreen the window owns a monitor; otherwise fall back to the primary monitor.
+	// When fullscreen the window owns a monitor; otherwise fall back to the primary monitor
 	auto* monitor = glfwGetWindowMonitor(window);
 	if (not monitor) [[unlikely]]
 		monitor = glfwGetPrimaryMonitor();
@@ -373,7 +373,7 @@ void GlfwWindow::_InitWindow(const GlfwPlatform& platform) {
 
 #if CE_PLATFORM_MACOS
 	// The renderer writes sRGB pixels; without this macOS sends them to the display as they are, and the same colour
-	// comes out more saturated on a wide-gamut panel than it does through the Cocoa window, whose layer is tagged.
+	// comes out more saturated on a wide-gamut panel than it does through the Cocoa window, whose layer is tagged
 	if (auto* const nsWindow = reinterpret_cast<NS::Window*>(glfwGetCocoaWindow(_glfwWindow.get()))) [[likely]]
 		Native::SetSrgbColorSpace(*nsWindow);
 #endif
@@ -381,7 +381,7 @@ void GlfwWindow::_InitWindow(const GlfwPlatform& platform) {
 	// OpenGL has no entry points until a context is current and the loader has resolved them, and both are per-context
 	// facts the window owns - GLFW documents this exact sequence right after glfwCreateWindow. Every gl* call in the
 	// engine, including the first one the device makes, dereferences a pointer that does not exist until this runs.
-	// The other backends create no context at all (GLFW_NO_API), so there is nothing to make current or resolve.
+	// The other backends create no context at all (GLFW_NO_API), so there is nothing to make current or resolve
 #if CE_RENDER_OPENGL
 	if (windowProps.graphicsApi == Types::GraphicsApi::OpenGL) {
 		glfwMakeContextCurrent(_glfwWindow.get());
@@ -434,7 +434,7 @@ int GlfwWindow::_CurrentModifiers() const {
 	if (held(GLFW_KEY_LEFT_SUPER, GLFW_KEY_RIGHT_SUPER))
 		modifiers |= GLFW_MOD_SUPER;
 
-	// GLFW only reports the lock keys when GLFW_LOCK_KEY_MODS is enabled, which it is not, so they are left out here too.
+	// GLFW only reports the lock keys when GLFW_LOCK_KEY_MODS is enabled, which it is not, so they are left out here too
 	return modifiers;
 }
 
@@ -458,7 +458,7 @@ void GlfwWindow::_SetIOEventCallbacks() const {
 		if (not self) [[unlikely]]
 			return;
 
-		// GLFW has no native drag event, so the held buttons are tracked here to synthesize one on cursor motion.
+		// GLFW has no native drag event, so the held buttons are tracked here to synthesize one on cursor motion
 		if (button >= 0 and button < 8) {
 			const auto mask = static_cast<u8>(1u << button);
 			self->_pressedMouseButtons = action == GLFW_PRESS
@@ -476,7 +476,7 @@ void GlfwWindow::_SetIOEventCallbacks() const {
 
 		self->windowEventHandler.DispatchMousePositionEvent(xPos, yPos);
 
-		// Nothing held: no drag to synthesize, which is every plain cursor move.
+		// Nothing held: no drag to synthesize, which is every plain cursor move
 		if (self->_pressedMouseButtons == 0) [[likely]]
 			return;
 
@@ -504,7 +504,7 @@ void GlfwWindow::_SetWindowEventCallbacks() const {
 			return;
 
 		// Refresh the cache rather than calling back into GLFW: the window already has this size, it is why the
-		// callback fired.
+		// callback fired
 		self->_width = static_cast<u32>(width);
 		self->_height = static_cast<u32>(height);
 
@@ -512,7 +512,7 @@ void GlfwWindow::_SetWindowEventCallbacks() const {
 	});
 
 	// The framebuffer has a callback of its own because it can change without the window size changing - dragging the
-	// window onto a display with a different scale factor resizes the drawable and nothing else.
+	// window onto a display with a different scale factor resizes the drawable and nothing else
 	glfwSetFramebufferSizeCallback(window, [](GLFWwindow* nativeWindow, const int width, const int height) {
 		if (auto* const self = WindowFrom(nativeWindow)) [[likely]] {
 			self->_frameWidth = static_cast<u32>(width);

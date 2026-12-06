@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-08
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Core/Render/Camera/CameraRig.hpp"
@@ -51,8 +51,8 @@ Types::CameraData CameraRig::GetCameraData() const {
 	const glm::quat& rotation = _camera.GetRotation();
 	const glm::vec3& position = _camera.GetPosition();
 
-	/// The camera transform is rigid, so its inverse is the conjugate of the rotation followed by the negated
-	/// translation - no general 4x4 inverse needed, and no drift from one.
+	// The camera transform is rigid, so its inverse is the conjugate of the rotation followed by the negated
+	// translation - no general 4x4 inverse needed, and no drift from one
 	const glm::mat4 view = glm::translate(glm::mat4_cast(glm::conjugate(rotation)), -position);
 	const glm::mat4& projection = _camera.GetProjection().GetProjectionMatrix();
 

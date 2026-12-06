@@ -4,14 +4,14 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 /**
  * @file CocoaKeyCode.hpp
  * @brief Conversions between AppKit's virtual key codes and button numbers and the engine's codes
  * @details Compiled only with the Cocoa window backend (CE_WINDOW_COCOA, derived from CE_RENDER_BACKENDS), the one
- *			caller of these being the Cocoa event hub. AppKit's codes are plain integers, so no AppKit header is needed.
+ *			caller of these being the Cocoa event hub. AppKit's codes are plain integers, so no AppKit header is needed
  */
 
 #pragma once

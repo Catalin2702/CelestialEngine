@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Native/Platforms/Apple/MetalCpp/AppKit/NsWindowEventDispatcher.hpp"
@@ -22,6 +22,10 @@ namespace {
  */
 class NotificationListener {
 public:
+	/**
+	 * @brief Counts the call and keeps the notification
+	 * @param notification The notification
+	 */
 	void OnNotification(const NS::Notification* notification) {
 		++calls;
 		lastNotification = notification;
@@ -40,11 +44,17 @@ NS::Notification* MakeFakeNotification() { return reinterpret_cast<NS::Notificat
 /**
  * @brief Test fixture for NsWindowEventDispatcher tests
  * @details The native window forwards its AppKit notifications here; the Cocoa event hub is the single listener,
- *			and turns them into engine events (resize, focus, close).
+ *			and turns them into engine events (resize, focus, close)
  */
 class NsWindowEventDispatcherTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Initialises the logger
+	 */
 	void SetUp() override { CE::Tools::Log::Init(); }
+	/**
+	 * @brief Shuts the logger down
+	 */
 	void TearDown() override { CE::Tools::Log::Shutdown(); }
 };
 
@@ -68,7 +78,7 @@ TEST_F(NsWindowEventDispatcherTest, DispatchWindowDidResize_ForwardsNotification
 
 /**
  * @brief Test that gaining and losing key status reach separate channels
- * @details The input state resets its held keys on focus loss, so the two notifications must never be conflated.
+ * @details The input state resets its held keys on focus loss, so the two notifications must never be conflated
  */
 TEST_F(NsWindowEventDispatcherTest, FocusNotifications_AreRoutedSeparately) {
 	NotificationListener becameKey;

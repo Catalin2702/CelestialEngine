@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-16
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -28,7 +28,7 @@ namespace CE::Tools {
  * @brief Static logging system for the engine and client applications
  * @details Provides two separate loggers: one for the engine core and one for client applications.
  *			Built on top of spdlog library for high-performance logging with formatting support.
- *			Must be initialized with Init() before use and terminated with Terminate() on shutdown.
+ *			Must be initialized with Init() before use and terminated with Terminate() on shutdown
  */
 class CE_TOOLS_API Log {
 public:
@@ -54,14 +54,14 @@ public:
 	 *			is treated the same way.
 	 *			Every critical message is flushed at once - it is usually the last thing the process says. A file that
 	 *			cannot be opened costs only the file sink: stderr still works and Init never throws.
-	 *			Calling it again while the loggers exist does nothing: the first name wins.
+	 *			Calling it again while the loggers exist does nothing: the first name wins
 	 */
 	static void Init(std::string_view applicationName = {});
 
 	/**
 	 * @brief Terminates the logging system
 	 * @details Flushes all pending log messages and releases logger resources.
-	 *			Should be called during application shutdown.
+	 *			Should be called during application shutdown
 	 */
 	static void Shutdown();
 
@@ -69,7 +69,7 @@ public:
 	 * @brief Gets the core logger instance
 	 * @return std::shared_ptr<spdlog::logger>& Shared pointer to the core logger
 	 * @details The core logger is used by the engine internals. Access it via
-	 *			the CE_CORE_* logging macros (CE_CORE_INFO, CE_CORE_ERROR, etc.).
+	 *			the CE_CORE_* logging macros (CE_CORE_INFO, CE_CORE_ERROR, etc.)
 	 */
 	static std::shared_ptr<spdlog::logger>& GetCoreLogger();
 
@@ -77,7 +77,7 @@ public:
 	 * @brief Gets the client logger instance
 	 * @return std::shared_ptr<spdlog::logger>& Shared pointer to the client logger
 	 * @details The client logger is used by client applications. Access it via
-	 *			the CE_* logging macros (CE_INFO, CE_ERROR, etc.).
+	 *			the CE_* logging macros (CE_INFO, CE_ERROR, etc.)
 	 */
 	static std::shared_ptr<spdlog::logger>& GetClientLogger();
 
@@ -95,7 +95,7 @@ public:
 	 *			regular (delay-loaded) module DLL machinery.
 	 *
 	 *			Critical rather than error because its caller is the terminate handler: the process is about to abort,
-	 *			and critical is the one level Dist still records.
+	 *			and critical is the one level Dist still records
 	 */
 	static void LogCoreCritical(const std::string& message);
 
@@ -105,7 +105,7 @@ public:
 	 *			where the next call is abort() and anything still buffered is simply lost. Out-of-line for the same
 	 *			reason as LogCoreCritical: spdlog stays inside CE_Tools.
 	 *
-	 *			A no-op before Init, which has no logger to flush.
+	 *			A no-op before Init, which has no logger to flush
 	 */
 	static void Flush();
 

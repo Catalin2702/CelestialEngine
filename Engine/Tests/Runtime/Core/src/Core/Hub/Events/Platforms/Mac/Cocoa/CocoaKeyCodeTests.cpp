@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Core/Hub/Events/Platforms/Mac/Cocoa/CocoaKeyCode.hpp>
@@ -18,7 +18,7 @@ namespace {
 
 /**
  * @brief Test fixture for the AppKit key-code and button-number conversions
- * @details Compiled only with this window backend (see Engine/Tests/Runtime/Core/CMakeLists.txt).
+ * @details Compiled only with this window backend (see Engine/Tests/Runtime/Core/CMakeLists.txt)
  */
 class CocoaKeyCodeTest: public ::testing::Test {};
 

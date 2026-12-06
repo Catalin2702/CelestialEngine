@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-23
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/IO/FileSystem/VirtualPath.hpp"
@@ -18,9 +18,14 @@ namespace CE::IO {
 
 namespace {
 
-/// What separates the mount from the relative part. Spelled like a URL scheme because that is what it reads as.
+/// What separates the mount from the relative part. Spelled like a URL scheme because that is what it reads as
 constexpr std::string_view MountSeparator = "://";
 
+/**
+ * @brief Whether a character may appear in a mount name: lower-case letters, digits and underscore
+ * @param character The character
+ * @return bool True when it may
+ */
 constexpr bool IsMountCharacter(const char character) {
 	return (character >= 'a' and character <= 'z') or (character >= '0' and character <= '9') or (character == '_');
 }
@@ -30,7 +35,7 @@ constexpr bool IsMountCharacter(const char character) {
  * @details Done on the string as written, segment by segment, rather than by normalising it and checking the result:
  *			"Textures/../Shaders" would land inside the mount, but a path the engine has to rewrite before it can trust
  *			it is not one worth accepting. ':' and '\' are refused because they mean something on Windows - a drive, a
- *			separator - that '/' does not, and a path must resolve the same way on every platform.
+ *			separator - that '/' does not, and a path must resolve the same way on every platform
  */
 bool StaysInsideMount(const std::string_view relative) {
 	if (relative.starts_with('/') or relative.contains('\\') or relative.contains(':')) [[unlikely]]

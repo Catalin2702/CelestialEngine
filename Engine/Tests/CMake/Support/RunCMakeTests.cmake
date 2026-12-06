@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-30
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-30
+# Updated: 2026-12-06
 #
 
 # Runs one suite of CMake tests: every *.cmake file at the top of SUITE_DIR, in name order, each in its own cmake -P
@@ -12,7 +12,7 @@
 # line per file, gtest style, and fails at the end with the list of the files that failed and their output.
 #
 # Inputs (-D): SUITE_NAME, SUITE_DIR, SUPPORT_DIR, CE_ENGINE_CMAKE_DIR, WORK_DIR. Each test file receives the last three,
-# plus its own WORK_DIR (<WORK_DIR>/<file name>), wiped before it runs.
+# plus its own WORK_DIR (<WORK_DIR>/<file name>), wiped before it runs
 
 foreach (variable IN ITEMS SUITE_NAME SUITE_DIR SUPPORT_DIR CE_ENGINE_CMAKE_DIR WORK_DIR)
 	if (NOT DEFINED ${variable})
@@ -23,7 +23,7 @@ endforeach ()
 file(GLOB testFiles LIST_DIRECTORIES false "${SUITE_DIR}/*.cmake")
 list(SORT testFiles)
 
-# A suite that finds nothing is a mistake (a wrong folder, files renamed away), not a pass.
+# A suite that finds nothing is a mistake (a wrong folder, files renamed away), not a pass
 if (NOT testFiles)
 	message(FATAL_ERROR "${SUITE_NAME}: no test file in ${SUITE_DIR}")
 endif ()
@@ -52,7 +52,7 @@ foreach (testFile IN LISTS testFiles)
 		message(STATUS "[       OK ] ${testName}")
 		file(REMOVE_RECURSE "${testWorkDir}")
 	else ()
-		# The work folder is kept: what the test left there is part of the evidence.
+		# The work folder is kept: what the test left there is part of the evidence
 		message(STATUS "[  FAILED  ] ${testName}")
 		list(APPEND failures "${testName}")
 		string(APPEND report "\n--- ${testName} (${testFile})\n${output}")

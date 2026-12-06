@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -34,7 +34,7 @@ struct ShaderModuleDescriptor;
  * @details Metal has no compilation step at this level - the .metallib is built by CMake - so a module is a lookup:
  *			the descriptor's name is turned into the entry point that implements it, and the library already holds the
  *			function under that name. The function is retained, so a module stays valid even if the library it came
- *			from is destroyed first. Move-only, like its OpenGL twin.
+ *			from is destroyed first. Move-only, like its OpenGL twin
  */
 class CE_RHI_API MetalShaderModule final: public I_ShaderModuleBase<Types::GraphicsApi::Metal> {
 public:
@@ -46,27 +46,51 @@ public:
 	 *			own casing, and nothing is compiled - the .metallib was built ahead of time.
 	 *
 	 *			Throws std::runtime_error when the stage is one Metal does not have, when the name is empty, or when
-	 *			the library holds no function under the resolved name.
+	 *			the library holds no function under the resolved name
 	 */
 	MetalShaderModule(const MetalShaderLibrary& library, const ShaderModuleDescriptor& descriptor);
 
 	MetalShaderModule(const MetalShaderModule&) = delete;
+	/**
+	 * @brief Takes the function over; the moved-from one holds none
+	 * @param other The MetalShaderModule to move from
+	 */
 	MetalShaderModule(MetalShaderModule&& other) noexcept;
 
+	/**
+	 * @brief Releases the function
+	 */
 	~MetalShaderModule() override;
 
 public:
 	MetalShaderModule& operator = (const MetalShaderModule&) = delete;
+	/**
+	 * @brief Releases the function this one holds, then takes the other's over
+	 * @param other The MetalShaderModule to move from
+	 * @return MetalShaderModule& This MetalShaderModule
+	 */
 	MetalShaderModule& operator = (MetalShaderModule&& other) noexcept;
 
 public:
+	/**
+	 * @brief The stage the module is for
+	 * @return Types::ShaderType Its stage
+	 */
 	[[nodiscard]] Types::ShaderType GetStage() const override { return _stage; }
+	/**
+	 * @brief The entry point the module was created with
+	 * @return std::string_view The function's name
+	 */
 	[[nodiscard]] std::string_view GetEntryPoint() const override { return _entryPoint; }
+	/**
+	 * @brief Whether the function was found in the library
+	 * @return bool True when there is a function
+	 */
 	[[nodiscard]] bool IsValid() const override { return _function != nullptr; }
 
 	/**
 	 * @brief Gets the retained Metal function, for MetalPipelineState to hand to the pipeline descriptor
-	 * @details Backend-specific on purpose, hence absent from I_ShaderModule: the pipeline downcasts to reach it.
+	 * @details Backend-specific on purpose, hence absent from I_ShaderModule: the pipeline downcasts to reach it
 	 */
 	[[nodiscard]] MTL::Function* GetFunction() const { return _function; }
 

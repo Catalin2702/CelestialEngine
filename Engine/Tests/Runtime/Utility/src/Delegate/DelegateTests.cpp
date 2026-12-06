@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Utility/Delegate/Delegate.hpp>
@@ -19,8 +19,17 @@ namespace {
 
 int g_freeFunctionCalls = 0;
 
+/**
+ * @brief Counts its calls in g_freeFunctionCalls
+ */
 void FreeVoidFunction() { ++g_freeFunctionCalls; }
 
+/**
+ * @brief Adds two numbers
+ * @param a The first
+ * @param b The second
+ * @return int Their sum
+ */
 int FreeAddFunction(const int a, const int b) { return a + b; }
 
 /**
@@ -28,9 +37,25 @@ int FreeAddFunction(const int a, const int b) { return a + b; }
  */
 class DelegateTarget {
 public:
+	/**
+	 * @brief Counts the call
+	 */
 	void Increment() { ++calls; }
+	/**
+	 * @brief Stores the value
+	 * @param newValue The value
+	 */
 	void SetValue(const int newValue) { value = newValue; }
+	/**
+	 * @brief The stored value
+	 * @return int The value
+	 */
 	[[nodiscard]] int GetValue() const { return value; }
+	/**
+	 * @brief The stored value times a factor
+	 * @param factor The factor
+	 * @return int The product
+	 */
 	[[nodiscard]] int Multiply(const int factor) const { return value * factor; }
 
 public:
@@ -43,6 +68,9 @@ public:
  */
 class DelegateTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Resets the free function's call count
+	 */
 	void SetUp() override { g_freeFunctionCalls = 0; }
 };
 

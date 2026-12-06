@@ -35,31 +35,42 @@ class Chain;
  *			and the system never has to look a job up to cancel it. Move-only, like the job it stands for.
  *
  *			Cancel on the main thread, the one that drains the MainThreadQueue: there the guarantee is exact - once Cancel
- *			returns, the completion will not run. It never stops work already running on a worker.
+ *			returns, the completion will not run. It never stops work already running on a worker
  */
 class JobHandle {
 public:
-	/// An empty handle: stands for no job, cancelling it does nothing.
+	/**
+	 * @brief An empty handle: stands for no job, cancelling it does nothing
+	 */
 	JobHandle() = default;
 
 	JobHandle(const JobHandle&) = delete;
 	JobHandle(JobHandle&&) noexcept = default;
 
+	/**
+	 * @brief Cancels the job: a handle that goes away takes its job with it
+	 */
 	~JobHandle() { Cancel(); }
 
 private:
-	// Only the job system makes a handle that stands for something: it is the one that gives the token to a job.
+	// Only the job system makes a handle that stands for something: it is the one that gives the token to a job
 	friend class JobSystem;
 
 	template<typename Result>
 	friend class Chain;
 
+	/**
+	 * @brief Called by the job system and by a chain only, with the source whose token went to the job
+	 * @param source The source that stops the job
+	 */
 	explicit JobHandle(std::stop_source source) noexcept: _source(std::move(source)) {}
 
 public:
 	JobHandle operator = (const JobHandle&) = delete;
 
-	/// Cancels the job this handle stood for before taking the other one's: a handle never leaks a job.
+	/**
+	 * @brief Cancels the job this handle stood for before taking the other one's: a handle never leaks a job
+	 */
 	JobHandle& operator = (JobHandle&& other) noexcept {
 		if (this == &other)
 			return *this;
@@ -76,7 +87,7 @@ public:
 	 *			- Still waiting: the worker skips it.
 	 *			- Running: the work finishes, its result is dropped.
 	 *			- Finished: the completion is dropped when the main thread reaches it.
-	 *			- Delivered: nothing left to stop. The handle is empty afterwards.
+	 *			- Delivered: nothing left to stop. The handle is empty afterwards
 	 */
 	void Cancel() noexcept {
 		if (not _source.stop_possible())
@@ -87,11 +98,13 @@ public:
 	}
 
 public:
-	/// True while the handle stands for a job, until Cancel or a move empties it.
+	/**
+	 * @brief True while the handle stands for a job, until Cancel or a move empties it
+	 */
 	[[nodiscard]] bool IsValid() const noexcept { return _source.stop_possible(); }
 
 private:
-	/// No stop state by default: std::stop_source{} would allocate one, for a handle that stands for nothing.
+	/// No stop state by default: std::stop_source{} would allocate one, for a handle that stands for nothing
 	std::stop_source _source{std::nostopstate};
 };
 

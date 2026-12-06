@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-05-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -27,7 +27,7 @@ enum class GraphicsApi: u8;
  * @enum ShaderType
  * @brief Enumeration of shader types
  * @details Defines the types of shaders that can be used in the rendering pipeline, such as vertex and fragment shaders.
- *			These shader types are essential for defining the stages of the graphics pipeline and how vertices and fragments are processed.
+ *			These shader types are essential for defining the stages of the graphics pipeline and how vertices and fragments are processed
  */
 enum class ShaderType: u8 {
 	None,
@@ -49,7 +49,7 @@ enum class ShaderType: u8 {
  * @param shaderType Shader type to check
  * @return bool True if the shader type is supported, false otherwise
  * @details Each API exposes a different stage set: OpenGL has the geometry and tessellation stages but no mesh or
- *			ray-tracing ones, Metal has mesh/amplification/ray generation but no geometry or tessellation stages.
+ *			ray-tracing ones, Metal has mesh/amplification/ray generation but no geometry or tessellation stages
  */
 CE_TYPES_API bool IsShaderTypeSupported(GraphicsApi graphicsApi, ShaderType shaderType);
 
@@ -79,6 +79,12 @@ constexpr std::string_view format_as(const ShaderType shaderType) {
 
 template <>
 struct std::formatter<CE::Types::ShaderType>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the ShaderType as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::Types::ShaderType value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}

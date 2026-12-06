@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/RHI/Device/Platforms/Common/OpenGl/OpenGlGraphicDevice.hpp"
@@ -25,13 +25,15 @@ namespace CE::RHI {
 
 namespace {
 
-/// Applies the pass' load actions, which in OpenGL amounts to one glClear with the bits the Clear actions ask for.
+/**
+ * @brief Applies the pass' load actions, which in OpenGL amounts to one glClear with the bits the Clear actions ask for
+ */
 void ApplyLoadActions(const RenderPassDescriptor& descriptor) {
 	auto clearMask = BufferBit::None;
 	bool clears = false;
 
 	// Only attachment 0 is reachable while every target is the default framebuffer; several attachments would need
-	// glClearBufferfv per index, since glClearColor holds a single colour for all of them.
+	// glClearBufferfv per index, since glClearColor holds a single colour for all of them
 	if (descriptor.colorCount > 0 and descriptor.colors[0].loadAction == Types::LoadAction::Clear) {
 		const auto& color = descriptor.colors[0].clearColor;
 		glClearColor(color.r, color.g, color.b, color.a);
@@ -44,7 +46,7 @@ void ApplyLoadActions(const RenderPassDescriptor& descriptor) {
 		glClearDepthf(descriptor.depth.clearDepth);
 		glClearStencil(static_cast<GLint>(descriptor.depth.clearStencil));
 
-		// The stencil bit is harmless when the framebuffer has no stencil buffer: GL ignores bits it cannot honour.
+		// The stencil bit is harmless when the framebuffer has no stencil buffer: GL ignores bits it cannot honour
 		clearMask = clearMask | BufferBit::Depth | BufferBit::Stencil;
 		clears = true;
 	}
@@ -54,7 +56,7 @@ void ApplyLoadActions(const RenderPassDescriptor& descriptor) {
 
 	// glClear obeys the write masks and the scissor test, so a depth mask left false by the previous frame's pipeline
 	// would make the depth clear do nothing at all, in silence. They are forced rather than saved and restored:
-	// reading GL state back with glGet stalls the pipeline, and a pass is entitled to start from the defaults.
+	// reading GL state back with glGet stalls the pipeline, and a pass is entitled to start from the defaults
 	glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 	glDepthMask(GL_TRUE);
 	glStencilMask(0xFF);
@@ -69,7 +71,7 @@ OpenGlGraphicDevice::~OpenGlGraphicDevice() {
 	if (_frameBuffer != 0)
 		glDeleteFramebuffers(1, &_frameBuffer);
 
-	// Generated all at once, so the first name says whether there is anything to delete.
+	// Generated all at once, so the first name says whether there is anything to delete
 	if (_uniformBuffers[0] != 0)
 		glDeleteBuffers(static_cast<GLsizei>(_uniformBuffers.size()), _uniformBuffers.data());
 }
@@ -102,7 +104,7 @@ std::unique_ptr<I_CommandEncoder> OpenGlGraphicDevice::BeginRenderPass(const Ren
 	assert(descriptor.colorCount <= Types::MAX_COLOR_ATTACHMENTS and "OpenGlGraphicDevice::BeginRenderPass: More colour attachments than the APIs allow.");
 
 	if (descriptor.width == 0 or descriptor.height == 0) [[unlikely]] {
-		// A zero-sized pass is what a minimised window produces; drawing into it is wasted work, not an error.
+		// A zero-sized pass is what a minimised window produces; drawing into it is wasted work, not an error
 		CE_CORE_WARN("OpenGlGraphicDevice::BeginRenderPass: The render area is {}x{}; the pass is skipped.", descriptor.width, descriptor.height);
 		return nullptr;
 	}
@@ -113,7 +115,7 @@ std::unique_ptr<I_CommandEncoder> OpenGlGraphicDevice::BeginRenderPass(const Ren
 	else {
 		// One framebuffer object, re-attached per pass, rather than one per target combination. Attaching is cheap and
 		// a cache keyed on the attachments would have to be invalidated on every resize - which, since a resize
-		// replaces the textures, is exactly when it would be most likely to hand back a dangling id.
+		// replaces the textures, is exactly when it would be most likely to hand back a dangling id
 		if (_frameBuffer == 0)
 			glGenFramebuffers(1, &_frameBuffer);
 
@@ -133,7 +135,7 @@ std::unique_ptr<I_CommandEncoder> OpenGlGraphicDevice::BeginRenderPass(const Ren
 		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depthTarget ? static_cast<const OpenGlTexture*>(depthTarget)->GetTexture() : 0, 0);
 
 		// Checked every pass, not once: the attachments change with every resize, and an incomplete framebuffer draws
-		// nothing while reporting no GL error at all.
+		// nothing while reporting no GL error at all
 		if (const auto status = glCheckFramebufferStatus(GL_FRAMEBUFFER); status != GL_FRAMEBUFFER_COMPLETE) [[unlikely]] {
 			CE_CORE_WARN("OpenGlGraphicDevice::BeginRenderPass: The framebuffer is incomplete (0x{:}); the pass is skipped.", status);
 			glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -145,7 +147,7 @@ std::unique_ptr<I_CommandEncoder> OpenGlGraphicDevice::BeginRenderPass(const Ren
 	// same only while GL_FRAMEBUFFER_SRGB is on, and that switch is global: turned on for a pass into an sRGB target,
 	// off for everything else. Off matters as much as on: macOS can count the window's own framebuffer as sRGB, and
 	// the composite, which encodes in its shader, would then be encoded twice. Before the load actions, because a
-	// clear goes through the same conversion as a draw.
+	// clear goes through the same conversion as a draw
 	if (const auto* const colorTarget = descriptor.colors[0].target; colorTarget and Types::IsSrgb(colorTarget->GetFormat()))
 		glEnable(GL_FRAMEBUFFER_SRGB);
 	else
@@ -157,7 +159,7 @@ std::unique_ptr<I_CommandEncoder> OpenGlGraphicDevice::BeginRenderPass(const Ren
 		glGenBuffers(static_cast<GLsizei>(_uniformBuffers.size()), _uniformBuffers.data());
 
 	// Store actions have no OpenGL equivalent before 4.3's glInvalidateFramebuffer, and macOS stops at 4.1: the
-	// results are always kept, whatever the descriptor asks for.
+	// results are always kept, whatever the descriptor asks for
 	return std::make_unique<OpenGlCommandEncoder>(descriptor.width, descriptor.height, _uniformBuffers);
 }
 

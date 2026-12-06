@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-26
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -29,7 +29,7 @@ namespace CE::ShaderCompiler {
  * @return std::string The MSL source, or SPIRV-Cross's error message
  * @details Every resource keeps its binding number as its Metal index: `binding = 1` becomes `[[buffer(1)]]` for a
  *			uniform buffer, `[[texture(n)]]` / `[[sampler(n)]]` for a sampled image. That is what makes the engine's
- *			slot constants (CelestialEngine/Types/Render/ShaderConstants.hpp) mean the same thing in GLSL and in Metal.
+ *			slot constants (CelestialEngine/Types/Render/ShaderConstants.hpp) mean the same thing in GLSL and in Metal
  */
 [[nodiscard]] std::expected<std::string, std::string> ToMsl(const SpirvBinary& spirv, ShaderStage stage, const std::string& entryPoint);
 
@@ -40,7 +40,7 @@ namespace CE::ShaderCompiler {
  * @details 4.10 has no `layout(binding = n)` for uniform blocks and samplers (4.20 brought it), so the bindings are
  *			dropped and the names survive: OpenGL binds those resources by name at run time (OpenGlPipelineState,
  *			OpenGlCommandEncoder). The pixel origin is left to OpenGL, the lower-left corner, although the SPIR-V says
- *			upper-left: gl_FragCoord.xy is the pixel of the framebuffer each backend draws into, in its own convention.
+ *			upper-left: gl_FragCoord.xy is the pixel of the framebuffer each backend draws into, in its own convention
  */
 [[nodiscard]] std::expected<std::string, std::string> ToGlsl(const SpirvBinary& spirv);
 

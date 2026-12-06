@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-08
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -25,7 +25,7 @@ namespace CE::Types {
  * @brief Enumeration of mouse button codes
  * @details This enum defines the various mouse buttons and wheel actions that can be used within the engine.
  *			The enum includes standard buttons (Left, Right, Middle) as well as additional buttons (Button4-Button8) and wheel actions (WheelX, WheelY).
- *			An Unknown value is also provided to represent unrecognized or unsupported mouse button codes.
+ *			An Unknown value is also provided to represent unrecognized or unsupported mouse button codes
  */
 enum class MouseButtonCode: u8 {
 	Left = 0,
@@ -48,7 +48,7 @@ enum class MouseButtonCode: u8 {
  * @param buttonCode The MouseButton enum value to convert
  * @return int The integer representation of the MouseButton
  * @details This function uses static_cast to convert the MouseButton enum to an int. It allows
- *			for easy interoperability with APIs that expect mouse button codes as plain integers.
+ *			for easy interoperability with APIs that expect mouse button codes as plain integers
  */
 inline int ToInt(const MouseButtonCode buttonCode) { return static_cast<int>(buttonCode); }
 /**
@@ -56,7 +56,7 @@ inline int ToInt(const MouseButtonCode buttonCode) { return static_cast<int>(but
  * @param buttonCode The MouseButton enum value to convert
  * @return unsigned int The unsigned integer representation of the MouseButton
  * @details This function uses static_cast to convert the MouseButton enum to an unsigned int.
- *			It can be useful in contexts where mouse button codes are expected as unsigned integers, such as certain input handling systems or when interfacing with APIs that use unsigned types for button codes.
+ *			It can be useful in contexts where mouse button codes are expected as unsigned integers, such as certain input handling systems or when interfacing with APIs that use unsigned types for button codes
  */
 inline unsigned int ToUInt(const MouseButtonCode buttonCode) { return static_cast<unsigned int>(buttonCode); }
 
@@ -85,11 +85,23 @@ constexpr std::string_view format_as(const MouseButtonCode buttonCode) {
 
 template <>
 struct std::formatter<CE::Types::MouseButtonCode>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the MouseButtonCode as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::Types::MouseButtonCode value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}
 };
 
+/**
+ * @brief Compares a raw code with a mouse button code, so platform tables can be range-checked
+ * @param lhs The raw code
+ * @param rhs The button code
+ * @return auto The ordering of lhs and the button code's value
+ */
 inline auto operator <=> (const unsigned lhs, const CE::Types::MouseButtonCode rhs) {
 	return lhs <=> CE::Types::ToUInt(rhs);
 }

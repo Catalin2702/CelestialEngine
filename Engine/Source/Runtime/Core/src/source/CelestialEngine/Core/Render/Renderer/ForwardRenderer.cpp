@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/RHI/Buffer/I_Buffer.hpp"
@@ -36,20 +36,20 @@ ForwardRenderer::ForwardRenderer(std::unique_ptr<RHI::I_GraphicDevice> graphicDe
 	// linear values as they are would spend most of its 256 levels on highlights the eye barely tells apart, and band
 	// in the darks. Stored through the curve, the levels go where the eye needs them; the hardware decodes on read and
 	// encodes on write, and blending happens in between, on linear values. The composite encodes once more, for the
-	// swapchain, which stays plain. It is still the one format to change for HDR (RGBA16Float has no twin and is kept).
+	// swapchain, which stays plain. It is still the one format to change for HDR (RGBA16Float has no twin and is kept)
 	_sceneColorFormat = Types::WithSrgb(_swapchain->GetColorFormat());
 
 	// Up front, not on the first composite: it is built once, from shaders shipped in the bundle and a format already
 	// known here, so it either works for the whole run or for none of it. Building it inside the frame would turn a
 	// permanent failure into a warning on every frame, retrying something that cannot start working. Both reasons it
 	// used to be deferred are already met at this point: the format is read just above, and the application has the
-	// device ready to accept resources before it builds the renderer.
+	// device ready to accept resources before it builds the renderer
 	_CreateCompositeResources();
 }
 
 ForwardRenderer::~ForwardRenderer() {
 	// An open pass holds live device state, whatever that state is for the backend underneath, so a renderer destroyed
-	// mid-frame has to close it while the device is still alive.
+	// mid-frame has to close it while the device is still alive
 	ForwardRenderer::EndPass();
 }
 
@@ -62,14 +62,14 @@ bool ForwardRenderer::BeginFrame() {
 	// nothing before the composite draws into it: the scene pass and the ImGui overlay both target _sceneColor. Taking
 	// it here instead made every frame hold a back buffer for its whole length - all the encoding, all the overlay -
 	// and a held buffer is one the display system cannot start recycling, which is time the next frame waits out. The
-	// heavier the frame, the more that costs.
+	// heavier the frame, the more that costs
 	if (not _swapchain->PrepareFrame())
 		return false;
 
 	const auto [width, height] = _swapchain->GetSize();
 	_EnsureSceneTarget(width, height);
 
-	// Nothing has been acquired at this point, so there is nothing to hand back: the frame simply does not start.
+	// Nothing has been acquired at this point, so there is nothing to hand back: the frame simply does not start
 	if (not _sceneColor) [[unlikely]]
 		return false;
 
@@ -82,17 +82,17 @@ bool ForwardRenderer::BeginFrame() {
 
 void ForwardRenderer::EndFrame() {
 	// Not an error: it is what a caller does after a BeginFrame that answered false, and presenting a frame that was
-	// never drawn would put whatever the back buffer happened to hold on screen.
+	// never drawn would put whatever the back buffer happened to hold on screen
 	if (not _inFrame)
 		return;
 
-	// The scene pass and the overlay's are both closed before the back buffer is touched at all.
+	// The scene pass and the overlay's are both closed before the back buffer is touched at all
 	EndPass();
 
 	// As late as the frame allows, and this is that point: the composite is the only pass that writes the back buffer,
 	// so everything between here and Present is the entire time the swapchain is held. A false is the acquire the
 	// backend could not satisfy - a minimised window, or no buffer free - and it has already released whatever the
-	// frame encoded, so there is nothing to compose into and nothing to present.
+	// frame encoded, so there is nothing to compose into and nothing to present
 	if (_swapchain->AcquireNextTarget()) [[likely]] {
 		_Composite();
 		EndPass();
@@ -107,7 +107,7 @@ void ForwardRenderer::EndFrame() {
 void ForwardRenderer::BeginPass() {
 	using namespace Types;
 
-	// Backing pixels, which is what a render area and a viewport are measured in - not the window's screen coordinates.
+	// Backing pixels, which is what a render area and a viewport are measured in - not the window's screen coordinates
 	const auto [width, height] = _swapchain->GetSize();
 
 	RHI::RenderPassDescriptor descriptor{};
@@ -135,12 +135,12 @@ void ForwardRenderer::BeginPass(const RHI::RenderPassDescriptor& descriptor) {
 		return;
 
 	// Counted here rather than in _OpenPass, which is what makes the composite free: the stats describe what the
-	// application asked for, and the composite is a pass the application never opened.
+	// application asked for, and the composite is a pass the application never opened
 	++_frameStats.passes;
 
 	// Once per pass, not per draw: every draw of the pass sees the same camera, and the binding outlives a pipeline
 	// change on every backend. Here and not in _OpenPass for the same reason as the count - the composite draws a
-	// screen-space quad and has no camera to read.
+	// screen-space quad and has no camera to read
 	const Types::CameraConstants camera{.viewProjection = _cameraData.viewProjection};
 	_commandEncoder->SetVertexConstants(Types::CAMERA_CONSTANTS_SLOT, std::as_bytes(std::span{&camera, 1}));
 }
@@ -151,17 +151,17 @@ void ForwardRenderer::_OpenPass(const RHI::RenderPassDescriptor& descriptor) {
 		return;
 
 	// One pass at a time: a tile-based backend cannot interleave two encoders on one command buffer, so opening a
-	// second has to close the first rather than nest inside it.
+	// second has to close the first rather than nest inside it
 	EndPass();
 
 	_commandEncoder = _graphicDevice->BeginRenderPass(descriptor);
 
-	// A null encoder is a pass the device skipped - a zero-sized render area - and not a failure to report twice.
+	// A null encoder is a pass the device skipped - a zero-sized render area - and not a failure to report twice
 	if (not _commandEncoder) [[unlikely]]
 		return;
 
 	// The whole render area, stated top-left, which is the one convention a viewport is ever written in. Turning it
-	// into whatever the backend measures from is the encoder's own business, and it needs nothing from here to do it.
+	// into whatever the backend measures from is the encoder's own business, and it needs nothing from here to do it
 	_commandEncoder->SetViewport(RHI::Viewport{
 		.x = 0.0_f32,
 		.y = 0.0_f32,
@@ -172,12 +172,12 @@ void ForwardRenderer::_OpenPass(const RHI::RenderPassDescriptor& descriptor) {
 
 void ForwardRenderer::EndPass() {
 	// Idempotent on purpose: EndFrame, the next BeginPass and the destructor all call it, and only one of them is the
-	// one that actually closes the pass.
+	// one that actually closes the pass
 	if (not _commandEncoder)
 		return;
 
 	// Ended before it is dropped, not instead of: closing the pass is what releases the state it bound, so whatever
-	// draws next - the ImGui overlay, the next pass - does not inherit it.
+	// draws next - the ImGui overlay, the next pass - does not inherit it
 	_commandEncoder->End();
 	_commandEncoder.reset();
 }
@@ -208,7 +208,7 @@ void ForwardRenderer::Submit(const DrawCommand& command) {
 	_commandEncoder->SetIndexBuffer(*command.indexBuffer);
 
 	// Only for a textured command. An untextured draw binds nothing: whatever an earlier draw left at the slot is never
-	// read by a shader that declares no texture, so clearing it would be a call per draw for nothing.
+	// read by a shader that declares no texture, so clearing it would be a call per draw for nothing
 	if (command.texture and command.sampler) {
 		_commandEncoder->SetFragmentTexture(Types::BASE_COLOR_TEXTURE_SLOT, *command.texture);
 		_commandEncoder->SetFragmentSampler(Types::BASE_COLOR_TEXTURE_SLOT, *command.sampler);
@@ -263,7 +263,7 @@ void ForwardRenderer::_EnsureSceneTarget(const u32 width, const u32 height) {
 		.height = height,
 		.format = _sceneDepthFormat,
 		// Render target only: nothing reads the depth buffer back, and saying so is what lets a tile-based GPU keep it in
-		// tile memory for the whole pass and never write a byte of it to RAM.
+		// tile memory for the whole pass and never write a byte of it to RAM
 		.usage = TextureUsage::RenderTarget,
 		.debugName = "SceneDepth"
 	};
@@ -273,7 +273,7 @@ void ForwardRenderer::_EnsureSceneTarget(const u32 width, const u32 height) {
 		auto depth = _graphicDevice->CreateTexture(depthDescriptor);
 
 		// Assigned only once both exist: a half-replaced pair would leave the next pass drawing colour at the new size
-		// against depth at the old one, which every backend rejects.
+		// against depth at the old one, which every backend rejects
 		_sceneColor = std::move(color);
 		_sceneDepth = std::move(depth);
 	}
@@ -287,7 +287,7 @@ void ForwardRenderer::_Composite() {
 
 	// Nothing is checked here on purpose. The scene target is what BeginFrame refuses to open a frame without, the
 	// composite resources are what the constructor refuses to exist without, and EndFrame has already returned if no
-	// frame is open - so by this point all three are guaranteed.
+	// frame is open - so by this point all three are guaranteed
 	const auto [width, height] = _swapchain->GetSize();
 
 	RHI::RenderPassDescriptor descriptor{};
@@ -296,20 +296,20 @@ void ForwardRenderer::_Composite() {
 
 	auto& color_0 = descriptor.colors[0];
 
-	// Null target: this is the pass that writes the swapchain, and the only one.
+	// Null target: this is the pass that writes the swapchain, and the only one
 	color_0.target = nullptr;
 
 	// DontCare, not Load and not Clear: the quad covers every pixel, so reading the previous contents into tile
 	// memory would be bandwidth spent on something about to be overwritten. Clear would cost a write for the same
-	// reason.
+	// reason
 	color_0.loadAction = LoadAction::DontCare;
 	color_0.storeAction = StoreAction::Store;
 
 	// No depth at all. A full-screen quad has nothing to test against, and asking for one would make the swapchain
-	// own a depth buffer again for no reason.
+	// own a depth buffer again for no reason
 	descriptor.depth.enabled = false;
 
-	// _OpenPass, not BeginPass: this pass is the renderer's own cost and stays out of the frame stats entirely.
+	// _OpenPass, not BeginPass: this pass is the renderer's own cost and stays out of the frame stats entirely
 	_OpenPass(descriptor);
 	if (not _commandEncoder) [[unlikely]]
 		return;
@@ -319,21 +319,21 @@ void ForwardRenderer::_Composite() {
 	_commandEncoder->SetIndexBuffer(*_compositeIndexBuffer);
 
 	// After the pipeline, not before: a texture binding belongs to the pipeline it is read through, and there is no
-	// pipeline to bind it against until one is set.
+	// pipeline to bind it against until one is set
 	_commandEncoder->SetFragmentTexture(BASE_COLOR_TEXTURE_SLOT, *_sceneColor);
 
 	_commandEncoder->DrawIndexed(6, 0, 0);
 
 	// DrawIndexed on the encoder rather than Submit, for the same reason the pass was opened with _OpenPass: nothing
 	// here is counted. Folding the composite in would make every frame report one draw call and one pass more than
-	// the application issued.
+	// the application issued
 }
 
 void ForwardRenderer::_CreateCompositeResources() {
 	using namespace Types;
 
 	// Clip-space quad, two triangles. The colour column is there only so the layout matches the scene's, which is
-	// what lets the composite shaders share VertexInput and the engine share one vertex descriptor.
+	// what lets the composite shaders share VertexInput and the engine share one vertex descriptor
 	constexpr std::array vertices{
 		-1.0_f32,
 		-1.0_f32,
@@ -376,7 +376,7 @@ void ForwardRenderer::_CreateCompositeResources() {
 	_compositeIndexBuffer = _graphicDevice->CreateIndexBuffer(indices);
 
 	// Named, not described: which artifact these two names stand for, and where it lives, is the device's to work out.
-	// The renderer states what it wants drawn and never learns what the backend underneath compiles or loads.
+	// The renderer states what it wants drawn and never learns what the backend underneath compiles or loads
 	const RHI::PipelineDescriptor pipelineDescriptor{
 		.vertexShader = _graphicDevice->CreateShaderModule({.stage = ShaderType::Vertex, .name = "CompositeVertex"}),
 		.fragmentShader = _graphicDevice->CreateShaderModule({.stage = ShaderType::Fragment, .name = "CompositeFragment"}),
@@ -396,7 +396,7 @@ void ForwardRenderer::_CreateCompositeResources() {
 
 	// Fatal, and deliberately so: the composite is the only pass that writes the back buffer, so a renderer without it
 	// cannot put a single frame on screen. There is no degraded mode to fall back to, and failing here reports it once,
-	// at startup, where it can be acted on.
+	// at startup, where it can be acted on
 	if (not _compositePipeline or not _compositeVertexBuffer or not _compositeIndexBuffer) [[unlikely]] {
 		constexpr auto error = "ForwardRenderer::_CreateCompositeResources: The composite pipeline could not be built!";
 		CE_CORE_ERROR(error);

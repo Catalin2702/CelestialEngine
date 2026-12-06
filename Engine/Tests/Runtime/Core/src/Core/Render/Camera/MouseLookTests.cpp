@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-01
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Core/Render/Camera/Controller/MouseLook.hpp>
@@ -44,7 +44,7 @@ TEST(MouseLookTest, InitialState_LooksDownNegativeZ) {
 /**
  * @brief Test that moving the mouse right turns the camera right
  * @details Screen X grows to the right while a positive yaw turns left: getting this sign wrong is the classic
- *			mouse-look bug, so it is pinned down here.
+ *			mouse-look bug, so it is pinned down here
  */
 TEST(MouseLookTest, MouseRight_TurnsRight) {
 	MouseLook look{CameraLookSettings{.sensitivity = 1.0_f32}};
@@ -85,7 +85,7 @@ TEST(MouseLookTest, Pitch_IsClampedToTheLimits) {
 
 /**
  * @brief Test that yaw and pitch together never roll the horizon
- * @details The camera right vector must stay horizontal: a y component would mean the horizon is tilted.
+ * @details The camera right vector must stay horizontal: a y component would mean the horizon is tilted
  */
 TEST(MouseLookTest, YawAndPitch_KeepTheHorizonLevel) {
 	MouseLook look{CameraLookSettings{.sensitivity = 1.0_f32}};

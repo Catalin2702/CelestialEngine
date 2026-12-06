@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Core/Render/Render.hpp>
@@ -48,7 +48,7 @@ namespace {
 
 /// Vulkan on purpose, and it is not a hint about a future backend: the engine has no Vulkan implementation, so no
 /// assertion anywhere can mistake one of these fakes for a real object. Which API it claims changes nothing else -
-/// the renderer never asks, which is what these tests are here to keep true.
+/// the renderer never asks, which is what these tests are here to keep true
 constexpr auto FakeApi = Types::GraphicsApi::Vulkan;
 
 constexpr u32 DefaultWidth = 1280;
@@ -58,7 +58,7 @@ constexpr auto DefaultColorFormat = Types::PixelFormat::BGRA8Unorm;
 /**
  * @struct TextureRequest
  * @brief A copy of what the renderer asked CreateTexture for
- * @details The descriptor's debugName is a string_view borrowed for the call, so it is copied rather than kept.
+ * @details The descriptor's debugName is a string_view borrowed for the call, so it is copied rather than kept
  */
 struct TextureRequest {
 	u32 width = 0;
@@ -71,7 +71,7 @@ struct TextureRequest {
 /**
  * @struct ShaderRequest
  * @brief A copy of what the renderer asked CreateShaderModule for
- * @details The descriptor's name is a string_view borrowed for the call, so it is copied rather than kept.
+ * @details The descriptor's name is a string_view borrowed for the call, so it is copied rather than kept
  */
 struct ShaderRequest {
 	Types::ShaderType stage = Types::ShaderType::None;
@@ -82,13 +82,13 @@ struct ShaderRequest {
  * @struct ConstantsRecord
  * @brief One constants upload, as the encoder was handed it
  * @details The bytes are copied because the span is only borrowed for the call - the renderer passes the address of
- *			a local, which is gone by the time a test looks.
+ *			a local, which is gone by the time a test looks
  */
 struct ConstantsRecord {
 	u32 slot = 0;
 	std::vector<std::byte> bytes;
 
-	/// How many draws the pass had encoded when this arrived, to tell an upload that precedes a draw from one after it.
+	/// How many draws the pass had encoded when this arrived, to tell an upload that precedes a draw from one after it
 	u32 drawsBefore = 0;
 };
 
@@ -115,7 +115,7 @@ struct PassRecord {
  * @struct Recorder
  * @brief What the fakes saw, kept alive independently of them
  * @details The renderer takes ownership of the device and the swapchain, so a test cannot hold either. It holds this
- *			instead, and the fakes only borrow it.
+ *			instead, and the fakes only borrow it
  */
 struct Recorder {
 	std::vector<TextureRequest> textures;
@@ -131,33 +131,65 @@ struct Recorder {
 	u32 presents = 0;
 	u32 resizes = 0;
 
-	/// Set before the renderer is built, to drive the failure paths.
+	/// Set before the renderer is built, to drive the failure paths
 	bool failTextureCreation = false;
 	bool failPipelineCreation = false;
 
 	u32 width = DefaultWidth;
 	u32 height = DefaultHeight;
 
-	/// Answered by PrepareFrame, so a test can play a frame that has no drawable area at all.
+	/// Answered by PrepareFrame, so a test can play a frame that has no drawable area at all
 	bool prepareSucceeds = true;
 
-	/// Answered by AcquireNextTarget, so a test can play a frame the swapchain refuses at the very end.
+	/// Answered by AcquireNextTarget, so a test can play a frame the swapchain refuses at the very end
 	bool acquireSucceeds = true;
 };
 
 class FakeTexture final: public I_Texture {
 public:
+	/**
+	 * @brief Keeps the descriptor's size, mip count, format and usage
+	 * @param descriptor The texture's descriptor
+	 */
 	explicit FakeTexture(const TextureDescriptor& descriptor):
 		_width(descriptor.width), _height(descriptor.height), _mipLevelCount(descriptor.mipLevelCount), _format(descriptor.format),
 		_usage(descriptor.usage) {}
 
 public:
+	/**
+	 * @brief The width
+	 * @return u32 The descriptor's width
+	 */
 	[[nodiscard]] u32 GetWidth() const override { return _width; }
+	/**
+	 * @brief The height
+	 * @return u32 The descriptor's height
+	 */
 	[[nodiscard]] u32 GetHeight() const override { return _height; }
+	/**
+	 * @brief The size
+	 * @return std::pair<u32, u32> Width and height
+	 */
 	[[nodiscard]] std::pair<u32, u32> GetSize() const override { return {_width, _height}; }
+	/**
+	 * @brief The pixel format
+	 * @return Types::PixelFormat The descriptor's format
+	 */
 	[[nodiscard]] Types::PixelFormat GetFormat() const override { return _format; }
+	/**
+	 * @brief The usage
+	 * @return Types::TextureUsage The descriptor's usage
+	 */
 	[[nodiscard]] Types::TextureUsage GetUsage() const override { return _usage; }
+	/**
+	 * @brief The mip level count
+	 * @return u32 The descriptor's count
+	 */
 	[[nodiscard]] u32 GetMipLevelCount() const override { return _mipLevelCount; }
+	/**
+	 * @brief The fake backend's API
+	 * @return Types::GraphicsApi FakeApi
+	 */
 	[[nodiscard]] Types::GraphicsApi GetGraphicApi() const override { return FakeApi; }
 
 private:
@@ -170,20 +202,44 @@ private:
 
 class FakeSampler final: public I_Sampler {
 public:
+	/**
+	 * @brief The fake backend's API
+	 * @return Types::GraphicsApi FakeApi
+	 */
 	[[nodiscard]] Types::GraphicsApi GetGraphicApi() const override { return FakeApi; }
 };
 
 /// Resolves the descriptor's name into its entry point by keeping it as it is - a real backend maps it onto whatever
-/// its own artifact calls the function, and the renderer is never told which.
+/// its own artifact calls the function, and the renderer is never told which
 class FakeShaderModule final: public I_ShaderModule {
 public:
+	/**
+	 * @brief Keeps the stage and the name
+	 * @param descriptor The module's descriptor
+	 */
 	explicit FakeShaderModule(const ShaderModuleDescriptor& descriptor):
 		_stage(descriptor.stage), _entryPoint(descriptor.name) {}
 
 public:
+	/**
+	 * @brief The stage
+	 * @return Types::ShaderType The descriptor's stage
+	 */
 	[[nodiscard]] Types::ShaderType GetStage() const override { return _stage; }
+	/**
+	 * @brief The entry point
+	 * @return std::string_view The descriptor's name
+	 */
 	[[nodiscard]] std::string_view GetEntryPoint() const override { return _entryPoint; }
+	/**
+	 * @brief A fake module is always valid
+	 * @return bool True
+	 */
 	[[nodiscard]] bool IsValid() const override { return true; }
+	/**
+	 * @brief The fake backend's API
+	 * @return Types::GraphicsApi FakeApi
+	 */
 	[[nodiscard]] Types::GraphicsApi GetGraphicApi() const override { return FakeApi; }
 
 private:
@@ -193,10 +249,22 @@ private:
 
 class FakePipelineState final: public I_PipelineState {
 public:
+	/**
+	 * @brief Keeps the descriptor
+	 * @param descriptor The pipeline's descriptor
+	 */
 	explicit FakePipelineState(PipelineDescriptor descriptor): _descriptor(std::move(descriptor)) {}
 
 public:
+	/**
+	 * @brief The descriptor
+	 * @return const PipelineDescriptor& The descriptor it was made with
+	 */
 	[[nodiscard]] const PipelineDescriptor& GetDescriptor() const override { return _descriptor; }
+	/**
+	 * @brief The fake backend's API
+	 * @return Types::GraphicsApi FakeApi
+	 */
 	[[nodiscard]] Types::GraphicsApi GetGraphicApi() const override { return FakeApi; }
 
 private:
@@ -205,15 +273,40 @@ private:
 
 class FakeVertexBuffer final: public I_VertexBuffer {
 public:
+	/**
+	 * @brief Keeps the layout
+	 * @param layout The layout
+	 */
 	explicit FakeVertexBuffer(BufferLayout layout): _layout(std::move(layout)) {}
 
 public:
+	/**
+	 * @brief Stores the layout
+	 * @param layout The layout
+	 */
 	void SetLayout(const BufferLayout& layout) override { _layout = layout; }
+	/**
+	 * @brief Stores the layout, taking it over
+	 * @param layout The layout
+	 */
 	void SetLayout(BufferLayout&& layout) override { _layout = std::move(layout); }
 
+	/**
+	 * @brief The layout
+	 * @return const BufferLayout& The layout
+	 */
 	[[nodiscard]] const BufferLayout& GetLayout() const override { return _layout; }
+	/**
+	 * @brief The fake backend's API
+	 * @return Types::GraphicsApi FakeApi
+	 */
 	[[nodiscard]] Types::GraphicsApi GetGraphicApi() const override { return FakeApi; }
 
+	/**
+	 * @brief Takes no attribute slots: there is no GL state to set
+	 * @param firstAttributeIndex The first free index
+	 * @return u32 The same index
+	 */
 	[[nodiscard]] u32 BindLayout(const u32 firstAttributeIndex) const override { return firstAttributeIndex; }
 
 private:
@@ -222,54 +315,115 @@ private:
 
 class FakeIndexBuffer final: public I_IndexBuffer {
 public:
+	/**
+	 * @brief Keeps the count
+	 * @param count The index count
+	 */
 	explicit FakeIndexBuffer(const size_t count): _count(count) {}
 
 public:
+	/**
+	 * @brief The index count
+	 * @return size_t The count
+	 */
 	[[nodiscard]] size_t GetCount() const override { return _count; }
+	/**
+	 * @brief The fake backend's API
+	 * @return Types::GraphicsApi FakeApi
+	 */
 	[[nodiscard]] Types::GraphicsApi GetGraphicApi() const override { return FakeApi; }
 
 private:
 	size_t _count;
 };
 
-/// Writes into the pass its device opened. The index rather than a reference, because the recorder's vector grows.
+/// Writes into the pass its device opened. The index rather than a reference, because the recorder's vector grows
 class FakeCommandEncoder final: public I_CommandEncoder {
 public:
+	/**
+	 * @brief Records into the pass at passIndex of the recorder
+	 * @param recorder The recorder
+	 * @param passIndex The pass this encoder records
+	 */
 	FakeCommandEncoder(Recorder& recorder, const size_t passIndex): _recorder(&recorder), _passIndex(passIndex) {}
 
 public:
+	/**
+	 * @brief Counts the draw and its indices
+	 * @param indexCount The index count
+	 */
 	void DrawIndexed(const u32 indexCount, u32, u32) override {
 		auto& pass = _recorder->passes[_passIndex];
 		++pass.drawIndexedCalls;
 		pass.indices += indexCount;
 	}
 
+	/**
+	 * @brief Marks the pass ended
+	 */
 	void End() override { _recorder->passes[_passIndex].ended = true; }
 
+	/**
+	 * @brief Nothing to record
+	 */
 	void SetPipelineState(const I_PipelineState&) override {}
+	/**
+	 * @brief Nothing to record
+	 */
 	void SetIndexBuffer(const I_IndexBuffer&) override {}
+	/**
+	 * @brief Nothing to record
+	 */
 	void SetVertexBuffer(const I_VertexBuffer&) override {}
 
+	/**
+	 * @brief Records the viewport
+	 * @param viewport The viewport
+	 */
 	void SetViewport(const Viewport& viewport) override { _recorder->passes[_passIndex].viewports.push_back(viewport); }
 
+	/**
+	 * @brief Records the texture and its slot
+	 * @param slot The slot
+	 * @param texture The texture
+	 */
 	void SetFragmentTexture(const u32 slot, const I_Texture& texture) override {
 		_recorder->passes[_passIndex].fragmentTextures.emplace_back(slot, &texture);
 	}
 
+	/**
+	 * @brief Records the sampler and its slot
+	 * @param slot The slot
+	 * @param sampler The sampler
+	 */
 	void SetFragmentSampler(const u32 slot, const I_Sampler& sampler) override {
 		_recorder->passes[_passIndex].fragmentSamplers.emplace_back(slot, &sampler);
 	}
 
+	/**
+	 * @brief Records the vertex constants, with how many draws came before them
+	 * @param slot The slot
+	 * @param data The bytes
+	 */
 	void SetVertexConstants(u32 slot, std::span<const std::byte> data) override {
 		auto& pass = _recorder->passes[_passIndex];
 		pass.vertexConstants.push_back({.slot = slot, .bytes = {data.begin(), data.end()}, .drawsBefore = pass.drawIndexedCalls});
 	}
 
+	/**
+	 * @brief Records the fragment constants, with how many draws came before them
+	 * @param slot The slot
+	 * @param data The bytes
+	 */
 	void SetFragmentConstants(u32 slot, std::span<const std::byte> data) override {
 		auto& pass = _recorder->passes[_passIndex];
 		pass.fragmentConstants.push_back({.slot = slot, .bytes = {data.begin(), data.end()}, .drawsBefore = pass.drawIndexedCalls});
 	}
 
+	/**
+	 * @brief The fake backend's API
+	 * @return Types::GraphicsApi FakeApi
+	 */
 	[[nodiscard]] Types::GraphicsApi GetGraphicApi() const override { return FakeApi; }
 
 private:
@@ -279,14 +433,28 @@ private:
 
 class FakeGraphicDevice final: public I_GraphicDevice {
 public:
+	/**
+	 * @brief Records into the given recorder
+	 * @param recorder The recorder
+	 */
 	explicit FakeGraphicDevice(Recorder& recorder): _recorder(&recorder) {}
 
 public:
+	/**
+	 * @brief Records the module and makes a fake one
+	 * @param descriptor The module's descriptor
+	 * @return std::shared_ptr<I_ShaderModule> The fake module
+	 */
 	[[nodiscard]] std::shared_ptr<I_ShaderModule> CreateShaderModule(const ShaderModuleDescriptor& descriptor) override {
 		_recorder->shaderModules.push_back({.stage = descriptor.stage, .name = std::string(descriptor.name)});
 		return std::make_shared<FakeShaderModule>(descriptor);
 	}
 
+	/**
+	 * @brief Records the pipeline and makes a fake one, or none when the test asks creation to fail
+	 * @param descriptor The pipeline's descriptor
+	 * @return std::shared_ptr<I_PipelineState> The fake pipeline, or null
+	 */
 	[[nodiscard]] std::shared_ptr<I_PipelineState> CreatePipelineState(const PipelineDescriptor& descriptor) override {
 		_recorder->pipelines.push_back(descriptor);
 		if (_recorder->failPipelineCreation)
@@ -295,31 +463,55 @@ public:
 		return std::make_shared<FakePipelineState>(descriptor);
 	}
 
+	/**
+	 * @brief Counts the buffer and makes a fake one
+	 * @param indices The indices
+	 * @return std::shared_ptr<I_IndexBuffer> The fake buffer
+	 */
 	[[nodiscard]] std::shared_ptr<I_IndexBuffer> CreateIndexBuffer(const std::span<const u32> indices) override {
 		++_recorder->indexBuffers;
 		return std::make_shared<FakeIndexBuffer>(indices.size());
 	}
 
+	/**
+	 * @brief Counts the buffer and makes a fake one
+	 * @param layout The layout
+	 * @return std::shared_ptr<I_VertexBuffer> The fake buffer
+	 */
 	[[nodiscard]] std::shared_ptr<I_VertexBuffer> CreateVertexBuffer(std::span<const f32>, const BufferLayout& layout) override {
 		++_recorder->vertexBuffers;
 		return std::make_shared<FakeVertexBuffer>(layout);
 	}
 
+	/**
+	 * @brief Records the texture and makes a fake one
+	 * @param descriptor The texture's descriptor
+	 * @return std::shared_ptr<I_Texture> The fake texture
+	 */
 	[[nodiscard]] std::shared_ptr<I_Texture> CreateTexture(const TextureDescriptor& descriptor) override {
 		_recorder->textures.push_back({.width = descriptor.width, .height = descriptor.height, .format = descriptor.format, .usage = descriptor.usage, .debugName = std::string(descriptor.debugName)});
 
 		// Thrown, not returned null: it is what MetalTexture does when the allocation fails, and _EnsureSceneTarget
-		// is written around catching it.
+		// is written around catching it
 		if (_recorder->failTextureCreation)
 			throw std::runtime_error("FakeGraphicDevice::CreateTexture: refused by the test.");
 
 		return std::make_shared<FakeTexture>(descriptor);
 	}
 
+	/**
+	 * @brief Makes a fake sampler
+	 * @return std::shared_ptr<I_Sampler> The fake sampler
+	 */
 	[[nodiscard]] std::shared_ptr<I_Sampler> CreateSampler(const SamplerDescriptor&) override {
 		return std::make_shared<FakeSampler>();
 	}
 
+	/**
+	 * @brief Records a new pass and returns an encoder that records into it
+	 * @param descriptor The pass's descriptor
+	 * @return std::unique_ptr<I_CommandEncoder> The fake encoder
+	 */
 	[[nodiscard]] std::unique_ptr<I_CommandEncoder> BeginRenderPass(const RenderPassDescriptor& descriptor) override {
 		PassRecord record{};
 		record.descriptor = descriptor;
@@ -327,8 +519,16 @@ public:
 		return std::make_unique<FakeCommandEncoder>(*_recorder, _recorder->passes.size() - 1);
 	}
 
+	/**
+	 * @brief The fake backend's API
+	 * @return Types::GraphicsApi FakeApi
+	 */
 	[[nodiscard]] Types::GraphicsApi GetGraphicApi() override { return FakeApi; }
 
+	/**
+	 * @brief The fake's clip convention
+	 * @return Types::ClipConvention ZeroToOne
+	 */
 	[[nodiscard]] Types::ClipConvention GetClipConvention() const override { return Types::ClipConvention::ZeroToOne; }
 
 private:
@@ -337,33 +537,77 @@ private:
 
 class FakeSwapchain final: public I_Swapchain {
 public:
+	/**
+	 * @brief Records into the given recorder
+	 * @param recorder The recorder
+	 */
 	explicit FakeSwapchain(Recorder& recorder): _recorder(&recorder) {}
 
 public:
+	/**
+	 * @brief Counts the call
+	 * @return bool What the test set in prepareSucceeds
+	 */
 	[[nodiscard]] bool PrepareFrame() override {
 		++_recorder->prepares;
 		return _recorder->prepareSucceeds;
 	}
 
+	/**
+	 * @brief Counts the call
+	 * @return bool What the test set in acquireSucceeds
+	 */
 	[[nodiscard]] bool AcquireNextTarget() override {
 		++_recorder->acquires;
 		return _recorder->acquireSucceeds;
 	}
 
+	/**
+	 * @brief Counts the present
+	 */
 	void Present() override { ++_recorder->presents; }
 
+	/**
+	 * @brief Counts the resize and stores the size
+	 * @param width The new width
+	 * @param height The new height
+	 */
 	void Resize(const u32 width, const u32 height) override {
 		++_recorder->resizes;
 		_recorder->width = width;
 		_recorder->height = height;
 	}
 
+	/**
+	 * @brief Stores the flag
+	 * @param enabled Whether VSync is on
+	 */
 	void SetVSync(const bool enabled) override { _vsync = enabled; }
+	/**
+	 * @brief The flag
+	 * @return bool The last value set
+	 */
 	[[nodiscard]] bool IsVSyncEnabled() const override { return _vsync; }
 
+	/**
+	 * @brief The color format
+	 * @return Types::PixelFormat DefaultColorFormat
+	 */
 	[[nodiscard]] Types::PixelFormat GetColorFormat() const override { return DefaultColorFormat; }
+	/**
+	 * @brief The buffer count
+	 * @return u32 3, as triple buffering
+	 */
 	[[nodiscard]] u32 GetBufferCount() const override { return 3; }
+	/**
+	 * @brief The size
+	 * @return std::pair<u32, u32> Width and height
+	 */
 	[[nodiscard]] std::pair<u32, u32> GetSize() const override { return {_recorder->width, _recorder->height}; }
+	/**
+	 * @brief The fake backend's API
+	 * @return Types::GraphicsApi FakeApi
+	 */
 	[[nodiscard]] Types::GraphicsApi GetGraphicApi() const override { return FakeApi; }
 
 private:
@@ -374,29 +618,43 @@ private:
 /**
  * @brief Test fixture for the renderer's frame structure
  * @details The recorder outlives the renderer, which is what lets a test read back what the fakes saw after the
- *			renderer has taken ownership of them.
+ *			renderer has taken ownership of them
  */
 class ForwardRendererTest: public ::testing::Test {
 protected:
-	// The renderer reports its failure paths through CE_CORE_ERROR, which asserts the logger exists. Init is
-	// idempotent, so a fixture that brings it up per test costs nothing and keeps the pairing symmetric.
+	/**
+	 * @brief The renderer reports its failure paths through CE_CORE_ERROR, which asserts the logger exists
+	 * @details Init is idempotent, so a fixture that brings it up per test costs nothing and keeps the pairing
+	 *			symmetric
+	 */
 	void SetUp() override { Tools::Log::Init(); }
+	/**
+	 * @brief Shuts the logger down
+	 */
 	void TearDown() override { Tools::Log::Shutdown(); }
 
+	/**
+	 * @brief A renderer on a fake device and swapchain that record into the fixture's recorder
+	 * @return std::unique_ptr<ForwardRenderer> The renderer
+	 */
 	[[nodiscard]] std::unique_ptr<ForwardRenderer> MakeRenderer() {
 		return std::make_unique<ForwardRenderer>(
 			std::make_unique<FakeGraphicDevice>(recorder),
 			std::make_unique<FakeSwapchain>(recorder));
 	}
 
-	/// The pass every frame ends with: the composite. Named so the assertions read as what they mean.
+	/**
+	 * @brief The pass every frame ends with: the composite. Named so the assertions read as what they mean
+	 */
 	[[nodiscard]] const PassRecord& CompositePass() const { return recorder.passes.back(); }
 
 	Recorder recorder{};
 };
 
-/// Reads an upload back as the struct the renderer sent. Checks the size first: reading a 64-byte struct out of
-/// fewer bytes would be reading past the vector.
+/**
+ * @brief Reads an upload back as the struct the renderer sent
+ * @details Checks the size first: reading a 64-byte struct out of fewer bytes would be reading past the vector
+ */
 template <typename T>
 [[nodiscard]] T ReadConstants(const ConstantsRecord& record) {
 	T value{};
@@ -407,7 +665,9 @@ template <typename T>
 	return value;
 }
 
-/// Every upload the pass received at one slot, in the order it received them.
+/**
+ * @brief Every upload the pass received at one slot, in the order it received them
+ */
 [[nodiscard]] std::vector<ConstantsRecord> AtSlot(const std::vector<ConstantsRecord>& records, const u32 slot) {
 	std::vector<ConstantsRecord> found;
 	std::ranges::copy_if(records, std::back_inserter(found), [slot](const ConstantsRecord& record) {
@@ -422,7 +682,7 @@ template <typename T>
 /**
  * @brief Test that the composite pipeline is built before the first frame rather than inside it
  * @details It is built once, from shaders in the bundle and a format known at construction, so it either works for
- *			the whole run or for none of it. Building it lazily turned a permanent failure into a warning per frame.
+ *			the whole run or for none of it. Building it lazily turned a permanent failure into a warning per frame
  */
 TEST_F(ForwardRendererTest, Construction_BuildsTheCompositeUpFront) {
 	const auto renderer = MakeRenderer();
@@ -431,7 +691,7 @@ TEST_F(ForwardRendererTest, Construction_BuildsTheCompositeUpFront) {
 	EXPECT_EQ(recorder.vertexBuffers, 1u);
 	EXPECT_EQ(recorder.indexBuffers, 1u);
 
-	// Nothing has been drawn: the resources exist before any frame does.
+	// Nothing has been drawn: the resources exist before any frame does
 	EXPECT_TRUE(recorder.passes.empty());
 	EXPECT_EQ(recorder.prepares, 0u);
 	EXPECT_EQ(recorder.acquires, 0u);
@@ -442,7 +702,7 @@ TEST_F(ForwardRendererTest, Construction_BuildsTheCompositeUpFront) {
  * @details The renderer states which two shaders it wants and which stage each is for. Where they live, whether they
  *			are compiled here or were built ahead of time, and what the artifact calls them are all the device's, so
  *			this asks for the same two things whatever runs underneath - which is why a fake device that resolves
- *			nothing at all can still build the composite.
+ *			nothing at all can still build the composite
  */
 TEST_F(ForwardRendererTest, Construction_AsksForTheCompositeShadersByName) {
 	const auto renderer = MakeRenderer();
@@ -459,7 +719,7 @@ TEST_F(ForwardRendererTest, Construction_AsksForTheCompositeShadersByName) {
 /**
  * @brief Test that a renderer that cannot composite refuses to exist
  * @details The composite is the only pass that writes the back buffer, so there is no degraded mode to fall back to.
- *			Failing in the constructor reports it once, at startup, instead of once per frame forever.
+ *			Failing in the constructor reports it once, at startup, instead of once per frame forever
  */
 TEST_F(ForwardRendererTest, Construction_ThrowsWhenTheCompositePipelineCannotBeBuilt) {
 	recorder.failPipelineCreation = true;
@@ -470,7 +730,7 @@ TEST_F(ForwardRendererTest, Construction_ThrowsWhenTheCompositePipelineCannotBeB
 /**
  * @brief Test that the composite pipeline declares the swapchain's format, not the scene's
  * @details It is the one pipeline that draws into the back buffer, so it is the one that has to match the swapchain
- *			the day the scene target becomes RGBA16Float for HDR.
+ *			the day the scene target becomes RGBA16Float for HDR
  */
 TEST_F(ForwardRendererTest, Construction_CompositeTargetsTheSwapchainFormat) {
 	const auto renderer = MakeRenderer();
@@ -482,7 +742,7 @@ TEST_F(ForwardRendererTest, Construction_CompositeTargetsTheSwapchainFormat) {
 	EXPECT_EQ(composite.formats.colors[0], DefaultColorFormat);
 
 	// No depth anywhere: a full-screen quad has nothing to test against, and asking for one would make the swapchain
-	// own a depth buffer again.
+	// own a depth buffer again
 	EXPECT_EQ(composite.formats.depth, Types::PixelFormat::None);
 	EXPECT_FALSE(composite.depthState.testEnabled);
 	EXPECT_FALSE(composite.depthState.writeEnabled);
@@ -491,7 +751,7 @@ TEST_F(ForwardRendererTest, Construction_CompositeTargetsTheSwapchainFormat) {
 /**
  * @brief Test that the scene colour is sized from the swapchain and reports the format pipelines must declare
  * @details The format is the swapchain's sRGB twin (BGRA8UnormSrgb under BGRA8Unorm): the scene is shaded in linear
- *			light and stored through the sRGB curve, and the composite encodes once for the plain swapchain.
+ *			light and stored through the sRGB curve, and the composite encodes once for the plain swapchain
  */
 TEST_F(ForwardRendererTest, BeginFrame_SizesTheSceneTargetToTheSwapchain) {
 	const auto renderer = MakeRenderer();
@@ -511,7 +771,7 @@ TEST_F(ForwardRendererTest, BeginFrame_SizesTheSceneTargetToTheSwapchain) {
 /**
  * @brief Test that the scene colour is readable by the composite and the depth buffer deliberately is not
  * @details ShaderRead on the colour is what the composite's texture fetch needs. Leaving it off the depth buffer is
- *			what lets a tile-based GPU keep it in tile memory and never write a byte of it to RAM.
+ *			what lets a tile-based GPU keep it in tile memory and never write a byte of it to RAM
  */
 TEST_F(ForwardRendererTest, BeginFrame_AsksForASceneColourTheCompositeCanRead) {
 	const auto renderer = MakeRenderer();
@@ -534,7 +794,7 @@ TEST_F(ForwardRendererTest, BeginFrame_AsksForASceneColourTheCompositeCanRead) {
  * @brief Test that a frame that cannot allocate its scene target takes no back buffer at all
  * @details BeginFrame asks the swapchain for its geometry and nothing else, so a frame that dies here has nothing to
  *			hand back. This used to acquire first and then present an untouched drawable purely to release it, which
- *			is the bookkeeping the split removed: there is no buffer held, so there is no buffer to leak.
+ *			is the bookkeeping the split removed: there is no buffer held, so there is no buffer to leak
  */
 TEST_F(ForwardRendererTest, BeginFrame_TakesNoBackBufferWhenTheSceneTargetCannotBeAllocated) {
 	const auto renderer = MakeRenderer();
@@ -550,7 +810,7 @@ TEST_F(ForwardRendererTest, BeginFrame_TakesNoBackBufferWhenTheSceneTargetCannot
 
 /**
  * @brief Test that a frame the swapchain cannot even size is refused before anything is taken
- * @details A minimised window: PrepareFrame answers false, and the frame never opens.
+ * @details A minimised window: PrepareFrame answers false, and the frame never opens
  */
 TEST_F(ForwardRendererTest, BeginFrame_RefusesTheFrameWhenThePrepareFailed) {
 	const auto renderer = MakeRenderer();
@@ -567,7 +827,7 @@ TEST_F(ForwardRendererTest, BeginFrame_RefusesTheFrameWhenThePrepareFailed) {
  * @brief Test that the back buffer is taken at the end of the frame rather than at its start
  * @details The whole point of the split: the interval between the acquire and the present is time the display system
  *			cannot recycle that buffer in, so it has to cover the composite alone and not the scene and the overlay
- *			too. A frame that has begun but not ended must be holding nothing.
+ *			too. A frame that has begun but not ended must be holding nothing
  */
 TEST_F(ForwardRendererTest, BeginFrame_DefersTheAcquireUntilEndFrame) {
 	const auto renderer = MakeRenderer();
@@ -587,7 +847,7 @@ TEST_F(ForwardRendererTest, BeginFrame_DefersTheAcquireUntilEndFrame) {
 /**
  * @brief Test that a frame the swapchain refuses at the end presents nothing
  * @details The acquire can still fail once the frame is encoded - no buffer came free in time - and then there is
- *			nothing to composite into. The frame is closed all the same, so the next BeginFrame is not refused.
+ *			nothing to composite into. The frame is closed all the same, so the next BeginFrame is not refused
  */
 TEST_F(ForwardRendererTest, EndFrame_PresentsNothingWhenTheAcquireFailed) {
 	const auto renderer = MakeRenderer();
@@ -599,7 +859,7 @@ TEST_F(ForwardRendererTest, EndFrame_PresentsNothingWhenTheAcquireFailed) {
 	EXPECT_EQ(recorder.acquires, 1u);
 	EXPECT_EQ(recorder.presents, 0u);
 
-	// Closed, not stuck: the failure must not leave the renderer thinking a frame is still open.
+	// Closed, not stuck: the failure must not leave the renderer thinking a frame is still open
 	recorder.acquireSucceeds = true;
 	EXPECT_TRUE(renderer->BeginFrame());
 }
@@ -607,7 +867,7 @@ TEST_F(ForwardRendererTest, EndFrame_PresentsNothingWhenTheAcquireFailed) {
 /**
  * @brief Test that the scene target survives frames of an unchanged size
  * @details It is allocated in BeginFrame, which runs every frame; reallocating a full-screen colour and depth pair
- *			120 times a second is the failure mode this guards.
+ *			120 times a second is the failure mode this guards
  */
 TEST_F(ForwardRendererTest, BeginFrame_KeepsTheSceneTargetAcrossFramesOfTheSameSize) {
 	const auto renderer = MakeRenderer();
@@ -624,7 +884,7 @@ TEST_F(ForwardRendererTest, BeginFrame_KeepsTheSceneTargetAcrossFramesOfTheSameS
 /**
  * @brief Test that a resize replaces both scene textures, not one of them
  * @details A half-replaced pair leaves the next pass drawing colour at the new size against depth at the old one,
- *			which every backend rejects.
+ *			which every backend rejects
  */
 TEST_F(ForwardRendererTest, BeginFrame_ReplacesTheSceneTargetWhenTheSwapchainResizes) {
 	const auto renderer = MakeRenderer();
@@ -651,7 +911,7 @@ TEST_F(ForwardRendererTest, BeginFrame_ReplacesTheSceneTargetWhenTheSwapchainRes
 /**
  * @brief Test that the renderer's own pass draws into the scene target and never into the back buffer
  * @details The whole point of the offscreen target. A backend that ignores the descriptor's target and renders into
- *			the drawable anyway leaves the scene texture untouched - which is what this pins.
+ *			the drawable anyway leaves the scene texture untouched - which is what this pins
  */
 TEST_F(ForwardRendererTest, DefaultPass_RendersIntoTheSceneTargetNotTheBackBuffer) {
 	const auto renderer = MakeRenderer();
@@ -678,7 +938,7 @@ TEST_F(ForwardRendererTest, DefaultPass_RendersIntoTheSceneTargetNotTheBackBuffe
  * @brief Test that a pass opens on a viewport covering the whole render area, stated from the top-left corner
  * @details One convention, whatever the backend: a viewport carries no API and no target height, so turning it round
  *			for a backend that measures from the other corner is that backend's own business. A renderer that flipped
- *			it here would draw the scene upside down on every backend that does not.
+ *			it here would draw the scene upside down on every backend that does not
  */
 TEST_F(ForwardRendererTest, DefaultPass_OpensOnTheWholeRenderAreaStatedTopLeft) {
 	const auto renderer = MakeRenderer();
@@ -699,7 +959,7 @@ TEST_F(ForwardRendererTest, DefaultPass_OpensOnTheWholeRenderAreaStatedTopLeft) 
 /**
  * @brief Test that the composite is the last pass of the frame and the only one aimed at the back buffer
  * @details A null target means the swapchain's drawable. Exactly one pass may carry it, and it has to be the one
- *			that runs after everything else has been drawn.
+ *			that runs after everything else has been drawn
  */
 TEST_F(ForwardRendererTest, EndFrame_CompositesIntoTheBackBufferExactlyOnce) {
 	const auto renderer = MakeRenderer();
@@ -721,7 +981,7 @@ TEST_F(ForwardRendererTest, EndFrame_CompositesIntoTheBackBufferExactlyOnce) {
 /**
  * @brief Test that the composite loads nothing and tests no depth
  * @details The quad covers every pixel, so reading the previous contents into tile memory would be bandwidth spent
- *			on something about to be overwritten - and a Clear would cost a write for the same reason.
+ *			on something about to be overwritten - and a Clear would cost a write for the same reason
  */
 TEST_F(ForwardRendererTest, EndFrame_CompositeLoadsNothingAndHasNoDepth) {
 	const auto renderer = MakeRenderer();
@@ -741,7 +1001,7 @@ TEST_F(ForwardRendererTest, EndFrame_CompositeLoadsNothingAndHasNoDepth) {
 /**
  * @brief Test that the composite reads the scene colour from its slot and draws the quad
  * @details SCENE_COLOR_TEXTURE_SLOT is the binding CompositeFragment.frag declares - texture(0) on Metal, the unit
- *			OpenGlPipelineState points sceneColor at on OpenGL - and six indices are the two triangles of the quad.
+ *			OpenGlPipelineState points sceneColor at on OpenGL - and six indices are the two triangles of the quad
  */
 TEST_F(ForwardRendererTest, EndFrame_CompositeReadsTheSceneColour) {
 	const auto renderer = MakeRenderer();
@@ -763,7 +1023,7 @@ TEST_F(ForwardRendererTest, EndFrame_CompositeReadsTheSceneColour) {
 /**
  * @brief Test that the composite pass is closed before the frame is presented
  * @details On Metal the present is added to the frame's own command buffer, and an encoder still open when that
- *			buffer is committed is a validation error rather than a late frame.
+ *			buffer is committed is a validation error rather than a late frame
  */
 TEST_F(ForwardRendererTest, EndFrame_ClosesTheCompositePassBeforePresenting) {
 	const auto renderer = MakeRenderer();
@@ -781,7 +1041,7 @@ TEST_F(ForwardRendererTest, EndFrame_ClosesTheCompositePassBeforePresenting) {
 /**
  * @brief Test that the composite appears in none of the numbers the application is shown
  * @details It is the renderer's own cost, not the scene's: a frame that opened one pass and issued one draw has to
- *			report exactly that, however many passes the renderer needed to put it on screen.
+ *			report exactly that, however many passes the renderer needed to put it on screen
  */
 TEST_F(ForwardRendererTest, EndFrame_DoesNotCountTheCompositeInTheFrameStats) {
 	const auto renderer = MakeRenderer();
@@ -805,7 +1065,7 @@ TEST_F(ForwardRendererTest, EndFrame_DoesNotCountTheCompositeInTheFrameStats) {
 	EXPECT_EQ(indices, 36u);
 	EXPECT_EQ(passes, 1u);
 
-	// The composite did run: it is simply not in the totals above.
+	// The composite did run: it is simply not in the totals above
 	EXPECT_EQ(recorder.passes.size(), 2u);
 	EXPECT_EQ(CompositePass().drawIndexedCalls, 1u);
 }
@@ -813,7 +1073,7 @@ TEST_F(ForwardRendererTest, EndFrame_DoesNotCountTheCompositeInTheFrameStats) {
 /**
  * @brief Test that EndFrame composites even when the application opened no pass of its own
  * @details A frame that drew nothing still has to write the back buffer: skipping the composite would leave the
- *			drawable holding whatever the recycled buffer happened to contain.
+ *			drawable holding whatever the recycled buffer happened to contain
  */
 TEST_F(ForwardRendererTest, EndFrame_CompositesAFrameThatDrewNothing) {
 	const auto renderer = MakeRenderer();
@@ -829,7 +1089,7 @@ TEST_F(ForwardRendererTest, EndFrame_CompositesAFrameThatDrewNothing) {
 /**
  * @brief Test that EndFrame outside a frame presents nothing and composites nothing
  * @details It is what a caller does after a BeginFrame that answered false, and presenting there would put a frame
- *			nobody drew on screen.
+ *			nobody drew on screen
  */
 TEST_F(ForwardRendererTest, EndFrame_OutsideAFrameDoesNothing) {
 	const auto renderer = MakeRenderer();
@@ -843,7 +1103,7 @@ TEST_F(ForwardRendererTest, EndFrame_OutsideAFrameDoesNothing) {
 /**
  * @brief Test that the overlay is handed the same texture the scene was drawn into
  * @details GetSceneColorTarget is what the ImGui layer opens its pass on. If it answered anything but the target of
- *			the renderer's own pass, the overlay would be drawn onto an image the composite never reads.
+ *			the renderer's own pass, the overlay would be drawn onto an image the composite never reads
  */
 TEST_F(ForwardRendererTest, GetSceneColorTarget_IsWhatTheDefaultPassDrawsInto) {
 	const auto renderer = MakeRenderer();
@@ -858,7 +1118,7 @@ TEST_F(ForwardRendererTest, GetSceneColorTarget_IsWhatTheDefaultPassDrawsInto) {
 /**
  * @brief Test that the default pass hands the vertex stage the camera it was given, before any draw
  * @details SetCameraData only stores; this is the point where the camera actually leaves for the GPU. The value is
- *			not the identity on purpose, so a renderer that uploaded a default-constructed block would fail.
+ *			not the identity on purpose, so a renderer that uploaded a default-constructed block would fail
  */
 TEST_F(ForwardRendererTest, DefaultPass_UploadsTheCameraBeforeAnyDraw) {
 	const auto renderer = MakeRenderer();
@@ -881,7 +1141,7 @@ TEST_F(ForwardRendererTest, DefaultPass_UploadsTheCameraBeforeAnyDraw) {
 /**
  * @brief Test that every draw is preceded by its own transform
  * @details One upload per Submit, each before its DrawIndexed. A renderer that uploaded once per pass would draw
- *			every object with the first one's transform - which is what the second record pins.
+ *			every object with the first one's transform - which is what the second record pins
  */
 TEST_F(ForwardRendererTest, Submit_UploadsEachDrawsOwnTransform) {
 	const auto renderer = MakeRenderer();
@@ -918,7 +1178,7 @@ TEST_F(ForwardRendererTest, Submit_UploadsEachDrawsOwnTransform) {
 /**
  * @brief Test that a command that never sets a transform is drawn with the identity
  * @details The default has to place the mesh where its vertices already are. A zero matrix would collapse every
- *			vertex onto the origin and draw nothing, with no error anywhere.
+ *			vertex onto the origin and draw nothing, with no error anywhere
  */
 TEST_F(ForwardRendererTest, Submit_WithoutATransformUploadsTheIdentity) {
 	const auto renderer = MakeRenderer();
@@ -945,7 +1205,7 @@ TEST_F(ForwardRendererTest, Submit_WithoutATransformUploadsTheIdentity) {
 /**
  * @brief Test that the composite uploads no constants at all
  * @details It draws a screen-space quad and reads no camera. Uploading one there would cost a copy per frame for a
- *			block no shader of that pass declares.
+ *			block no shader of that pass declares
  */
 TEST_F(ForwardRendererTest, EndFrame_CompositeUploadsNoConstants) {
 	const auto renderer = MakeRenderer();
@@ -962,7 +1222,7 @@ TEST_F(ForwardRendererTest, EndFrame_CompositeUploadsNoConstants) {
 /**
  * @brief Test that a textured command binds its texture and its sampler at the base colour slot
  * @details The slot is the binding TexturedFragment.frag declares for baseColorTexture. Bound anywhere else, the draw
- *			would sample whatever was left at that slot - on OpenGL often the scene colour of the previous composite.
+ *			would sample whatever was left at that slot - on OpenGL often the scene colour of the previous composite
  */
 TEST_F(ForwardRendererTest, Submit_BindsTheTextureAndSamplerAtTheBaseColourSlot) {
 	const auto renderer = MakeRenderer();
@@ -999,7 +1259,7 @@ TEST_F(ForwardRendererTest, Submit_BindsTheTextureAndSamplerAtTheBaseColourSlot)
 
 /**
  * @brief Test that an untextured command binds no texture and no sampler
- * @details Binding is a call per draw; an untextured shader reads neither, so the renderer must not pay for it.
+ * @details Binding is a call per draw; an untextured shader reads neither, so the renderer must not pay for it
  */
 TEST_F(ForwardRendererTest, Submit_WithoutATextureBindsNothing) {
 	const auto renderer = MakeRenderer();

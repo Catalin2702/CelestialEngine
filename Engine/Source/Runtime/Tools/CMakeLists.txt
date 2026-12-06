@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-02-16
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-02
+# Updated: 2026-12-06
 #
 
 set(HEADERS
@@ -58,7 +58,7 @@ target_link_libraries(CE_Tools PRIVATE
 )
 
 # The Dist log's name is not set here: CE_Tools is built once for every executable of the build, so the name comes at run
-# time from each application's main() (Log::Init(CE_APPLICATION_NAME), see CelestialEngine/Tools/Log/Log.hpp).
+# time from each application's main() (Log::Init(CE_APPLICATION_NAME), see CelestialEngine/Tools/Log/Log.hpp)
 target_compile_definitions(CE_Tools PRIVATE
 	CE_TOOLS_EXPORTS
 )

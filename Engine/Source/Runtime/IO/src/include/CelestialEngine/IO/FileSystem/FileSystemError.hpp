@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-23
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -25,7 +25,7 @@ namespace CE::IO {
  * @details Returned through std::expected, never thrown: a missing file is an answer a loader has to be ready for, not
  *			an exceptional state, and only the caller knows whether it is fatal (a shader) or expected (a settings file
  *			on the first run). It carries no message on purpose: the caller adds the context it has - which asset, for
- *			what - and logs once, instead of the file system logging a path nobody asked about.
+ *			what - and logs once, instead of the file system logging a path nobody asked about
  */
 enum class FileSystemError: u8 {
 	Unknown = 0,
@@ -64,6 +64,12 @@ constexpr std::string_view format_as(const FileSystemError error) {
 
 template <>
 struct std::formatter<CE::IO::FileSystemError>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the FileSystemError as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::IO::FileSystemError value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}

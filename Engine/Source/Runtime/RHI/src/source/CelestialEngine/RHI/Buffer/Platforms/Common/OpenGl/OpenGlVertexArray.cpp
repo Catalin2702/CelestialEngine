@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-28
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/RHI/Buffer/Platforms/Common/OpenGl/OpenGlVertexArray.hpp"
@@ -20,7 +20,9 @@ namespace CE::RHI {
 
 namespace {
 
-/// Downcasts a buffer coming from the API-agnostic overloads; a non-OpenGl buffer is a programming error.
+/**
+ * @brief Downcasts a buffer coming from the API-agnostic overloads; a non-OpenGl buffer is a programming error
+ */
 template <typename Derived, typename Base>
 std::shared_ptr<Derived> AsOpenGlBuffer(std::shared_ptr<Base> buffer) {
 	auto openGlBuffer = std::dynamic_pointer_cast<Derived>(std::move(buffer));
@@ -42,7 +44,7 @@ void OpenGlVertexArray::_AttachVertexBuffer(const std::shared_ptr<OpenGlVertexBu
 	if (not vertexBuffer) [[unlikely]]
 		return;
 
-	// glVertexAttribPointer reads the currently bound GL_ARRAY_BUFFER, so the buffer has to be bound first.
+	// glVertexAttribPointer reads the currently bound GL_ARRAY_BUFFER, so the buffer has to be bound first
 	vertexBuffer->BindBuffer();
 	attributeCount += vertexBuffer->BindLayout(attributeCount);
 }
@@ -56,7 +58,7 @@ OpenGlVertexArray::OpenGlVertexArray(OpenGlVertexArray&& other) noexcept:
 	_vertexBuffers(std::move(other._vertexBuffers)),
 	_attributeCount(other._attributeCount),
 	_renderID(other._renderID) {
-	// The moved-from object must forget the name, otherwise its destructor deletes the vertex array we just took.
+	// The moved-from object must forget the name, otherwise its destructor deletes the vertex array we just took
 	other._attributeCount = 0;
 	other._renderID = 0;
 }
@@ -96,7 +98,7 @@ void OpenGlVertexArray::Unbind() const {
 #pragma region SetIndexBufferBase
 
 void OpenGlVertexArray::SetIndexBuffer(const std::shared_ptr<I_IndexBuffer>& indexBuffer) {
-	// Named, so the lvalue (void-returning) overload is picked rather than the [[nodiscard]] rvalue one.
+	// Named, so the lvalue (void-returning) overload is picked rather than the [[nodiscard]] rvalue one
 	const auto openGlBuffer = AsOpenGlBuffer<OpenGlIndexBuffer>(indexBuffer);
 	SetIndexBuffer(openGlBuffer);
 }
@@ -128,7 +130,7 @@ void OpenGlVertexArray::SetIndexBuffer(std::shared_ptr<OpenGlIndexBuffer>&& inde
 #pragma region AddVertexBufferBase
 
 void OpenGlVertexArray::AddVertexBuffer(const std::shared_ptr<I_VertexBuffer>& vertexBuffer) {
-	// Named, so the lvalue (void-returning) overload is picked rather than the [[nodiscard]] rvalue one.
+	// Named, so the lvalue (void-returning) overload is picked rather than the [[nodiscard]] rvalue one
 	const auto openGlBuffer = AsOpenGlBuffer<OpenGlVertexBuffer>(vertexBuffer);
 	AddVertexBuffer(openGlBuffer);
 }
@@ -172,7 +174,7 @@ void OpenGlVertexArray::AddVertexBuffers(const std::initializer_list<std::shared
 	for (const auto& vertexBuffer: vertexBuffers)
 		_AttachVertexBuffer(vertexBuffer, _attributeCount);
 
-	// An initializer_list only ever hands out const elements, so these are copies no matter what: no point moving.
+	// An initializer_list only ever hands out const elements, so these are copies no matter what: no point moving
 	_vertexBuffers.reserve(_vertexBuffers.size() + vertexBuffers.size());
 	_vertexBuffers.insert(_vertexBuffers.end(), vertexBuffers.begin(), vertexBuffers.end());
 }

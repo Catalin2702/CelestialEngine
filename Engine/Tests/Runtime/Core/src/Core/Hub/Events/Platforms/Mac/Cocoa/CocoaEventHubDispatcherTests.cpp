@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Core/Hub/Events/Platforms/Mac/Cocoa/CocoaEventHubDispatcher.hpp>
@@ -29,6 +29,10 @@ namespace {
 template <typename EventType>
 class HubSubscriber {
 public:
+	/**
+	 * @brief Counts the call and keeps a copy of the event
+	 * @param event The event
+	 */
 	void OnEvent(EventType& event) {
 		++calls;
 		lastEventAddress = &event;
@@ -38,10 +42,10 @@ public:
 	/**
 	 * @brief Returns the copy of the last event received
 	 * @details The hub builds its events on the stack and they die with the dispatch, so the subscriber keeps a
-	 *			copy of the payload and only the address of the original for identity checks.
+	 *			copy of the payload and only the address of the original for identity checks
 	 */
 	[[nodiscard]] const EventType& Last() const {
-		// Thrown rather than dereferenced blindly: GoogleTest turns it into a failure of the test that asked.
+		// Thrown rather than dereferenced blindly: GoogleTest turns it into a failure of the test that asked
 		if (not lastEvent) [[unlikely]]
 			throw std::logic_error("Last: No event was received");
 		return *lastEvent;
@@ -66,11 +70,17 @@ u32 SubscribeTo(Channel& channel, HubSubscriber<EventType>& subscriber) {
  * @brief Test fixture for the Cocoa event hub
  * @details Only the callbacks that do not carry a native NS::Event / NS::Notification payload can be exercised
  *			without a running NSApplication: the ones that decode a native event are covered by the app itself.
- *			What is tested here is the translation into engine events and the fan-out to the subscribers.
+ *			What is tested here is the translation into engine events and the fan-out to the subscribers
  */
 class CocoaEventHubDispatcherTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Initialises the logger
+	 */
 	void SetUp() override { CE::Tools::Log::Init(); }
+	/**
+	 * @brief Shuts the logger down
+	 */
 	void TearDown() override { CE::Tools::Log::Shutdown(); }
 
 protected:
@@ -100,7 +110,7 @@ TEST_F(CocoaEventHubDispatcherTest, ReceiveWindowResizeEvent_ProducesWindowResiz
 /**
  * @brief Test that the will-close notification becomes an immutable WindowCloseEvent
  * @details AppKit is already tearing the window down when it fires, so no subscriber may consume the event and
- *			pretend the window is still alive.
+ *			pretend the window is still alive
  */
 TEST_F(CocoaEventHubDispatcherTest, ReceiveWindowWillCloseEvent_ProducesImmutableWindowCloseEvent) {
 	HubSubscriber<Events::WindowCloseEvent> subscriber;
@@ -167,7 +177,7 @@ TEST_F(CocoaEventHubDispatcherTest, ReceiveRenderChangeVSyncEvent_ProducesVSyncE
 
 /**
  * @brief Test that a drawable-size change becomes a ViewResizeEvent
- * @details The Metal drawable size is reported in floating point; the event exposes it as integer pixels.
+ * @details The Metal drawable size is reported in floating point; the event exposes it as integer pixels
  */
 TEST_F(CocoaEventHubDispatcherTest, ReceiveRenderResizeViewEvent_ProducesViewResizeEvent) {
 	HubSubscriber<Events::ViewResizeEvent> subscriber;
@@ -183,7 +193,7 @@ TEST_F(CocoaEventHubDispatcherTest, ReceiveRenderResizeViewEvent_ProducesViewRes
 /**
  * @brief Test that the view-resize channel is distinct from the window-resize one
  * @details The Metal view and the Cocoa window are resized by different notifications and their subscribers differ,
- *			so the two channels must not be conflated.
+ *			so the two channels must not be conflated
  */
 TEST_F(CocoaEventHubDispatcherTest, ViewResizeAndWindowResize_AreDistinctChannels) {
 	HubSubscriber<Events::ViewResizeEvent> viewSubscriber;

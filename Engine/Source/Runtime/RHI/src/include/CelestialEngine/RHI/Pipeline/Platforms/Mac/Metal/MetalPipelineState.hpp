@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-04
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -43,7 +43,7 @@ namespace CE::RHI {
  *			engine-side PipelineDescriptor, three Metal destinations - which is exactly the kind of seam a descriptor
  *			exists to hide.
  *
- *			There is no Apply(): a Metal pipeline is handed to an encoder, not applied to a context.
+ *			There is no Apply(): a Metal pipeline is handed to an encoder, not applied to a context
  */
 class CE_RHI_API MetalPipelineState final: public I_PipelineStateBase<Types::GraphicsApi::Metal> {
 public:
@@ -54,7 +54,7 @@ public:
 	 * @details Throws std::runtime_error when a stage is missing, is not a Metal module, carries the wrong stage,
 	 *			when a destination blend factor is one no API accepts, when an attribute type has no single vertex
 	 *			format, or when Metal rejects the pipeline - its error text is logged before rethrowing, and it is
-	 *			worth reading: it names the mismatched attachment format or vertex attribute outright.
+	 *			worth reading: it names the mismatched attachment format or vertex attribute outright
 	 */
 	MetalPipelineState(MTL::Device* nativeDevice, PipelineDescriptor descriptor);
 
@@ -64,7 +64,7 @@ public:
 	/**
 	 * @brief Implemented by default in the .cpp file because of the forward declarations
 	 * @details Implemented by default in the .cpp file because otherwise the destructor calls made by `NS::SharedPtr`
-	 *			for the forward declared classes would cause the linker to fail.
+	 *			for the forward declared classes would cause the linker to fail
 	 */
 	~MetalPipelineState() override;
 
@@ -73,6 +73,10 @@ public:
 	MetalPipelineState& operator = (MetalPipelineState&&) noexcept = default;
 
 public:
+	/**
+	 * @brief The descriptor the pipeline was built from
+	 * @return const PipelineDescriptor& The descriptor
+	 */
 	[[nodiscard]] const PipelineDescriptor& GetDescriptor() const override { return _descriptor; }
 
 	/**
@@ -83,7 +87,7 @@ public:
 	/**
 	 * @brief Gets the depth/stencil state, for MetalCommandEncoder to set alongside the pipeline
 	 * @details Never null: a pipeline that does no depth testing still gets a state object, with the comparison set
-	 *			to Always and writing disabled. Leaving it unset would inherit whatever the previous draw used.
+	 *			to Always and writing disabled. Leaving it unset would inherit whatever the previous draw used
 	 */
 	[[nodiscard]] MTL::DepthStencilState* GetDepthStencilState() const { return _nativeDepthStencilState.get(); }
 

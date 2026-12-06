@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-16
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Tools/Log/Log.hpp"
@@ -34,23 +34,35 @@ std::shared_ptr<spdlog::logger> Log::_s_clientLogger;
 #if CE_DIST
 namespace {
 
-/// Reads an environment variable as a path, or nothing when it is unset or empty.
+/**
+ * @brief Reads an environment variable as a path
+ * @param name The variable
+ * @return std::optional<std::filesystem::path> Its value, or nothing when it is unset or empty
+ */
 std::optional<std::filesystem::path> EnvPath(const char* name) {
-	// std::getenv is only flagged for thread safety, and this runs once, in Init, before any thread exists.
+	// std::getenv is only flagged for thread safety, and this runs once, in Init, before any thread exists
 	const char* value = std::getenv(name); // NOLINT(concurrency-mt-unsafe)
 	if (not value or *value == '\0')
 		return std::nullopt;
 	return std::filesystem::path(value);
 }
 
-/// Whether a name can be one folder and one file name: not empty, not "." or "..", none of / \ : ".
-/// The same rule ce_configure_application applies to OUTPUT_NAME at configure time, checked again here because Init
-/// takes any string.
+/**
+ * @brief Whether a name can be one folder and one file name: not empty, not "." or "..", none of / \ : "
+ * @param name The application's name
+ * @return bool True when it can
+ * @details The same rule ce_configure_application applies to OUTPUT_NAME at configure time, checked again here because
+ *			Init takes any string
+ */
 bool IsUsableLogName(const std::string_view name) {
 	return not name.empty() and name != "." and name != ".." and name.find_first_of("/\\:\"") == std::string_view::npos;
 }
 
-/// Where a Dist build keeps its log: the per-user log folder each OS expects. Nothing when no home can be found.
+/**
+ * @brief Where a Dist build keeps its log: the per-user log folder each OS expects
+ * @param name The application's name
+ * @return std::optional<std::filesystem::path> The folder; nothing when no home can be found
+ */
 std::optional<std::filesystem::path> DistLogDirectory(const std::string_view name) {
 #if CE_PLATFORM_MACOS
 	if (const auto home = EnvPath("HOME"))
@@ -67,14 +79,18 @@ std::optional<std::filesystem::path> DistLogDirectory(const std::string_view nam
 	return std::nullopt;
 }
 
-/// The sinks both Dist loggers share: stderr always, the application's log file whenever it has a usable name and the
-/// file can be opened.
+/**
+ * @brief The sinks both Dist loggers share: stderr always, the application's log file whenever it has a usable name
+ *			and the file can be opened
+ * @param applicationName The application's name
+ * @return std::vector<spdlog::sink_ptr> The sinks
+ */
 std::vector<spdlog::sink_ptr> MakeDistSinks(const std::string_view applicationName) {
 	std::vector<spdlog::sink_ptr> sinks;
 	sinks.push_back(std::make_shared<spdlog::sinks::stderr_sink_mt>());
 
 	// Init runs before main's try block and must not throw: a log file that cannot be created is a lost convenience,
-	// not a reason to stop the application, so the failure only costs this one sink.
+	// not a reason to stop the application, so the failure only costs this one sink
 	if (not IsUsableLogName(applicationName))
 		return sinks;
 
@@ -91,15 +107,21 @@ std::vector<spdlog::sink_ptr> MakeDistSinks(const std::string_view applicationNa
 	return sinks;
 }
 
+/**
+ * @brief A logger on the given sinks that only lets critical messages through, flushed at once
+ * @param name The logger's name
+ * @param sinks The sinks it writes to
+ * @return std::shared_ptr<spdlog::logger> The logger
+ */
 std::shared_ptr<spdlog::logger> MakeDistLogger(const char* name, const std::vector<spdlog::sink_ptr>& sinks) {
 	auto logger = std::make_shared<spdlog::logger>(name, sinks.begin(), sinks.end());
 
 	// Only critical reaches the logger in Dist (CelestialEngine/Define/Log.hpp compiles the rest out); the level says the same thing
-	// at runtime, so nothing below it slips through a path that does not use the macros.
+	// at runtime, so nothing below it slips through a path that does not use the macros
 	logger->set_level(spdlog::level::critical);
 	logger->flush_on(spdlog::level::critical);
 
-	// The date is part of the pattern because the file is appended to across runs.
+	// The date is part of the pattern because the file is appended to across runs
 	logger->set_pattern("[%Y-%m-%d %T.%e] [%l] %n: %v");
 
 	spdlog::register_logger(logger);
@@ -122,7 +144,7 @@ void Log::Init(const std::string_view applicationName) {
 	if (not _s_clientLogger) [[likely]]
 		_s_clientLogger = MakeDistLogger("ClientLogger", sinks);
 #else
-	// Debug and Release log to the console only: there is no file, so no name to use.
+	// Debug and Release log to the console only: there is no file, so no name to use
 	static_cast<void>(applicationName);
 	spdlog::set_pattern("%^[%T] %n: %v%$");
 	if (not _s_coreLogger) [[likely]] {
@@ -160,7 +182,7 @@ std::shared_ptr<spdlog::logger>& Log::GetClientLogger() {
 void Log::LogCoreCritical(const std::string& message) {
 	// Asserted because calling this before Init is a caller's bug, but still checked: the assert is compiled out under
 	// NDEBUG, so without the guard a Release or Dist build would dereference a null shared_ptr here instead of doing
-	// nothing.
+	// nothing
 	assert(GetCoreLogger() and "CoreLogger is not initialized");
 	if (not GetCoreLogger())
 		return;

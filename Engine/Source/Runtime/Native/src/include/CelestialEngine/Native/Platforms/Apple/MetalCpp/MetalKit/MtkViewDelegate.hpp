@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -26,7 +26,7 @@ namespace CE::Native {
  * @brief Bridges the MTKView delegate callbacks (frame draw, drawable resize) to engine delegates
  * @details Installed as the MetalKit view's delegate: drawInMTKView drives the per-frame render (paced by the view /
  *			display link) and drawableSizeWillChange reports drawable resizes. Each callback forwards to the delegate
- *			set via the matching Set* method.
+ *			set via the matching Set* method
  */
 class CE_APPLE_API MtkViewDelegate: public MTK::I_ViewDelegate {
 public:

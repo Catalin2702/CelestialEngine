@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Utility/Delegate/Dispatcher.hpp>
@@ -23,19 +23,36 @@ namespace {
  */
 class Listener {
 public:
+	/**
+	 * @brief A listener that appends its id to order on every call, when given one
+	 * @param order Where the calls are recorded, in order
+	 * @param id The listener's id
+	 */
 	explicit Listener(std::vector<int>* order = nullptr, const int id = 0): _order(order), _id(id) {}
 
+	/**
+	 * @brief Counts the call and records the id
+	 */
 	void OnEvent() {
 		++calls;
 		if (_order)
 			_order->push_back(_id);
 	}
 
+	/**
+	 * @brief Counts the call and keeps the value
+	 * @param value The value
+	 */
 	void OnValue(const int value) {
 		++calls;
 		lastValue = value;
 	}
 
+	/**
+	 * @brief Doubles a value
+	 * @param value The value
+	 * @return int Twice the value
+	 */
 	[[nodiscard]] int Compute(const int value) const { return value * 2; }
 
 public:
@@ -54,11 +71,17 @@ namespace {
 /**
  * @brief Test fixture for dispatcher tests
  * @details The dispatchers log through the engine logger (e.g. when rebinding an already bound delegate), so the
- *			logger must be alive for the whole test.
+ *			logger must be alive for the whole test
  */
 class DispatcherTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Initialises the logger
+	 */
 	void SetUp() override { CE::Tools::Log::Init(); }
+	/**
+	 * @brief Shuts the logger down
+	 */
 	void TearDown() override { CE::Tools::Log::Shutdown(); }
 };
 
@@ -119,7 +142,7 @@ TEST_F(DispatcherTest, Unicast_Dispatch_WhileUnbound_IsNoOp) {
 /**
  * @brief Test that Bind refuses to overwrite an already bound listener
  * @details The unicast dispatcher models a single owner of a native callback: a second Bind is a programming error
- *			and is rejected (with a warning) rather than silently stealing the slot.
+ *			and is rejected (with a warning) rather than silently stealing the slot
  */
 TEST_F(DispatcherTest, Unicast_Bind_Twice_KeepsFirstListener) {
 	Listener first;
@@ -201,7 +224,7 @@ TEST_F(DispatcherTest, Callback_Execute_ReturnsResult) {
 
 /**
  * @brief Test that executing an unbound callback throws
- * @details Unlike a fire-and-forget event, a missing result cannot be silently ignored.
+ * @details Unlike a fire-and-forget event, a missing result cannot be silently ignored
  */
 TEST_F(DispatcherTest, Callback_Execute_WhileUnbound_Throws) {
 	CallbackDispatcher<int, int> dispatcher;
@@ -247,7 +270,7 @@ TEST_F(DispatcherTest, Multicast_Dispatch_NotifiesEverySubscriber) {
 /**
  * @brief Test that subscribers are notified in subscription order
  * @details Order matters in the engine: the input state subscribes first so that layers reading the input during
- *			their own handler already see the updated state.
+ *			their own handler already see the updated state
  */
 TEST_F(DispatcherTest, Multicast_Dispatch_PreservesSubscriptionOrder) {
 	std::vector<int> order;
@@ -361,7 +384,7 @@ TEST_F(DispatcherTest, Multicast_Dispatch_ForwardsArguments) {
 
 /**
  * @brief Test that subscriptions made from inside a handler are deferred to the next dispatch
- * @details Reentrancy safety: the subscriber vector must not be mutated while it is being iterated.
+ * @details Reentrancy safety: the subscriber vector must not be mutated while it is being iterated
  */
 TEST_F(DispatcherTest, Multicast_SubscribeDuringDispatch_IsDeferred) {
 	Listener added;

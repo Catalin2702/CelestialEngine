@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-19
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Core/Layers/LayerStack.hpp"
@@ -15,6 +15,13 @@
 
 namespace CE::Core {
 
+/**
+ * @brief Finds a layer in a range of the stack
+ * @param begin The start of the range
+ * @param end The end of the range
+ * @param layer The layer to look for
+ * @return LayerStack::StackContainer::iterator Where it is, or end
+ */
 static LayerStack::StackContainer::iterator FindLayer(const LayerStack::StackContainer::iterator& begin, const LayerStack::StackContainer::iterator& end, const std::shared_ptr<I_Layer>& layer) {
 	return std::ranges::find_if(begin, end, [layer](const std::shared_ptr<I_Layer>& entry) {
 		return entry == layer;
@@ -66,7 +73,7 @@ void LayerStack::PopOverlay(const std::shared_ptr<I_Layer>& overlay) {
 }
 
 // Replacing in place (rather than PopOverlay + PushOverlay) keeps the entry at its original index, so the layer/overlay
-// split tracked by _layerInsert stays valid whichever half the replaced entry belonged to.
+// split tracked by _layerInsert stays valid whichever half the replaced entry belonged to
 void LayerStack::ReplaceLayer(const std::shared_ptr<I_Layer>& oldLayer, const std::shared_ptr<I_Layer>& newLayer) {
 	const auto it = FindLayer(_layers.begin(), _layers.end(), oldLayer);
 	if (it == _layers.end()) [[unlikely]]
@@ -74,7 +81,7 @@ void LayerStack::ReplaceLayer(const std::shared_ptr<I_Layer>& oldLayer, const st
 
 	// Copied, not moved out of the slot: OnDetach runs arbitrary layer code that may walk the stack, and a moved-from
 	// entry would leave a null shared_ptr in it. The copy also keeps the old layer alive until this function returns,
-	// so it is destroyed (and unsubscribes) only after the new one is attached.
+	// so it is destroyed (and unsubscribes) only after the new one is attached
 	const auto& detached = *it;
 	detached->OnDetach();
 

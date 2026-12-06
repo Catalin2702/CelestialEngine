@@ -4,11 +4,11 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-03
+// Updated: 2026-12-06
 //
 
 // The Task alone, with no job system: a hand-made awaiter (Gate) suspends the coroutine and the test resumes it, so
-// every step is on the test's thread and in the test's order.
+// every step is on the test's thread and in the test's order
 
 #include <CelestialEngine/Async/Coroutine/Task.hpp>
 
@@ -23,34 +23,52 @@ using CE::Async::Task;
 
 namespace {
 
-/// Where a coroutine waits until the test lets it go on.
+/// Where a coroutine waits until the test lets it go on
 struct Gate {
 	std::coroutine_handle<> waiting;
 
-	/// Resumes the coroutine waiting here, once.
+	/**
+	 * @brief Resumes the coroutine waiting here, once
+	 */
 	void Open() {
 		ASSERT_TRUE(waiting) << "Nothing is waiting at the gate";
 		std::exchange(waiting, {}).resume();
 	}
 };
 
-/// co_await Wait(gate): suspends and leaves the coroutine's handle at the gate.
+/// co_await Wait(gate): suspends and leaves the coroutine's handle at the gate
 struct Wait {
 	Gate& gate;
 
+	/**
+	 * @brief Never ready: always suspends
+	 */
 	[[nodiscard]] bool await_ready() const noexcept { return false; }
+	/**
+	 * @brief Leaves the coroutine at the gate
+	 * @param coroutine The coroutine that waits
+	 */
 	void await_suspend(const std::coroutine_handle<> coroutine) const noexcept { gate.waiting = coroutine; }
+	/**
+	 * @brief Nothing to give back
+	 */
 	void await_resume() const noexcept {}
 };
 
-/// A local of the coroutine that says when it is destroyed: the frame goes with it.
+/// A local of the coroutine that says when it is destroyed: the frame goes with it
 struct Sentinel {
 	bool& destroyed;
+	/**
+	 * @brief Records that the coroutine's frame is gone
+	 */
 	~Sentinel() { destroyed = true; }
 };
 
-// The coroutines take references to the test's own locals, which outlive them; real code takes its parameters by value.
+// The coroutines take references to the test's own locals, which outlive them; real code takes its parameters by value
 
+/**
+ * @brief Records a step before and after waiting at the gate
+ */
 Task RecordAroundAWait(std::vector<int>& steps, Gate& gate, bool& frameDestroyed) {
 	const Sentinel sentinel{frameDestroyed};
 	steps.push_back(1);
@@ -58,11 +76,17 @@ Task RecordAroundAWait(std::vector<int>& steps, Gate& gate, bool& frameDestroyed
 	steps.push_back(2);
 }
 
+/**
+ * @brief Records one step and finishes without awaiting anything
+ */
 Task NoAwait(std::vector<int>& steps) {
 	steps.push_back(1);
 	co_return;
 }
 
+/**
+ * @brief Waits at the gate, then copies its value parameter out
+ */
 Task KeepAString(std::string text, Gate& gate, std::string& seen) {
 	co_await Wait{gate};
 	seen = text;
@@ -101,7 +125,7 @@ TEST(TaskTest, Call_RunsTheBodyUpToTheFirstAwait) {
 /**
  * @brief Test that the coroutine goes on from where it stopped, and stays the task's once it is done
  * @details The body's locals end with the body, as in any function; the frame itself waits at final_suspend, for the
- *			task to free it.
+ *			task to free it
  */
 TEST(TaskTest, Resume_RunsTheRest_AndTheTaskKeepsTheFrame) {
 	std::vector<int> steps;

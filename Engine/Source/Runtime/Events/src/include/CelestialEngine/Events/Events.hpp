@@ -4,14 +4,14 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 /**
  * @file Events.hpp
  * @brief Umbrella header for the Events module
  * @details One include for the event interface, the macros a concrete event is declared with (EventMacros.hpp), and
- *			every concrete event: application, generic (error), keyboard, mouse, render and window.
+ *			every concrete event: application, generic (error), keyboard, mouse, render and window
  */
 
 #pragma once

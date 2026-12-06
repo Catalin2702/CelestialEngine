@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-25
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Types/Var/Vars.hpp>
@@ -20,6 +20,9 @@ namespace VarsTests {
 // BIT Macro Compilation Tests
 // ============================================================================
 
+/**
+ * @brief Test that BIT produces compile-time constants with the right values
+ */
 TEST(VarsTests, BIT_Macro_CompileTimeConstants) {
 	// Test that BIT macro produces compile-time constants
 	constexpr int bit0 = BIT(0);
@@ -40,6 +43,9 @@ TEST(VarsTests, BIT_Macro_CompileTimeConstants) {
 	EXPECT_EQ(bit7, 128);
 }
 
+/**
+ * @brief Test that BIT values combine with the bitwise operators
+ */
 TEST(VarsTests, BIT_Macro_BitwiseOperations) {
 	// Test that BIT macro works correctly with bitwise operations
 	constexpr int flags = BIT(0) | BIT(2) | BIT(4);
@@ -52,6 +58,9 @@ TEST(VarsTests, BIT_Macro_BitwiseOperations) {
 	EXPECT_TRUE(flags & BIT(2));
 }
 
+/**
+ * @brief Test that BIT can be used inside a constexpr function
+ */
 TEST(VarsTests, BIT_Macro_UsableInConstexprContext) {
 	// Verify that BIT macro can be used in constexpr contexts
 	constexpr auto compute_flags = [] constexpr {

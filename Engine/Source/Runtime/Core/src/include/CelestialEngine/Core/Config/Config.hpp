@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-05-26
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -37,7 +37,7 @@ namespace CE::Core {
  *			Nothing is handed out by reference: a reference would outlive the lock that protected it, and a writer on
  *			another thread could then reallocate the title under the reader's feet. GetWindowProps returns a copy -
  *			cheap, since WindowProps is a few integers and a title short enough for the string's small-buffer storage -
- *			and a change made from what was read goes through UpdateWindowProps, which reads and writes under one lock.
+ *			and a change made from what was read goes through UpdateWindowProps, which reads and writes under one lock
  */
 class CE_CORE_API Config {
 public:
@@ -57,7 +57,7 @@ public:
 	 *		   (empty title, zero size, no API) until something is stored
 	 * @details Returned by value on purpose: see the class description. Bind it to a local
 	 *			(`const auto windowProps = Config::GetWindowProps();`) and read the fields from there, rather than calling
-	 *			it once per field - each call takes the lock again and may see a different write.
+	 *			it once per field - each call takes the lock again and may see a different write
 	 */
 	[[nodiscard]] static Types::WindowProps GetWindowProps();
 
@@ -75,7 +75,7 @@ public:
 	 *			a SetWindowProps takes two locks, and a write from another thread between them would be lost.
 	 *			`function` runs with the lock held, so it must be short and must not call Config itself - the lock is not
 	 *			recursive, and that call would deadlock. No allocation and no copy of the callable: Config.cpp receives
-	 *			a pointer to it plus a plain function that knows its type.
+	 *			a pointer to it plus a plain function that knows its type
 	 * @example
 	 *			bool vSync = false;
 	 *			Config::UpdateWindowProps([&vSync](Types::WindowProps& props) { vSync = props.VSync = not props.VSync; });
@@ -84,11 +84,11 @@ public:
 	requires std::invocable<Function, Types::WindowProps&>
 	static void UpdateWindowProps(Function&& function) {
 		// Forwarded into a reference of the same value category, and invoked as such below: an rvalue callable is
-		// called as an rvalue, so an operator() && overload is honoured.
+		// called as an rvalue, so an operator() && overload is honoured
 		auto&& forwarded = std::forward<Function>(function);
 		// What crosses into Config.cpp is the address of this pointer, not of the callable: the pointer keeps the
 		// callable's exact type - const included - and is itself a non-const object, so a static_cast to void* is
-		// enough and nothing has its constness removed.
+		// enough and nothing has its constness removed
 		auto* callable = std::addressof(forwarded);
 
 		_UpdateWindowProps(
@@ -99,7 +99,9 @@ public:
 	}
 
 private:
-	/// The non-template half of UpdateWindowProps: takes the lock and calls `invoke(callable, props)`.
+	/**
+	 * @brief The non-template half of UpdateWindowProps: takes the lock and calls `invoke(callable, props)`
+	 */
 	static void _UpdateWindowProps(void (*invoke)(void*, Types::WindowProps&), void* callable);
 };
 

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -26,7 +26,7 @@ namespace CE::Types {
  * @details The same split Unreal makes between UI input and game input. Normal hands the motion to the cursor, which
  *			moves, clicks the UI and can leave the window. Captured takes it away from the cursor: the cursor is hidden
  *			and held still, and the motion keeps arriving as a virtual position with no screen edge to stop at - what a
- *			mouse-look camera needs, since a real cursor stops turning the camera the moment it hits the border.
+ *			mouse-look camera needs, since a real cursor stops turning the camera the moment it hits the border
  */
 enum class CursorMode: u8 {
 	Unknown = 0, ///< No mode set: the zero value, so a forgotten initialisation never passes for a real mode
@@ -53,6 +53,12 @@ constexpr std::string_view format_as(const CursorMode cursorMode) {
 
 template <>
 struct std::formatter<CE::Types::CursorMode>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the CursorMode as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::Types::CursorMode value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Events/Events.hpp>
@@ -19,7 +19,7 @@ namespace {
  * @brief Test fixture for the I_Event base contract
  * @details The engine no longer routes events through an EventDispatcher: raw platform callbacks are converted into
  *			event objects by the event hub, which multicasts them to subscribers. What is left on I_Event itself is the
- *			identification (type/name/category) and the handled/mutable contract, which is what this file covers.
+ *			identification (type/name/category) and the handled/mutable contract, which is what this file covers
  */
 class EventTest: public ::testing::Test {};
 
@@ -122,7 +122,7 @@ TEST_F(EventTest, Consume_MutableEvent_MarksAsHandled) {
 /**
  * @brief Test that an immutable event can never be consumed
  * @details Immutable events (errors, for instance) are multicast to every subscriber: no handler may hide them
- *			from the subscribers that come after it.
+ *			from the subscribers that come after it
  */
 TEST_F(EventTest, Consume_ImmutableEvent_StaysUnhandled) {
 	const WindowResizeEvent event{800, 600, false};

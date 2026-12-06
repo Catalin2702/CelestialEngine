@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -32,7 +32,7 @@ namespace CE::Types {
  *
  *			Note that Metal and Vulkan take the topology at draw time while DirectX 12 and Vulkan also want the
  *			topology *class* at pipeline creation - hence its place in the pipeline descriptor rather than as a
- *			parameter to DrawIndexed.
+ *			parameter to DrawIndexed
  */
 enum class PrimitiveTopology: u8 {
 	None,
@@ -49,7 +49,7 @@ enum class PrimitiveTopology: u8 {
  * @param vertexCount Number of vertices (or indices, when drawing indexed) submitted
  * @return u32 The resulting primitive count, or 0 when there are too few vertices to form one
  * @details Useful for draw-call statistics and for asserting that an index count is well formed - a TriangleList
- *			with an index count that is not a multiple of three is a bug every backend will render silently.
+ *			with an index count that is not a multiple of three is a bug every backend will render silently
  */
 CE_TYPES_API u32 GetPrimitiveCount(PrimitiveTopology topology, u32 vertexCount);
 
@@ -74,6 +74,12 @@ constexpr std::string_view format_as(const PrimitiveTopology topology) {
 
 template <>
 struct std::formatter<CE::Types::PrimitiveTopology>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the PrimitiveTopology as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::Types::PrimitiveTopology value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}

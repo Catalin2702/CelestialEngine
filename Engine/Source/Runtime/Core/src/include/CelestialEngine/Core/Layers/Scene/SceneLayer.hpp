@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-08
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -46,7 +46,7 @@ namespace CE::Core {
  *			supplies the scene.
  *
  *			Every hub channel it wants exists on I_EventHubDispatcher, so unlike the ImGui layers it names no backend
- *			and works unchanged on every one of them.
+ *			and works unchanged on every one of them
  */
 class CE_CORE_API SceneLayer final: public I_Layer {
 	enum EventHubSubscription: u8 {
@@ -76,7 +76,9 @@ public:
 	SceneLayer(const SceneLayer&) = delete;
 	SceneLayer(SceneLayer&&) noexcept = default;
 
-	/// Nothing to unwind by hand: the Subscription tokens leave the hub as they are destroyed.
+	/**
+	 * @brief Nothing to unwind by hand: the Subscription tokens leave the hub as they are destroyed
+	 */
 	~SceneLayer() override = default;
 
 public:
@@ -84,13 +86,19 @@ public:
 	SceneLayer& operator = (SceneLayer&&) noexcept = default;
 
 public:
+	/**
+	 * @brief Nothing to set up: the rig is built in the constructor
+	 */
 	void OnAttach() override {}
+	/**
+	 * @brief Nothing to release: the subscriptions go with UnsubscribeFromEventHub
+	 */
 	void OnDetach() override {}
 
 	/**
 	 * @brief Advances the rig by the last frame's delta and publishes the resulting point of view
 	 * @details Runs before the renderer opens the frame, so the matrices the pass draws with are this frame's, not
-	 *			the previous one's.
+	 *			the previous one's
 	 */
 	void OnUpdate() override;
 
@@ -100,7 +108,14 @@ public:
 	void OnRender() const override;
 
 public:
+	/**
+	 * @brief Subscribes to the tick, window-resize, mouse and keyboard channels the camera reacts to
+	 * @param eventHubDispatcher The hub to subscribe to
+	 */
 	void SubscribeToEventHub(I_EventHubDispatcher& eventHubDispatcher) override;
+	/**
+	 * @brief Drops every subscription made by SubscribeToEventHub
+	 */
 	void UnsubscribeFromEventHub() override;
 
 public:
@@ -111,29 +126,73 @@ public:
 	void SetOnRenderDelegate(const EventDelegate<>& onRender);
 
 public:
+	/**
+	 * @brief The camera rig, read-only
+	 * @return const CameraRig& The camera, its projection and its controller
+	 */
 	[[nodiscard]] const CameraRig& GetCameraRig() const { return _cameraRig; }
+	/**
+	 * @brief The camera rig
+	 * @return CameraRig& The camera, its projection and its controller
+	 */
 	[[nodiscard]] CameraRig& GetCameraRig() { return _cameraRig; }
 
 private:
-	/// Records the frame delta the tick channel carries. I_Layer::OnUpdate takes no argument, and the hub is where
-	/// the number already travels, so the layer reads it here rather than reaching for a clock of its own.
+	/**
+	 * @brief Records the frame delta the tick channel carries
+	 * @details I_Layer::OnUpdate takes no argument, and the hub is where the number already travels, so the layer reads
+	 *			it here rather than reaching for a clock of its own
+	 */
 	void _OnTick(const Events::AppTickEvent& event);
 
-	/// Keeps the projection's aspect ratio in step with the window. Not const: it writes through to the projection.
+	/**
+	 * @brief Keeps the projection's aspect ratio in step with the window
+	 * @details Not const: it writes through to the projection
+	 */
 	void _OnWindowResize(const Events::WindowResizeEvent& event);
 
 	// One per channel, because a delegate binds an exact signature. Each one does the same thing - hand the event to
 	// the controller and consume it if the controller acted on it - so what a controller reacts to is decided in the
-	// controller, not here.
+	// controller, not here
+	/**
+	 * @brief Forwards a mouse move to the controller
+	 * @param event The event, consumed when the controller acts on it
+	 */
 	void _OnMouseMoved(Events::MouseMovedEvent& event) const;
+	/**
+	 * @brief Forwards a mouse drag to the controller
+	 * @param event The event, consumed when the controller acts on it
+	 */
 	void _OnMouseDragged(Events::MouseDraggedEvent& event) const;
+	/**
+	 * @brief Forwards a wheel scroll to the controller
+	 * @param event The event, consumed when the controller acts on it
+	 */
 	void _OnMouseScrolled(Events::MouseWheelScrolledEvent& event) const;
+	/**
+	 * @brief Forwards a mouse button press to the controller
+	 * @param event The event, consumed when the controller acts on it
+	 */
 	void _OnMouseButtonPressed(Events::MouseButtonPressedEvent& event) const;
+	/**
+	 * @brief Forwards a mouse button release to the controller
+	 * @param event The event, consumed when the controller acts on it
+	 */
 	void _OnMouseButtonReleased(Events::MouseButtonReleasedEvent& event) const;
+	/**
+	 * @brief Forwards a key press to the controller
+	 * @param event The event, consumed when the controller acts on it
+	 */
 	void _OnKeyPressed(Events::KeyPressedEvent& event) const;
+	/**
+	 * @brief Forwards a key release to the controller
+	 * @param event The event, consumed when the controller acts on it
+	 */
 	void _OnKeyReleased(Events::KeyReleasedEvent& event) const;
 
-	/// Offers one event to the controller and consumes it if the controller took it.
+	/**
+	 * @brief Offers one event to the controller and consumes it if the controller took it
+	 */
 	void _ForwardToController(Events::I_Event& event) const;
 
 private:
@@ -143,7 +202,7 @@ private:
 
 	f32 _deltaTime = 0.0_f32;      ///< Last delta the tick channel reported, in seconds
 
-	/// Owning tokens, ordered to match the enum above.
+	/// Owning tokens, ordered to match the enum above
 	std::array<Subscription, _Count> _subscriptions;
 };
 

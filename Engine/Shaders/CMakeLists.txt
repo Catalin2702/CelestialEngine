@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-05-15
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-27
+# Updated: 2026-12-06
 #
 
 cmake_minimum_required(VERSION 4.1)
@@ -15,7 +15,7 @@ cmake_minimum_required(VERSION 4.1)
 #   OpenGL -> Generated/OpenGL/<Name>.glsl, GLSL 4.10 the driver compiles at run time;
 #   always -> Generated/SPIRV/<Name>.spv (the intermediate form) and Generated/Reflection/<Name>.reflect, what the
 #             shader declares, read by the engine's tests.
-# The name of the file is the engine's name for the shader (ShaderModuleDescriptor::name).
+# The name of the file is the engine's name for the shader (ShaderModuleDescriptor::name)
 set(SOURCES
 	src/source/CompositeFragment.frag
 	src/source/CompositeVertex.vert
@@ -41,7 +41,7 @@ foreach (SOURCE IN LISTS SOURCES)
 	set(OUTPUTS "${SPIRV}" "${REFLECTION}")
 	set(ARGUMENTS --input "${SOURCE_PATH}" --name "${NAME}" --spirv "${SPIRV}" --reflection "${REFLECTION}")
 
-	# Only the languages of the selected backends: a build without Metal never writes MSL.
+	# Only the languages of the selected backends: a build without Metal never writes MSL
 	if (CE_RENDER_OPENGL)
 		set(GLSL "${GENERATED_DIR}/OpenGL/${NAME}.glsl")
 		list(APPEND OUTPUTS "${GLSL}")
@@ -59,7 +59,7 @@ foreach (SOURCE IN LISTS SOURCES)
 	list(APPEND ALL_OUTPUTS ${OUTPUTS})
 
 	# The command names the target, not a path: CMake substitutes the executable of the configuration being built and
-	# makes this step wait for it. Depending on CE_ShaderCompiler too re-runs every shader when the compiler changes.
+	# makes this step wait for it. Depending on CE_ShaderCompiler too re-runs every shader when the compiler changes
 	add_custom_command(
 		OUTPUT ${OUTPUTS}
 		COMMAND CE_ShaderCompiler ${ARGUMENTS}
@@ -73,13 +73,13 @@ endforeach ()
 # One target owns every cross-compiler command, and every target below depends on it. One command writes both the .metal
 # and the .glsl of a shader, so the Metal and OpenGL targets need the same commands; Xcode's build system refuses a
 # command shared by two targets unless both depend on a third that runs it (Ninja would not mind, Xcode fails to
-# configure). Its outputs also include the reflection, which the engine's tests read.
+# configure). Its outputs also include the reflection, which the engine's tests read
 add_custom_target(CE_CrossCompiledShaders ALL
 	DEPENDS ${ALL_OUTPUTS}
 )
 
 # Metal: the generated .metal files take the same road the hand-written ones did - one .air per file, all linked into
-# one library.
+# one library
 if (CE_RENDER_METAL)
 	execute_process(
 		COMMAND xcrun -sdk macosx metal -v
@@ -98,7 +98,7 @@ if (CE_RENDER_METAL)
 
 	# The language standard and the minimum macOS every .air is compiled for. Left out, xcrun metal compiles for the
 	# machine it runs on (the newest standard, this Mac's macOS), whatever the application declares. The standard is
-	# the one CE_ShaderCompiler writes (MslMajorVersion/MslMinorVersion in CrossCompiler.cpp): change both together.
+	# the one CE_ShaderCompiler writes (MslMajorVersion/MslMinorVersion in CrossCompiler.cpp): change both together
 	set(METAL_FLAGS -std=metal4.1 "-mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}")
 
 	set(METAL_LIB "Main.metallib")
@@ -142,7 +142,7 @@ else ()
 	unset(CE_METAL_MAIN_LIB CACHE)
 endif ()
 
-# OpenGL: nothing to build past the cross-compiler, the driver compiles GLSL at run time.
+# OpenGL: nothing to build past the cross-compiler, the driver compiles GLSL at run time
 if (CE_RENDER_OPENGL)
 	add_custom_target(CE_OpenGLShaders ALL
 		DEPENDS ${GLSL_OUTPUTS}
@@ -160,7 +160,7 @@ endif ()
 set(CE_SHADERS_REFLECTION_DIR "${GENERATED_DIR}/Reflection" CACHE INTERNAL "")
 set(CE_SHADERS_GENERATED_DIR "${GENERATED_DIR}" CACHE INTERNAL "")
 
-# The sources are attached to CE_Shaders so IDEs list them under a target; nothing compiles them as C++.
+# The sources are attached to CE_Shaders so IDEs list them under a target; nothing compiles them as C++
 add_library(CE_Shaders INTERFACE
 	${SOURCES}
 )
@@ -169,7 +169,7 @@ add_dependencies(CE_Shaders
 	CE_CrossCompiledShaders
 )
 
-# add_dependencies() does not evaluate generator expressions, so the backend targets are added with a plain if().
+# add_dependencies() does not evaluate generator expressions, so the backend targets are added with a plain if()
 if (CE_RENDER_METAL)
 	add_dependencies(CE_Shaders
 		CE_MetalShaders

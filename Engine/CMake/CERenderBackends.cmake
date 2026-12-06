@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-06
 #
 
 # Decides which graphics backends - and, from them, which window backends - are compiled into the engine.
@@ -34,17 +34,17 @@
 # selection through the same names with #if or `if constexpr`.
 #
 # It is a cache variable read at configure time, so changing it needs a re-configure. Keep a restricted selection in a
-# build directory of its own (a CMakeUserPresets.json preset with its own binaryDir), or it reconfigures the All build.
+# build directory of its own (a CMakeUserPresets.json preset with its own binaryDir), or it reconfigures the All build
 
 set(CE_RENDER_BACKENDS "All" CACHE STRING
 	"Graphics backends to compile in: All, Native, or a list of OpenGL, Metal, Vulkan, DirectX11, DirectX12 - the first one is the runtime default")
 set_property(CACHE CE_RENDER_BACKENDS PROPERTY STRINGS All Native OpenGL Metal Vulkan DirectX11 DirectX12)
 
-# Every backend the GraphicsApi enum names, in the casing used everywhere else (CLI, enum, docs).
+# Every backend the GraphicsApi enum names, in the casing used everywhere else (CLI, enum, docs)
 set(_CE_RENDER_KNOWN_BACKENDS OpenGL Metal Vulkan DirectX11 DirectX12)
 
 # The ones that actually have code behind them. The order is the order All expands to, and so decides the default of an
-# All build: OpenGL first keeps a plain launch on GLFW + OpenGL, as it has always been.
+# All build: OpenGL first keeps a plain launch on GLFW + OpenGL, as it has always been
 set(_CE_RENDER_IMPLEMENTED_BACKENDS OpenGL Metal)
 
 if (CMAKE_HOST_APPLE)
@@ -58,7 +58,7 @@ else ()
 	set(_CE_RENDER_NATIVE_BACKEND Vulkan)
 endif ()
 
-# All = supported here AND implemented, in implementation order.
+# All = supported here AND implemented, in implementation order
 set(_CE_RENDER_ALL_BACKENDS "")
 foreach (_backend IN LISTS _CE_RENDER_IMPLEMENTED_BACKENDS)
 	if (_backend IN_LIST _CE_RENDER_OS_BACKENDS)
@@ -67,11 +67,11 @@ foreach (_backend IN LISTS _CE_RENDER_IMPLEMENTED_BACKENDS)
 endforeach ()
 
 # Human-readable forms of the lists, for the messages below. A raw list would not do: its ';' separators would split
-# an error message into several list entries.
+# an error message into several list entries
 string(REPLACE ";" ", " _CE_RENDER_KNOWN_TEXT "${_CE_RENDER_KNOWN_BACKENDS}")
 string(REPLACE ";" ", " _CE_RENDER_ALL_TEXT "${_CE_RENDER_ALL_BACKENDS}")
 
-# Commas are accepted as separators because a ';' has to be quoted on every shell and is easy to lose in an IDE field.
+# Commas are accepted as separators because a ';' has to be quoted on every shell and is easy to lose in an IDE field
 string(REPLACE "," ";" _CE_RENDER_REQUESTED "${CE_RENDER_BACKENDS}")
 
 set(CE_RENDER_RESOLVED_BACKENDS "")
@@ -94,7 +94,7 @@ foreach (_entry IN LISTS _CE_RENDER_REQUESTED)
 		string(TOLOWER "${_CE_RENDER_NATIVE_BACKEND}" _entry_lower)
 	endif ()
 
-	# Case-insensitive match against the canonical names, so "metal" and "METAL" both become "Metal".
+	# Case-insensitive match against the canonical names, so "metal" and "METAL" both become "Metal"
 	set(_canonical "")
 	foreach (_known IN LISTS _CE_RENDER_KNOWN_BACKENDS)
 		string(TOLOWER "${_known}" _known_lower)
@@ -115,7 +115,7 @@ foreach (_entry IN LISTS _CE_RENDER_REQUESTED)
 	endif ()
 endforeach ()
 
-# Keeps the first occurrence, so the default survives "Metal;All".
+# Keeps the first occurrence, so the default survives "Metal;All"
 list(REMOVE_DUPLICATES CE_RENDER_RESOLVED_BACKENDS)
 
 if (_CE_RENDER_ERRORS)
@@ -145,7 +145,7 @@ endforeach ()
 # the code (a GLFW window has no Metal surface, a Cocoa window has no OpenGL context), so letting the two be picked
 # independently would only add combinations that compile and then fail at startup.
 #   GLFW  - OpenGL today; Vulkan too, once it exists (GLFW hands out a VkSurfaceKHR on every platform).
-#   Cocoa - Metal.
+#   Cocoa - Metal
 if (CE_RENDER_OPENGL OR CE_RENDER_VULKAN)
 	set(CE_WINDOW_GLFW ON)
 else ()
@@ -177,7 +177,7 @@ message(STATUS "CelestialEngine window backends: ${_CE_WINDOW_SUMMARY}")
 #   glfw   - GLFW, the window of OpenGL (and, later, Vulkan)
 # Appended to whatever VCPKG_MANIFEST_FEATURES already holds, so features asked for by hand are kept. Each build
 # directory has its own vcpkg_installed/, and vcpkg installs exactly the requested set into it on every configure - so
-# narrowing the selection also removes what is no longer needed.
+# narrowing the selection also removes what is no longer needed
 set(_CE_VCPKG_FEATURES "")
 if (CE_RENDER_OPENGL)
 	list(APPEND _CE_VCPKG_FEATURES opengl)

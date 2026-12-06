@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Core/Hub/Events/Platforms/Common/Glfw/GlfwEventHubDispatcher.hpp>
@@ -33,6 +33,10 @@ namespace {
 template <typename EventType>
 class HubSubscriber {
 public:
+	/**
+	 * @brief Counts the call and keeps a copy of the event
+	 * @param event The event
+	 */
 	void OnEvent(EventType& event) {
 		++calls;
 		lastEventAddress = &event;
@@ -42,10 +46,10 @@ public:
 	/**
 	 * @brief Returns the copy of the last event received
 	 * @details The hub builds its events on the stack and they die with the dispatch, so the subscriber keeps a
-	 *			copy of the payload and only the address of the original for identity checks.
+	 *			copy of the payload and only the address of the original for identity checks
 	 */
 	[[nodiscard]] const EventType& Last() const {
-		// Thrown rather than dereferenced blindly: GoogleTest turns it into a failure of the test that asked.
+		// Thrown rather than dereferenced blindly: GoogleTest turns it into a failure of the test that asked
 		if (not lastEvent) [[unlikely]]
 			throw std::logic_error("Last: No event was received");
 		return *lastEvent;
@@ -61,11 +65,17 @@ public:
  * @brief Test fixture for the GLFW event hub
  * @details The hub is the translation layer between the platform and the engine: raw GLFW callbacks enter through
  *			the Receive* methods, are turned into engine events and multicast to the subscribers. None of that needs
- *			an initialized GLFW or a window, so the whole translation is testable headlessly.
+ *			an initialized GLFW or a window, so the whole translation is testable headlessly
  */
 class GlfwEventHubDispatcherTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Initialises the logger
+	 */
 	void SetUp() override { CE::Tools::Log::Init(); }
+	/**
+	 * @brief Shuts the logger down
+	 */
 	void TearDown() override { CE::Tools::Log::Shutdown(); }
 
 protected:
@@ -352,7 +362,7 @@ TEST_F(GlfwEventHubDispatcherTest, ReceiveRenderChangeVSyncEvent_ProducesVSyncEv
 /**
  * @brief Test that every subscriber of a channel receives the same event instance
  * @details Sharing the instance is what makes consuming meaningful: a subscriber that consumes the event must be
- *			visible to the subscribers that come after it.
+ *			visible to the subscribers that come after it
  */
 TEST_F(GlfwEventHubDispatcherTest, Dispatch_FansOutTheSameEventToEverySubscriber) {
 	HubSubscriber<Events::WindowResizeEvent> first;

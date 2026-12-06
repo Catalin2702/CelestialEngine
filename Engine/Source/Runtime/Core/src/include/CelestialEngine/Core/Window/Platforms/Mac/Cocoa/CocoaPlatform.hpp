@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -40,14 +40,14 @@ namespace CE::Core {
  *			like it should be.
  *
  *			Owned by the application and declared before the window, so AppKit is up before a window needs it and torn
- *			down after the last one is gone.
+ *			down after the last one is gone
  */
 class CE_CORE_API CocoaPlatform final: public I_PlatformBase<Types::WindowApi::Cocoa> {
 public:
 	/**
 	 * @brief Creates the NSApplication singleton and installs the delegate that reports its launch
 	 * @details Creation only: nothing here makes AppKit usable yet, which is Prepare()'s job. Splitting the two is
-	 *			what lets the application subscribe to onReadyDispatcher in between.
+	 *			what lets the application subscribe to onReadyDispatcher in between
 	 */
 	CocoaPlatform();
 
@@ -70,7 +70,7 @@ public:
 	 * @details Everything CocoaApplication used to do from applicationDidFinishLaunching, minus the window reveal,
 	 *			which belongs to whoever owns the window. finishLaunching posts both launch notifications
 	 *			synchronously, so onReadyDispatcher has fired by the time this returns - the same as on GLFW, reached
-	 *			the long way round.
+	 *			the long way round
 	 */
 	void Prepare() override;
 
@@ -78,14 +78,14 @@ public:
 	 * @brief Drains AppKit's event queue and delivers the events to their windows
 	 * @details Non-blocking: it takes what is already queued and returns, so the engine's own run loop keeps the
 	 *			thread and keeps pacing frames. This is the manual half of the bargain struck by not calling
-	 *			NSApplication::run().
+	 *			NSApplication::run()
 	 */
 	void PollEvents() const override;
 
 	/**
 	 * @brief Does nothing
 	 * @details AppKit reports no library-level errors of its own: what would be a GLFW error here is either an
-	 *			exception at creation or a native event the window already routes.
+	 *			exception at creation or a native event the window already routes
 	 */
 	void ConnectToEventHub(I_EventHubDispatcher&) override {}
 
@@ -95,13 +95,13 @@ public:
 	 * @details Not on the interface: it is here for the Cocoa-only code that has to reach AppKit itself. Nothing does
 	 *			today - the two callers it was written for, the menu bar and a Quit that terminates the application
 	 *			rather than only stopping the loop, both went with CocoaApplication - so it is API surface waiting for
-	 *			the first of those to come back, not machinery in use.
+	 *			the first of those to come back, not machinery in use
 	 */
 	[[nodiscard]] NS::Application* GetApplication() const { return _application; }
 
 private:
 	/// Borrowed, not owned: NSApplication is a singleton the process itself keeps alive, and releasing it would be
-	/// releasing something we were never handed a reference to.
+	/// releasing something we were never handed a reference to
 	NS::Application* _application = nullptr;
 
 	Native::NsApplicationDelegate _applicationDelegate;

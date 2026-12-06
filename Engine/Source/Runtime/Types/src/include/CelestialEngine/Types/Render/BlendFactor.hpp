@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -30,7 +30,7 @@ namespace CE::Types {
  *
  *			The listed set is the intersection of OpenGL, DirectX 11/12, Vulkan and Metal - every entry maps to a
  *			real constant in all five. The blend colour the Constant* factors refer to is set per render pass, not
- *			per pipeline, in every API that supports it.
+ *			per pipeline, in every API that supports it
  */
 enum class BlendFactor: u8 {
 	Zero,      ///< 0 - the term is dropped entirely
@@ -52,7 +52,7 @@ enum class BlendFactor: u8 {
 	OneMinusConstantAlpha,  ///< 1 - the alpha of the blend constant
 
 	/// min(srcAlpha, 1 - dstAlpha), replicated across RGB and forced to 1 for alpha. Used by order-independent
-	/// transparency schemes; valid as a source factor only, every API rejects it on the destination side.
+	/// transparency schemes; valid as a source factor only, every API rejects it on the destination side
 	SrcAlphaSaturated,
 };
 
@@ -61,7 +61,7 @@ enum class BlendFactor: u8 {
  * @param blendFactor The BlendFactor to check
  * @return bool False only for SrcAlphaSaturated, true otherwise
  * @details Worth asserting on when a BlendState is built, because the failure is otherwise reported by the
- *			driver at pipeline creation - and only on the backends that bother to validate it.
+ *			driver at pipeline creation - and only on the backends that bother to validate it
  */
 CE_TYPES_API bool IsValidDestinationFactor(BlendFactor blendFactor);
 
@@ -95,6 +95,12 @@ constexpr std::string_view format_as(const BlendFactor blendFactor) {
 
 template <>
 struct std::formatter<CE::Types::BlendFactor>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the BlendFactor as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::Types::BlendFactor value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-12
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -27,7 +27,7 @@ public:
 public:
 	// The callables are taken as `auto` non-type parameters constrained on invocability instead of demanding the exact
 	// R(Args...) signature: this allows binding targets whose parameters are implicitly convertible from Args (the
-	// typical case being a handler taking `const Event&` bound to a dispatcher that delivers `Event&`).
+	// typical case being a handler taking `const Event&` bound to a dispatcher that delivers `Event&`)
 
 	/**
 	 * @brief Creates a delegate bound to a free function
@@ -71,7 +71,7 @@ public:
 	static Delegate FromConstMethod(const T* instance) {
 		Delegate delegate;
 		// The type-erased context is shared with the non-const binders; ConstMethodStub only ever reads it back as a
-		// const T*, so the constness dropped here is restored before any use.
+		// const T*, so the constness dropped here is restored before any use
 		delegate._context = const_cast<T*>(instance); // NOLINT(cppcoreguidelines-pro-type-const-cast)
 		delegate._stub = &ConstMethodStub<T, Method>;
 		return delegate;
@@ -86,23 +86,45 @@ public:
 public:
 	/**
 	 * @brief Invokes the bound callable with the given arguments
-	 * @details Undefined behaviour if no callable is bound: check IsValid() first.
+	 * @details Undefined behaviour if no callable is bound: check IsValid() first
 	 */
 	R operator () (Args... args) const { return (*_stub)(_context, args...); }
 
+	/**
+	 * @brief Whether both delegates call the same callable on the same object
+	 * @param other The delegate to compare with
+	 * @return bool True when the context and the stub match
+	 */
 	bool operator == (const Delegate& other) const { return this->_context == other._context and this->_stub == other._stub; }
 
 private:
+	/**
+	 * @brief The stub of a free function: ignores the context
+	 * @param args The call's arguments
+	 * @return R What the function returns
+	 */
 	template <auto Fn>
 	static R FunctionStub(void*, Args... args) {
 		return Fn(args...);
 	}
 
+	/**
+	 * @brief The stub of a method: calls it on the context
+	 * @param context The object
+	 * @param args The call's arguments
+	 * @return R What the method returns
+	 */
 	template <typename T, auto Method>
 	static R MethodStub(void* context, Args... args) {
 		return (static_cast<T*>(context)->*Method)(args...);
 	}
 
+	/**
+	 * @brief The stub of a const method: calls it on the context
+	 * @param context The object
+	 * @param args The call's arguments
+	 * @return R What the method returns
+	 */
 	template <typename T, auto Method>
 	static R ConstMethodStub(void* context, Args... args) {
 		return (static_cast<const T*>(context)->*Method)(args...);

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-28
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -35,7 +35,7 @@ namespace CE::Core {
  * @brief Abstract base class for ImGui overlay layers
  * @details Extends I_Layer to provide a specialized interface for ImGui-based UI layers.
  *			Defines pure virtual methods for handling various input events that are
- *			relevant for ImGui interactions. Concrete implementations handle platform-specific rendering.
+ *			relevant for ImGui interactions. Concrete implementations handle platform-specific rendering
  */
 class I_ImGuiLayer: public I_Layer {
 public:
@@ -75,12 +75,12 @@ protected:
 	/**
 	 * @brief Platform-specific initialization logic for ImGui layer
 	 * @details Initializes ImGui context, sets up rendering backend, and configures input handling.
-	 *			Caches necessary pointers for use in rendering. Should be called when the layer is attached.
+	 *			Caches necessary pointers for use in rendering. Should be called when the layer is attached
 	 */
 	virtual void _Init() = 0;
 	/**
 	 * @brief Platform-specific shutdown logic for ImGui layer
-	 * @details Shuts down ImGui backend and destroys ImGui context. Should be called when the layer is detached.
+	 * @details Shuts down ImGui backend and destroys ImGui context. Should be called when the layer is detached
 	 */
 	virtual void _Shutdown() = 0;
 
@@ -89,7 +89,7 @@ protected:
 	 * @brief Handles mouse moved events for ImGui
 	 * @param event Mouse moved event
 	 * @details Pure virtual method for updating mouse cursor position in ImGui. Subscribed to the event hub's
-	 *			mouse-moved multicast dispatcher (see the concrete layer's SubscribeToEventHub).
+	 *			mouse-moved multicast dispatcher (see the concrete layer's SubscribeToEventHub)
 	 */
 	virtual void _OnMouseMoved(Events::MouseMovedEvent& event) const = 0;
 
@@ -97,7 +97,7 @@ protected:
 	 * @brief Feeds the cursor position to ImGui while a mouse button is held
 	 * @details macOS reports cursor movement as mouseDragged (not mouseMoved) while a button is down, so without this ImGui
 	 *			would not see the cursor move during a drag and windows could not be moved. Same coordinate space as
-	 *			_OnMouseMoved (top-left points).
+	 *			_OnMouseMoved (top-left points)
 	 */
 	virtual void _OnMouseDragged(Events::MouseDraggedEvent& event) const = 0;
 
@@ -154,11 +154,11 @@ protected:
 	bool _initialized = false;      ///< Flag to track if ImGui backend was successfully initialized
 
 	/// Whether Begin got as far as ImGui::NewFrame. OnRender and End both bail when it is false, so a frame the
-	/// backend refused cannot leave widgets declared outside a frame - which is what makes ImGui assert.
+	/// backend refused cannot leave widgets declared outside a frame - which is what makes ImGui assert
 	bool _currentFrameStarted = false;
 
 	/// The delta Begin was handed, kept so OnRender can feed it to ImGui's IO and show it. Not mutable: Begin writes
-	/// it and only the const OnRender reads it back.
+	/// it and only the const OnRender reads it back
 	f32 _deltaTime = 0.f;
 };
 

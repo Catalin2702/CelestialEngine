@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -32,7 +32,7 @@ namespace CE::RHI {
  *			different rectangle, not a different origin - and the depth range is never touched, being no part of the
  *			target's pixels.
  *
- *			A free function, and pure: it is the one rule this encoder carries that can be checked without a context.
+ *			A free function, and pure: it is the one rule this encoder carries that can be checked without a context
  */
 [[nodiscard]] CE_RHI_API Viewport ToOpenGlViewport(const Viewport& viewport, u32 targetHeight);
 
@@ -50,7 +50,7 @@ namespace CE::RHI {
  *
  *			It owns nothing else: the resources handed to the setters are borrowed for the duration of the call, and
  *			the caller must keep them alive until the pass ends, exactly as a DX12 command list or a Vulkan command
- *			buffer requires.
+ *			buffer requires
  */
 class OpenGlCommandEncoder final: public I_CommandEncoderBase<Types::GraphicsApi::OpenGL> {
 public:
@@ -61,17 +61,29 @@ public:
 	 * @param uniformBuffers Send the constants to the shader
 	 * @details The viewport starts covering the whole render area, the way a Metal render command encoder does.
 	 *			Without that, glViewport - which is global and survives the pass that set it - would silently hand the
-	 *			next pass whatever rectangle the previous one left behind.
+	 *			next pass whatever rectangle the previous one left behind
 	 */
 	OpenGlCommandEncoder(u32 width, u32 height, std::span<const u32> uniformBuffers);
 
 	OpenGlCommandEncoder(const OpenGlCommandEncoder&) = delete;
+	/**
+	 * @brief Takes the pass over; the moved-from one holds none
+	 * @param other The OpenGlCommandEncoder to move from
+	 */
 	OpenGlCommandEncoder(OpenGlCommandEncoder&& other) noexcept;
 
+	/**
+	 * @brief Ends the pass if End was not called
+	 */
 	~OpenGlCommandEncoder() override;
 
 public:
 	OpenGlCommandEncoder& operator = (const OpenGlCommandEncoder&) = delete;
+	/**
+	 * @brief Ends the pass this one holds, if still open, then takes the other's over
+	 * @param other The OpenGlCommandEncoder to move from
+	 * @return OpenGlCommandEncoder& This OpenGlCommandEncoder
+	 */
 	OpenGlCommandEncoder& operator = (OpenGlCommandEncoder&& other) noexcept;
 
 public:
@@ -89,28 +101,43 @@ public:
 	 * @brief Binds the vertex buffer and records its attribute layout into the encoder's vertex array
 	 * @details The attributes always start at slot 0, so a second call replaces the first rather than adding to it:
 	 *			one vertex buffer per draw. Feeding a draw from several buffers needs the binding slot that
-	 *			IASetVertexBuffers and vkCmdBindVertexBuffers take and I_CommandEncoder does not expose yet.
+	 *			IASetVertexBuffers and vkCmdBindVertexBuffers take and I_CommandEncoder does not expose yet
 	 */
 	void SetVertexBuffer(const I_VertexBuffer& vertexBuffer) override;
 
 	/**
 	 * @brief Sets the viewport rectangle and the depth range, flipping the origin on the way in
 	 * @details The caller states the rectangle top-left, so it has to be turned round against the height of the
-	 *			target - which the encoder was given when the pass opened, and the caller need never repeat.
+	 *			target - which the encoder was given when the pass opened, and the caller need never repeat
 	 */
 	void SetViewport(const Viewport& viewport) override;
 
+	/**
+	 * @brief Binds the texture to texture unit slot
+	 * @param slot The engine's texture slot
+	 * @param texture The texture, which must be an OpenGL one
+	 */
 	void SetFragmentTexture(u32 slot, const I_Texture& texture) override;
 
 	/**
 	 * @brief Binds the sampler object to texture unit `slot`, overriding the bound texture's own parameters
 	 * @details Remembered so End() can unbind it: a sampler left on a unit would silently re-filter whatever the next
-	 *			pass - or the ImGui backend - binds there.
+	 *			pass - or the ImGui backend - binds there
 	 */
 	void SetFragmentSampler(u32 slot, const I_Sampler& sampler) override;
 
+	/**
+	 * @brief Uploads constants for the vertex stage to the uniform block at slot
+	 * @param slot The engine's binding
+	 * @param data The bytes to upload, laid out as the block (std140)
+	 */
 	void SetVertexConstants(u32 slot, std::span<const std::byte> data) override;
 
+	/**
+	 * @brief Uploads constants for the fragment stage to the uniform block at slot
+	 * @param slot The engine's binding
+	 * @param data The bytes to upload, laid out as the block (std140)
+	 */
 	void SetFragmentConstants(u32 slot, std::span<const std::byte> data) override;
 
 public:
@@ -128,17 +155,22 @@ public:
 	void End() override;
 
 private:
+	/**
+	 * @brief Uploads bytes into the encoder's uniform buffer and binds it to a uniform block binding
+	 * @param binding The uniform block binding
+	 * @param data The bytes to upload
+	 */
 	void _UploadConstants(u32 binding, std::span<const std::byte> data) const;
 
 private:
 	/// Taken from the pipeline, not from the draw call: OpenGL wants the primitive mode as an argument of glDraw*,
-	/// while the other backends bake it into the pipeline object.
+	/// while the other backends bake it into the pipeline object
 	Types::PrimitiveTopology _topology = Types::PrimitiveTopology::None;
 	bool _ended = false; ///< Guards against recording after End()
 
 	u32 _vaoID = 0;   ///< The vertex array the attribute layout is recorded into
 
-	/// Height of the render area the pass was opened on, kept to flip the origin of every viewport set on it.
+	/// Height of the render area the pass was opened on, kept to flip the origin of every viewport set on it
 	u32 _targetHeight = 0;
 
 	size_t _indexCount = 0; ///< Indices held by the bound element buffer, to bounds-check the draws in Debug

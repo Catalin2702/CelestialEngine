@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-24
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-02
+# Updated: 2026-12-06
 #
 
 # region Headers
@@ -70,7 +70,7 @@ ce_configure_module_library_rpath(CE_IO)
 
 # Modules: what the public headers need - the platform macros, CE_IO_API and the integer aliases (u8) of CE_Types.
 # Types is PUBLIC because the headers include it: every target that includes IO needs its include path too. Async as
-# well: AsyncFileReader hands out its JobHandles and takes JobPriority.
+# well: AsyncFileReader hands out its JobHandles and takes JobPriority
 target_link_libraries(CE_IO PUBLIC
 	CE_Async
 	CE_Config
@@ -79,7 +79,7 @@ target_link_libraries(CE_IO PUBLIC
 )
 
 # Engine-internal: the CE_CORE_* logging macros (CE_Internal) and the logger behind them, used by Initialize alone. Not
-# PUBLIC: nothing in the headers logs, so a tool linking CE_IO does not inherit the logger's include paths from it.
+# PUBLIC: nothing in the headers logs, so a tool linking CE_IO does not inherit the logger's include paths from it
 target_link_libraries(CE_IO PRIVATE
 	CE_Internal
 	CE_Tools

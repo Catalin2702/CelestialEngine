@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -31,7 +31,7 @@ namespace CE::Core {
  *			the key they modify.
  *
  *			The order of the keys does not matter to Input: a chord is a set, and Input::IsShortcutJustPressed fires
- *			whichever of its keys goes down last.
+ *			whichever of its keys goes down last
  */
 class KeyShortcut {
 public:
@@ -45,7 +45,7 @@ public:
 
 	/**
 	 * @brief A shortcut made of the given keys
-	 * @details Implicit on purpose, so a descriptor can write `.captureShortcut = {LeftShift, F1}`.
+	 * @details Implicit on purpose, so a descriptor can write `.captureShortcut = {LeftShift, F1}`
 	 */
 	template <std::same_as<Types::KeyboardKeyCode>... Keys>
 		requires (sizeof...(Keys) >= 1 and sizeof...(Keys) <= stMaxKeys)

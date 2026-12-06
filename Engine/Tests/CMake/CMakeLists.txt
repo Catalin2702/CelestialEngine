@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-26
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-30
+# Updated: 2026-12-06
 #
 
 cmake_minimum_required(VERSION 4.1)
@@ -15,7 +15,7 @@ cmake_minimum_required(VERSION 4.1)
 #   Applications/  what applications and programs are built with (CEApplication.cmake: ce_configure_application and
 #                  its helpers).
 # RunCMakeTests.cmake runs every *.cmake file at the top of a suite folder, each in its own cmake -P process, and
-# reports each one: a new test is a new file there, with no change to this list (Support/ is shared, not a test).
+# reports each one: a new test is a new file there, with no change to this list (Support/ is shared, not a test)
 function(ce_add_cmake_test_suite name folder)
 	add_test(NAME ${name}
 		COMMAND ${CMAKE_COMMAND}

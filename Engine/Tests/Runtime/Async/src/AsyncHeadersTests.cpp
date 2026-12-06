@@ -7,7 +7,7 @@
 // Updated: 2026-12-06
 //
 
-// The Async umbrella has to compile with nothing included before it.
+// The Async umbrella has to compile with nothing included before it
 #include <CelestialEngine/Async/Async.hpp>
 
 #include <gtest/gtest.h>
@@ -36,7 +36,7 @@ TEST(AsyncHeadersTest, Umbrella_ExposesTheModule) {
 
 /**
  * @brief Test that Async stays generic: it reaches neither the file system nor the logger
- * @details The include guards are how the umbrella would let them in. IO builds on Async, never the other way round.
+ * @details The include guards are how the umbrella would let them in. IO builds on Async, never the other way round
  */
 TEST(AsyncHeadersTest, Umbrella_PullsInNoOtherModule) {
 #ifdef CE_IO_FILESYSTEM_FILESYSTEM_HPP
@@ -56,7 +56,7 @@ TEST(AsyncHeadersTest, Types_HaveTheirOwnershipRules) {
 	EXPECT_TRUE(std::is_nothrow_move_constructible_v<CE::Async::JobHandle>);
 	EXPECT_TRUE(std::is_nothrow_move_assignable_v<CE::Async::JobHandle>);
 
-	// A task owns its coroutine as a handle owns its job; an awaiter is pointed at by its completion once started.
+	// A task owns its coroutine as a handle owns its job; an awaiter is pointed at by its completion once started
 	EXPECT_FALSE(std::is_copy_constructible_v<CE::Async::Task>);
 	EXPECT_TRUE(std::is_nothrow_move_constructible_v<CE::Async::Task>);
 	EXPECT_TRUE(std::is_nothrow_move_assignable_v<CE::Async::Task>);
@@ -65,7 +65,7 @@ TEST(AsyncHeadersTest, Types_HaveTheirOwnershipRules) {
 	// A chain is only a description until it starts: copyable, as std::function wants what it holds to be
 	EXPECT_TRUE((std::is_copy_constructible_v<CE::Async::Chain<std::expected<int, bool>>>));
 
-	// Every task in a scope points at it.
+	// Every task in a scope points at it
 	EXPECT_FALSE(std::is_copy_constructible_v<CE::Async::TaskScope>);
 	EXPECT_FALSE(std::is_move_constructible_v<CE::Async::TaskScope>);
 

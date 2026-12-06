@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-05-26
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 /**
@@ -15,7 +15,7 @@
  *			a module of its own (CelestialEngine/IO/IO.hpp); the command line options, Config and the ImGui glue are in Core.
  *
  *			No folder here needs an umbrella of its own: each holds a single header, or - Delegate - already has one
- *			named after the folder that is the main header of the two.
+ *			named after the folder that is the main header of the two
  */
 
 #pragma once

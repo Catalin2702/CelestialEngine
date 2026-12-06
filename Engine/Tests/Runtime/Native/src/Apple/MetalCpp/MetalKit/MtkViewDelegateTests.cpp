@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Native/Platforms/Apple/MetalCpp/MetalKit/MtkViewDelegate.hpp"
@@ -20,15 +20,24 @@ namespace {
 /**
  * @brief Listener recording the draw / resize callbacks handed to the view delegate
  * @details The delegate only forwards the view pointer, so an opaque non-null address stands in for a real
- *			MTK::View, which would require a Metal device.
+ *			MTK::View, which would require a Metal device
  */
 class ViewCallbackListener {
 public:
+	/**
+	 * @brief Counts the call and keeps the view
+	 * @param view The view
+	 */
 	void OnDraw(MTK::View* view) {
 		++drawCalls;
 		lastView = view;
 	}
 
+	/**
+	 * @brief Counts the call and keeps the view and the size
+	 * @param view The view
+	 * @param size The new drawable size
+	 */
 	void OnResize(MTK::View* view, const CGSize size) {
 		++resizeCalls;
 		lastView = view;
@@ -50,11 +59,17 @@ MTK::View* MakeFakeView() { return reinterpret_cast<MTK::View*>(0xCAFE); }
 /**
  * @brief Test fixture for MtkViewDelegate tests
  * @details The MetalKit view drives the frame loop through this delegate: drawInMTKView produces a frame, and
- *			drawableSizeWillChange reports the new drawable size the render context must reconcile with.
+ *			drawableSizeWillChange reports the new drawable size the render context must reconcile with
  */
 class MtkViewDelegateTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Initialises the logger
+	 */
 	void SetUp() override { CE::Tools::Log::Init(); }
+	/**
+	 * @brief Shuts the logger down
+	 */
 	void TearDown() override { CE::Tools::Log::Shutdown(); }
 };
 
@@ -97,7 +112,7 @@ TEST_F(MtkViewDelegateTest, DrawableSizeWillChange_ForwardsViewAndSize) {
 
 /**
  * @brief Test that the resize callback is optional
- * @details Unlike the draw callback, no subscriber is required: the delegate must stay silent instead of throwing.
+ * @details Unlike the draw callback, no subscriber is required: the delegate must stay silent instead of throwing
  */
 TEST_F(MtkViewDelegateTest, DrawableSizeWillChange_WithoutDelegate_IsNoOp) {
 	MtkViewDelegate delegate;

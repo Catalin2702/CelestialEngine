@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-01
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -31,7 +31,7 @@ class I_Platform;
  *			which is the only shape the two have in common and therefore the whole of the interface.
  *
  *			It knows nothing about time, rendering or windows: it decides *when* a frame happens, never what a frame
- *			is. Delta time stays with the application, which is what owns the clock.
+ *			is. Delta time stays with the application, which is what owns the clock
  */
 class I_RunLoop {
 public:
@@ -51,7 +51,7 @@ public:
 	 *
 	 *			How frames are *paced* is a second question, and it stays inside the implementation: a loop driven by
 	 *			the display swaps its pacing source when VSync changes, which is what SetPaused and SetTargetFrameRate
-	 *			exist for.
+	 *			exist for
 	 */
 	[[nodiscard]] static std::unique_ptr<I_RunLoop> MakeRunLoop(const I_Platform& platform);
 
@@ -59,13 +59,13 @@ public:
 	/**
 	 * @brief Takes the thread of control and drives frames until Stop()
 	 * @details Blocking: it returns only once the loop has ended, so it is the last thing an application's Start()
-	 *			does. Throws when no frame delegate is bound, since a loop with nothing to call is a spin.
+	 *			does. Throws when no frame delegate is bound, since a loop with nothing to call is a spin
 	 */
 	virtual void Start() = 0;
 
 	/**
 	 * @brief Ends the loop, so that Run() returns
-	 * @details Safe to call from inside a frame callback: the current frame finishes first.
+	 * @details Safe to call from inside a frame callback: the current frame finishes first
 	 */
 	virtual void Stop() = 0;
 
@@ -84,7 +84,7 @@ public:
 	 * @brief Sets the frame rate to aim for
 	 * @param framesPerSecond Frames per second; 0 means uncapped
 	 * @details Only meaningful where the loop paces itself. A loop driven by the display ignores it, because the
-	 *			display decides.
+	 *			display decides
 	 */
 	virtual void SetTargetFrameRate(u32 framesPerSecond) = 0;
 
@@ -97,13 +97,25 @@ public:
 	/**
 	 * @brief Binds what to call after the loop is live but before the first frame
 	 * @details The moment that exists only because some platforms have it: process-wide setup that has to be done from
-	 *			inside a launch callback, reachable only once the platform's own run loop is up.
+	 *			inside a launch callback, reachable only once the platform's own run loop is up
 	 */
 	virtual void SetDidStartDelegate(const EventDelegate<>& onDidStart) = 0;
 
 public:
+	/**
+	 * @brief Whether the loop is running
+	 * @return bool True between Start and Stop
+	 */
 	[[nodiscard]] virtual bool IsRunning() const = 0;
+	/**
+	 * @brief Whether the loop is paused
+	 * @return bool True between Pause and Run
+	 */
 	[[nodiscard]] virtual bool IsPaused() const = 0;
+	/**
+	 * @brief The rate the loop aims for
+	 * @return u32 The frames per second; 0 when uncapped
+	 */
 	[[nodiscard]] virtual u32 GetTargetFrameRate() const = 0;
 };
 

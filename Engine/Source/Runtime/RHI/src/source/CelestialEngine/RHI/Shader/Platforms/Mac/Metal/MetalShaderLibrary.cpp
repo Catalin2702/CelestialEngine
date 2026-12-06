@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-05-31
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/RHI/Shader/Platforms/Mac/Metal/MetalShaderLibrary.hpp"
@@ -21,7 +21,7 @@ namespace CE::RHI {
 
 namespace {
 
-/// The library the build links every .metal file into (Engine/Shaders), in the engine's own read-only mount.
+/// The library the build links every .metal file into (Engine/Shaders), in the engine's own read-only mount
 constexpr auto DefaultLibraryPath = "engine://Shaders/Metal/Main.metallib";
 
 /**
@@ -29,7 +29,7 @@ constexpr auto DefaultLibraryPath = "engine://Shaders/Metal/Main.metallib";
  * @details Through the file system, like every other shipped file, rather than through NSBundle: the mount already
  *			knows where the packaging put the engine's files, and it was made absolute at startup, so launching from an IDE
  *			or a debugger with another working directory changes nothing. An unresolvable path comes back empty rather
- *			than guessed at: _LoadLibrary then fails and reports it, which is the message worth reading.
+ *			than guessed at: _LoadLibrary then fails and reports it, which is the message worth reading
  */
 std::string ResolveDefaultMetalLibraryPath() {
 	const auto path = IO::FileSystem::ToNativePath(DefaultLibraryPath);
@@ -56,7 +56,7 @@ MetalShaderLibrary::MetalShaderLibrary(MTL::Device* device, const std::string& p
 MetalShaderLibrary::MetalShaderLibrary(MetalShaderLibrary&& other) noexcept:
 	_device(std::move(other._device)), _library(std::move(other._library)), _path(std::move(other._path)),
 	_functions(std::move(other._functions)) {
-	// A moved-from map is only valid-but-unspecified: emptied explicitly so its destructor releases nothing.
+	// A moved-from map is only valid-but-unspecified: emptied explicitly so its destructor releases nothing
 	other._functions.clear();
 }
 
@@ -79,7 +79,7 @@ MetalShaderLibrary& MetalShaderLibrary::operator = (MetalShaderLibrary&& other) 
 	if (this == &other) [[unlikely]]
 		return *this;
 
-	// The functions held so far are owned: released before the other library's ones take their place.
+	// The functions held so far are owned: released before the other library's ones take their place
 	_Release();
 
 	_device = std::move(other._device);

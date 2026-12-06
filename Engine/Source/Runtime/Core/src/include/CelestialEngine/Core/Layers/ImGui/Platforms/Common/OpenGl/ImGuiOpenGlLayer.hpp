@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -35,7 +35,7 @@ namespace CE::Core {
  * @details Concrete implementation of I_ImGuiLayer that uses OpenGL for rendering
  *			ImGui interfaces. This is the cross-platform implementation that works
  *			on Windows, Linux, and macOS. It integrates ImGui with OpenGL windows
- *			and handles all input events through GLFW.
+ *			and handles all input events through GLFW
  */
 class CE_CORE_API ImGuiOpenGlLayer final: public I_ImGuiLayer {
 	enum EventHubSubscription: u8 {
@@ -80,14 +80,14 @@ public:
 	/**
 	 * @brief Called at the beginning of the frame to set up ImGui state for OpenGL rendering
 	 * @details Prepares ImGui for a new frame by setting up the OpenGL rendering state and starting a new ImGui frame.
-	 * 			This is called before any ImGui rendering commands are issued each frame.
+	 * 			This is called before any ImGui rendering commands are issued each frame
 	 */
 	void Begin(f32 deltaTime) override;
 
 	/**
 	 * @brief Called at the end of the frame to finalize ImGui rendering
 	 * @details Finalizes ImGui rendering by submitting draw data to OpenGL and resetting any modified state.
-	 * 			This is called after all ImGui rendering commands have been issued each frame.
+	 * 			This is called after all ImGui rendering commands have been issued each frame
 	 */
 	void End() override;
 
@@ -97,7 +97,7 @@ public:
 	 * @param eventHubDispatcher The hub to subscribe to; every channel this layer wants lives on the interface, so
 	 *			any backend's hub will do
 	 * @details Input is delivered directly from the hub (no layer-stack traversal): each ImGui handler becomes a hub
-	 *			subscriber. Call UnsubscribeFromEventHub before the layer is destroyed to avoid dangling delegates.
+	 *			subscriber. Call UnsubscribeFromEventHub before the layer is destroyed to avoid dangling delegates
 	 */
 	void SubscribeToEventHub(I_EventHubDispatcher& eventHubDispatcher) override;
 
@@ -110,13 +110,13 @@ protected:
 	/**
 	 * @brief Platform-specific initialization logic for ImGui layer
 	 * @details Initializes ImGui for OpenGL rendering, sets up necessary context and resources,
-	 *			and caches pointers to the GLFW window and OpenGL window for use in rendering.
+	 *			and caches pointers to the GLFW window and OpenGL window for use in rendering
 	 */
 	void _Init() override;
 
 	/**
 	 * @brief Platform-specific shutdown logic for ImGui layer
-	 * @details Shuts down ImGui for OpenGL rendering and releases any resources allocated during initialization.
+	 * @details Shuts down ImGui for OpenGL rendering and releases any resources allocated during initialization
 	 */
 	void _Shutdown() override;
 
@@ -164,7 +164,7 @@ private:
 
 	/// Owning tokens, ordered to match the enum above. The hub itself is not kept: each token already knows the
 	/// dispatcher it came from, so releasing the array is the whole of unsubscribing - including when the array is
-	/// released by ~ImGuiOpenGlLayer rather than by anybody calling.
+	/// released by ~ImGuiOpenGlLayer rather than by anybody calling
 	std::array<Subscription, _Count> _subscriptions;
 };
 

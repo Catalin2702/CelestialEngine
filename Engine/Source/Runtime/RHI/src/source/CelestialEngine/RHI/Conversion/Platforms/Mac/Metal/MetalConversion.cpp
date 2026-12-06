@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/RHI/Conversion/Platforms/Mac/Metal/MetalConversion.hpp"
@@ -41,7 +41,7 @@ MTL::PixelFormat ToMetal(const PixelFormat pixelFormat) {
 		case PixelFormat::Depth32Float:
 			return MTL::PixelFormatDepth32Float;
 			// Not present on Apple silicon: the device reports it unsupported and pipeline creation fails, which is the
-			// right place for that to be caught - the conversion's job is only to name the format.
+			// right place for that to be caught - the conversion's job is only to name the format
 		case PixelFormat::Depth24UnormStencil8: return MTL::PixelFormatDepth24Unorm_Stencil8;
 		case PixelFormat::Depth32FloatStencil8: return MTL::PixelFormatDepth32Float_Stencil8;
 
@@ -74,7 +74,7 @@ PixelFormat FromMetal(MTL::PixelFormat pixelFormat) {
 		case MTL::PixelFormatDepth32Float:
 			return PixelFormat::Depth32Float;
 			// Not present on Apple silicon: the device reports it unsupported and pipeline creation fails, which is the
-			// right place for that to be caught - the conversion's job is only to name the format.
+			// right place for that to be caught - the conversion's job is only to name the format
 		case MTL::PixelFormatDepth24Unorm_Stencil8: return PixelFormat::Depth24UnormStencil8;
 		case MTL::PixelFormatDepth32Float_Stencil8: return PixelFormat::Depth32FloatStencil8;
 
@@ -200,10 +200,10 @@ MTL::VertexFormat ToMetal(const ShaderDataType shaderDataType) {
 		case ShaderDataType::Int3: return MTL::VertexFormatInt3;
 		case ShaderDataType::Int4: return MTL::VertexFormatInt4;
 
-		// One byte, read as an integer in the shader. GLSL's bool attribute has no direct Metal twin.
+		// One byte, read as an integer in the shader. GLSL's bool attribute has no direct Metal twin
 		case ShaderDataType::Bool: return MTL::VertexFormatUChar;
 
-		// A matrix attribute occupies several slots; see the note in the header.
+		// A matrix attribute occupies several slots; see the note in the header
 		case ShaderDataType::Mat3:
 		case ShaderDataType::Mat4:
 		case ShaderDataType::None:

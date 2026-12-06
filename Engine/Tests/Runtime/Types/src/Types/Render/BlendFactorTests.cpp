@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-05
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Types/Render/BlendFactor.hpp>
@@ -32,7 +32,7 @@ class BlendFactorTest: public ::testing::Test {};
  * @brief Test that SrcAlphaSaturated is the one factor no destination slot accepts
  * @details Not an engine restriction: every API rejects it there. Checking it up front is what turns a driver
  *			complaint at pipeline creation - on the backends that bother to validate - into a failure at the call
- *			site that wrote it.
+ *			site that wrote it
  */
 TEST_F(BlendFactorTest, IsValidDestinationFactor_RejectsOnlySrcAlphaSaturated) {
 	EXPECT_FALSE(IsValidDestinationFactor(BlendFactor::SrcAlphaSaturated));
@@ -41,7 +41,7 @@ TEST_F(BlendFactorTest, IsValidDestinationFactor_RejectsOnlySrcAlphaSaturated) {
 /**
  * @brief Test that every other factor is legal on the destination side
  * @details Enumerated one by one rather than looped over a range: the enum has no count sentinel, and adding a
- *			factor should make someone decide which side it belongs on rather than inherit an answer.
+ *			factor should make someone decide which side it belongs on rather than inherit an answer
  */
 TEST_F(BlendFactorTest, IsValidDestinationFactor_AcceptsEveryOtherFactor) {
 	constexpr BlendFactor valid[]{
@@ -68,7 +68,7 @@ TEST_F(BlendFactorTest, IsValidDestinationFactor_AcceptsEveryOtherFactor) {
 /**
  * @brief Test that the factors of straight alpha blending are all destination-legal
  * @details The default a PipelineDescriptor is built with, so if this ever failed every pipeline in the engine
- *			would be invalid.
+ *			would be invalid
  */
 TEST_F(BlendFactorTest, IsValidDestinationFactor_AcceptsTheAlphaBlendingDefaults) {
 	EXPECT_TRUE(IsValidDestinationFactor(BlendFactor::OneMinusSrcAlpha));

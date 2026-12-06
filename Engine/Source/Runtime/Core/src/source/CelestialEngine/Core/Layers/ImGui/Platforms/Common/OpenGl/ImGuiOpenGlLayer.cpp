@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Core/Layers/ImGui/Platforms/Common/OpenGl/ImGuiOpenGlLayer.hpp"
@@ -31,7 +31,7 @@ ImGuiOpenGlLayer::ImGuiOpenGlLayer(): I_ImGuiLayer("ImGuiOpenGlLayer") {}
 
 ImGuiOpenGlLayer::~ImGuiOpenGlLayer() {
 	// Explicit, though _subscriptions would release itself a moment later anyway: the dispatchers must stop being able
-	// to call back into this layer before _Shutdown starts tearing its ImGui context down.
+	// to call back into this layer before _Shutdown starts tearing its ImGui context down
 	ImGuiOpenGlLayer::UnsubscribeFromEventHub();
 
 	ImGuiOpenGlLayer::_Shutdown();
@@ -62,7 +62,7 @@ void ImGuiOpenGlLayer::SubscribeToEventHub(I_EventHubDispatcher& eventHubDispatc
 	UnsubscribeFromEventHub();
 
 	// Reached through the interface: the hub's subscribable channels are the same on every backend, so this layer
-	// neither names one nor has to know which application it belongs to.
+	// neither names one nor has to know which application it belongs to
 	_subscriptions[MouseMoved] = eventHubDispatcher.GetMouseEventHub().onMovedMulticastDispatcher.SubscribeScoped(EventDelegate<Events::MouseMovedEvent&>::FromConstMethod<ImGuiOpenGlLayer, &ImGuiOpenGlLayer::_OnMouseMoved>(this));
 	_subscriptions[MouseDragged] = eventHubDispatcher.GetMouseEventHub().onDraggedMulticastDispatcher.SubscribeScoped(EventDelegate<Events::MouseDraggedEvent&>::FromConstMethod<ImGuiOpenGlLayer, &ImGuiOpenGlLayer::_OnMouseDragged>(this));
 	_subscriptions[MouseWheelScrolled] = eventHubDispatcher.GetMouseEventHub().onWheelScrolledMulticastDispatcher.SubscribeScoped(EventDelegate<Events::MouseWheelScrolledEvent&>::FromConstMethod<ImGuiOpenGlLayer, &ImGuiOpenGlLayer::_OnMouseScrolled>(this));
@@ -76,7 +76,7 @@ void ImGuiOpenGlLayer::SubscribeToEventHub(I_EventHubDispatcher& eventHubDispatc
 
 void ImGuiOpenGlLayer::UnsubscribeFromEventHub() {
 	// Assigning an empty array over the live one runs every token's Reset: no hub to reach for, and nothing to keep
-	// in step with the enum by hand.
+	// in step with the enum by hand
 	_subscriptions = {};
 }
 
@@ -95,7 +95,7 @@ void ImGuiOpenGlLayer::Begin(const f32 deltaTime) {
 }
 
 void ImGuiOpenGlLayer::End() {
-	// A started frame implies an attached layer, hence a window; the second test only makes that explicit.
+	// A started frame implies an attached layer, hence a window; the second test only makes that explicit
 	if (not _currentFrameStarted or not _window) [[unlikely]]
 		return;
 
@@ -107,7 +107,7 @@ void ImGuiOpenGlLayer::End() {
 
 	// ImGui's colours are sRGB values and it blends them as they are, so its bytes must land in the scene target
 	// untouched. The scene pass left encoding on; with it off the sRGB target takes ImGui's values as stored bytes,
-	// and the composite's decode and re-encode hand them to the screen unchanged. The next pass sets the switch again.
+	// and the composite's decode and re-encode hand them to the screen unchanged. The next pass sets the switch again
 	glDisable(GL_FRAMEBUFFER_SRGB);
 
 	ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
@@ -124,7 +124,7 @@ void ImGuiOpenGlLayer::_Init() {
 		ImGuiIO& io = ImGui::GetIO();
 
 		// The layout is the user's, so it lives in the writable per-user mount. Without that mount the path is empty
-		// and saving is turned off, rather than ImGui writing next to the executable.
+		// and saving is turned off, rather than ImGui writing next to the executable
 		Core::SetImGuiIniFile(io, IO::FileSystem::ToNativePath("config://imgui.ini").value_or(std::filesystem::path{}));
 
 		io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
@@ -132,7 +132,7 @@ void ImGuiOpenGlLayer::_Init() {
 		io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
 		// The application holds its window behind I_Window, but the ImGui GLFW backend wants the native handle, so this
-		// layer - which is the GLFW one - asks for the concrete type. It is the only place that needs it.
+		// layer - which is the GLFW one - asks for the concrete type. It is the only place that needs it
 		_window = dynamic_cast<GlfwWindow&>(Application::Get().GetWindow());
 
 		// io.DisplaySize must be in the same (logical/screen) coordinate space as the mouse position
@@ -142,7 +142,7 @@ void ImGuiOpenGlLayer::_Init() {
 		// display where the OS content scale isn't 1:1 (e.g. Windows at 125%/150% scaling), which is
 		// what caused clicks to land off from the visible cursor by a roughly constant offset.
 		// DisplayFramebufferScale is the separate framebuffer/window ratio used to scale draw calls
-		// for crisp rendering on such displays, and is unaffected by this.
+		// for crisp rendering on such displays, and is unaffected by this
 		const auto [width, height] = _window->get().GetWindowSize();
 		const auto contentScale = _window->get().GetContentScale();
 
@@ -179,7 +179,7 @@ void ImGuiOpenGlLayer::_Shutdown() {
 }
 
 void ImGuiOpenGlLayer::_OnMouseMoved(Events::MouseMovedEvent& event) const {
-	// Captured, the pointer belongs to the camera: the virtual position must not hover or click an invisible UI.
+	// Captured, the pointer belongs to the camera: the virtual position must not hover or click an invisible UI
 	if (Input::IsCursorCaptured())
 		return;
 
@@ -188,7 +188,7 @@ void ImGuiOpenGlLayer::_OnMouseMoved(Events::MouseMovedEvent& event) const {
 }
 
 void ImGuiOpenGlLayer::_OnMouseDragged(Events::MouseDraggedEvent& event) const {
-	// Captured, the pointer belongs to the camera: the virtual position must not hover or click an invisible UI.
+	// Captured, the pointer belongs to the camera: the virtual position must not hover or click an invisible UI
 	if (Input::IsCursorCaptured())
 		return;
 
@@ -197,7 +197,7 @@ void ImGuiOpenGlLayer::_OnMouseDragged(Events::MouseDraggedEvent& event) const {
 }
 
 void ImGuiOpenGlLayer::_OnMouseScrolled(Events::MouseWheelScrolledEvent& event) const {
-	// Captured, the pointer belongs to the camera: the virtual position must not hover or click an invisible UI.
+	// Captured, the pointer belongs to the camera: the virtual position must not hover or click an invisible UI
 	if (Input::IsCursorCaptured())
 		return;
 
@@ -206,7 +206,7 @@ void ImGuiOpenGlLayer::_OnMouseScrolled(Events::MouseWheelScrolledEvent& event) 
 }
 
 void ImGuiOpenGlLayer::_OnMouseButtonPressed(Events::MouseButtonPressedEvent& event) const {
-	// Captured, the pointer belongs to the camera: the virtual position must not hover or click an invisible UI.
+	// Captured, the pointer belongs to the camera: the virtual position must not hover or click an invisible UI
 	if (Input::IsCursorCaptured())
 		return;
 
@@ -254,7 +254,7 @@ void ImGuiOpenGlLayer::_OnViewResized(Events::WindowResizeEvent& event) const {
 	io.DisplaySize = ImVec2(static_cast<f32>(event.GetWidth()), static_cast<f32>(event.GetHeight()));
 
 	// The scale can change without a resize (dragging onto a display with a different one), and it can change with a
-	// resize too, so it is re-read here rather than cached at init.
+	// resize too, so it is re-read here rather than cached at init
 	const auto contentScale = _window ? _window->get().GetContentScale() : 1.0f;
 	io.DisplayFramebufferScale = ImVec2(contentScale, contentScale);
 }

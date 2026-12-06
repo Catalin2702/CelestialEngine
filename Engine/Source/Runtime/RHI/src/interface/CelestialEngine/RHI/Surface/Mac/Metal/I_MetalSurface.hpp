@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-05
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -36,7 +36,7 @@ namespace CE::RHI {
  *			window system, that the swapchain is then built against. MetalSwapchain does everything else through it.
  *
  *			Implemented by the window, not by the renderer: the window owns the view the layer is backing, and it
- *			outlives every swapchain built over it.
+ *			outlives every swapchain built over it
  */
 class I_MetalSurface: public I_Surface {
 public:
@@ -47,7 +47,7 @@ public:
 	 * @brief Gets the Core Animation layer the window is presented through
 	 * @return CA::MetalLayer* The layer, or null when the window has nothing to present into yet
 	 * @details Borrowed, never owned: it belongs to the view it backs. A null answer is not fatal by itself - it only
-	 *			means a swapchain cannot be built yet - so the caller is the one that decides how loudly to complain.
+	 *			means a swapchain cannot be built yet - so the caller is the one that decides how loudly to complain
 	 */
 	[[nodiscard]] virtual CA::MetalLayer* GetMetalLayer() const = 0;
 
@@ -60,7 +60,7 @@ public:
 	 *			exists, and the swapchain pushes it onto the layer rather than reading it back.
 	 *
 	 *			Pixels, not screen coordinates: the two differ by the content scale on a Retina display, and pixels are
-	 *			what a render area and a viewport are measured in.
+	 *			what a render area and a viewport are measured in
 	 */
 	[[nodiscard]] virtual std::pair<u32, u32> GetDrawableSize() const = 0;
 };

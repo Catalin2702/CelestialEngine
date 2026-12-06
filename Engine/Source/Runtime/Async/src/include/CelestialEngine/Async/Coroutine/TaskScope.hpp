@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-03
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -33,7 +33,7 @@ namespace CE::Async {
  *			with no polling and no garbage.
  *
  *			Main thread only, like the tasks. Not movable: every task in it points at it. Never cancel it from a task it
- *			owns: that task's frame would be destroyed while it runs.
+ *			owns: that task's frame would be destroyed while it runs
  */
 class CE_ASYNC_API TaskScope {
 public:
@@ -42,7 +42,9 @@ public:
 	TaskScope(const TaskScope&) = delete;
 	TaskScope(TaskScope&&) noexcept = delete;
 
-	/// Cancels every task still running.
+	/**
+	 * @brief Cancels every task still running
+	 */
 	~TaskScope();
 
 public:
@@ -56,19 +58,29 @@ public:
 	 */
 	void Spawn(Task task);
 
-	/// Cancels every task the scope owns: their frames are destroyed, the jobs they wait on cancelled.
+	/**
+	 * @brief Cancels every task the scope owns: their frames are destroyed, the jobs they wait on cancelled
+	 */
 	void CancelAll() noexcept;
 
 public:
-	/// The tasks still running: a finished one has already left the scope.
+	/**
+	 * @brief The tasks still running: a finished one has already left the scope
+	 */
 	[[nodiscard]] u32 GetCount() const noexcept { return static_cast<u32>(_tasks.size()); }
 
+	/**
+	 * @brief Whether no task is running in the scope
+	 * @return bool True when every task has finished or been cancelled
+	 */
 	[[nodiscard]] bool IsEmpty() const noexcept { return _tasks.empty(); }
 
 private:
 	friend void Detail::OnScopedTaskFinished(TaskScope& scope, u32 slot) noexcept;
 
-	/// Destroys the finished task in the slot, moving the last task into it.
+	/**
+	 * @brief Destroys the finished task in the slot, moving the last task into it
+	 */
 	void _Remove(u32 slot) noexcept;
 
 private:

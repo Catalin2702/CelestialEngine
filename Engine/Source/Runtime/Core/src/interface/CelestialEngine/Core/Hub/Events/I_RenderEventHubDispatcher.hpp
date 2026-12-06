@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-21
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -28,7 +28,7 @@ namespace CE::Core {
  *
  *			It was called I_RenderContextEventHubDispatcher while a context owned the swap behaviour. There is no
  *			context any more: the swapchain owns presentation and the surface owns the view, so the name now says what
- *			the events are about rather than which object used to raise them.
+ *			the events are about rather than which object used to raise them
  */
 class CE_CORE_API I_RenderEventHubDispatcher {
 public:

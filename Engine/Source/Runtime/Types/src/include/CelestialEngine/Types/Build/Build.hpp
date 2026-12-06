@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -24,7 +24,7 @@ namespace CE::Types {
 
 /**
  * @brief Enumeration of the engine build configurations
- * @details Mirrors the CMake configurations: Debug (CE_DEBUG), Release (CE_RELEASE) and Dist (CE_DIST).
+ * @details Mirrors the CMake configurations: Debug (CE_DEBUG), Release (CE_RELEASE) and Dist (CE_DIST)
  */
 enum class BuildType: u8 {
 	None,
@@ -52,7 +52,7 @@ inline BuildType GetCurrentBuildType() {
  * @brief Gets the human-readable name of the current build configuration
  * @return std::string "Debug", "Release" or "Dist"
  * @details Kept as a function returning an owning string because its callers hand it to ImGui::Text's %s; anywhere
- *			else, format the BuildType directly.
+ *			else, format the BuildType directly
  */
 CE_TYPES_API std::string GetCurrentBuildTypeString();
 
@@ -75,6 +75,12 @@ constexpr std::string_view format_as(const BuildType buildType) {
 
 template <>
 struct std::formatter<CE::Types::BuildType>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the BuildType as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::Types::BuildType value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}

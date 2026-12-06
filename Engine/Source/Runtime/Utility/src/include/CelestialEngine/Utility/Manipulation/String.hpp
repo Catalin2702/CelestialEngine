@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-21
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -24,7 +24,7 @@ namespace CE::Utility {
  * @param source The source string to convert
  * @return std::string A new string with all characters converted to lowercase
  * @details Creates a copy of the input string and converts all uppercase letters
- *			to their lowercase equivalents. Non-alphabetic characters remain unchanged.
+ *			to their lowercase equivalents. Non-alphabetic characters remain unchanged
  */
 CE_UTILITY_API std::string ToLowerCase(const std::string& source);
 

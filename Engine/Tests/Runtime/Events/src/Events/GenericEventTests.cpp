@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Events/Events.hpp>
@@ -74,7 +74,7 @@ TEST_F(GenericEventTest, ErrorEvent_ToString_ContainsCodeAndDescription) {
 /**
  * @brief Test that ErrorEvent is immutable by default
  * @details Errors are broadcast to every subscriber: no handler may consume one and hide it from the subscribers
- *			that come after it, so the event defaults to immutable.
+ *			that come after it, so the event defaults to immutable
  */
 TEST_F(GenericEventTest, ErrorEvent_IsImmutableByDefault) {
 	const ErrorEvent event{1, "boom"};

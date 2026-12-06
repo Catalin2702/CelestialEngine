@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-16
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -25,7 +25,7 @@ namespace CE::Utility {
  * @brief RAII-style timing utility for measuring code execution time
  * @details Automatically starts timing on construction and stops on destruction, printing the elapsed time (the
  *			printing only happens in debug builds, so a chronometer left in the code costs two clock reads in
- *			Release/Dist). The measure can also be read while the chronometer is alive, or frozen early with Stop().
+ *			Release/Dist). The measure can also be read while the chronometer is alive, or frozen early with Stop()
  */
 class CE_UTILITY_API Chronometer {
 public:
@@ -49,7 +49,7 @@ public:
 	/**
 	 * @brief Stops the chronometer, freezing the measured duration
 	 * @details Calling it is optional: the destructor stops the chronometer anyway. Stopping an already stopped
-	 *			chronometer does nothing, so an early Stop() is never overwritten by the destructor.
+	 *			chronometer does nothing, so an early Stop() is never overwritten by the destructor
 	 */
 	void Stop();
 

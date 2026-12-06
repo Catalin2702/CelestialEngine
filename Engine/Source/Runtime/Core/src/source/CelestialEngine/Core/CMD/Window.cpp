@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-21
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Core/CMD/Window.hpp"
@@ -22,7 +22,10 @@ namespace CE::Core {
 
 namespace {
 
-/// Parses the numeric value of an option. `label` names it in the thrown message ("Invalid width parameter: ...").
+/**
+ * @brief Parses the numeric value of an option
+ * @details `label` names it in the thrown message ("Invalid width parameter: ...")
+ */
 unsigned int ParseUnsigned(const std::string& arg, const char* value, const std::string& label) {
 	try {
 		return static_cast<unsigned int>(std::stoi(value));
@@ -33,13 +36,18 @@ unsigned int ParseUnsigned(const std::string& arg, const char* value, const std:
 	}
 	catch (const std::out_of_range& ofRange) {
 		CE_CORE_ERROR("Error retrieving {0} parameter with value '{1}'.\nError: {2}", arg, value, ofRange.what());
-		// Capitalised because it starts the message: "Width parameter out of range: ...".
+		// Capitalised because it starts the message: "Width parameter out of range: ..."
 		std::string capitalised = label;
 		capitalised.front() = static_cast<char>(std::toupper(static_cast<unsigned char>(capitalised.front())));
 		throw std::runtime_error(capitalised + " parameter out of range: " + std::string(value));
 	}
 }
 
+/**
+ * @brief Parses the -g value, case-insensitively
+ * @param value The argument
+ * @return Types::GraphicsApi The API it names; throws on an unknown name
+ */
 Types::GraphicsApi ParseGraphicsApi(const char* value) {
 	const std::string apiArg = Utility::ToLowerCase(value);
 	if (apiArg == "opengl")
@@ -58,7 +66,10 @@ Types::GraphicsApi ParseGraphicsApi(const char* value) {
 	return fallback;
 }
 
-/// Parses -wa. `graphicsApi` is what an unknown value falls back to the pairing of.
+/**
+ * @brief Parses -wa
+ * @details `graphicsApi` is what an unknown value falls back to the pairing of
+ */
 Types::WindowApi ParseWindowApi(const char* value, const Types::GraphicsApi graphicsApi) {
 	const std::string apiArg = Utility::ToLowerCase(value);
 	if (apiArg == "glfw")
@@ -75,7 +86,9 @@ Types::WindowApi ParseWindowApi(const char* value, const Types::GraphicsApi grap
 	return fallback;
 }
 
-/// Every graphics API this build contains, comma-separated, for error messages.
+/**
+ * @brief Every graphics API this build contains, comma-separated, for error messages
+ */
 std::string CompiledGraphicsApis() {
 	constexpr std::array all{Types::GraphicsApi::OpenGL, Types::GraphicsApi::Metal, Types::GraphicsApi::Vulkan, Types::GraphicsApi::DirectX11, Types::GraphicsApi::DirectX12};
 	std::string names;
@@ -89,7 +102,9 @@ std::string CompiledGraphicsApis() {
 	return names;
 }
 
-/// Every window API this build contains, comma-separated, for error messages.
+/**
+ * @brief Every window API this build contains, comma-separated, for error messages
+ */
 std::string CompiledWindowApis() {
 	constexpr std::array all{Types::WindowApi::GLFW, Types::WindowApi::Cocoa, Types::WindowApi::Win32, Types::WindowApi::X11, Types::WindowApi::Wayland};
 	std::string names;
@@ -112,13 +127,13 @@ Types::WindowProps ParseWindowArgs(const int argc, const char* argv[]) {
 	unsigned int refreshRate = 0;
 	auto graphicsApi = Types::GetDefaultGraphicsApi();
 
-	// Resolved after the loop: the default window depends on the graphics API, and -g may come after -wa.
+	// Resolved after the loop: the default window depends on the graphics API, and -g may come after -wa
 	const char* windowApiArg = nullptr;
 
 	// Start from 1 to skip executable path
 	for (int i = 1; i < argc; ++i) {
 		const std::string arg = Utility::ToLowerCase(argv[i]);
-		// Every supported option takes a value, so an option in last position is as unsupported as an unknown one.
+		// Every supported option takes a value, so an option in last position is as unsupported as an unknown one
 
 		if (const bool hasValue = i + 1 < argc; (arg == "--width" or arg == "-w") and hasValue) {
 			width = ParseUnsigned(arg, argv[++i], "width");
@@ -148,13 +163,13 @@ Types::WindowProps ParseWindowArgs(const int argc, const char* argv[]) {
 	}
 	const auto windowApi = windowApiArg ? ParseWindowApi(windowApiArg, graphicsApi) : Types::GetDefaultWindowApi(graphicsApi);
 
-	// No title: it is the application's (its BUNDLE_NAME), not the user's to choose. InitFromCommandLine sets it.
+	// No title: it is the application's (its BUNDLE_NAME), not the user's to choose. InitFromCommandLine sets it
 	return {std::string{}, width, height, VSync, refreshRate, graphicsApi, windowApi};
 }
 
 void ValidateWindowProps(const Types::WindowProps& windowProps) {
 	// Thrown without logging: it runs from InitFromCommandLine, called by main(), which reports what it catches - at critical level, so the
-	// message survives even in Dist, where an error-level log here would be compiled out.
+	// message survives even in Dist, where an error-level log here would be compiled out
 	const auto graphicsApi = windowProps.graphicsApi;
 	const auto windowApi = windowProps.windowApi;
 

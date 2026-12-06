@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Async/Job/JobSystem.hpp>
@@ -28,14 +28,14 @@ using CE::Async::MainThreadQueue;
 
 namespace {
 
-/// Long enough for a loaded CI machine, short enough that a hang fails the test instead of the job.
+/// Long enough for a loaded CI machine, short enough that a hang fails the test instead of the job
 constexpr auto Timeout = std::chrono::seconds(5);
 
 /**
  * @brief Test fixture for JobSystem
  * @details Owns the MainThreadQueue the completions go to - declared in the test, before the system, so it outlives it as
  *			the application's does. The system is not part of the fixture: each test builds the one it needs (one
- *			worker, to make the order observable, or paused, to queue a batch).
+ *			worker, to make the order observable, or paused, to queue a batch)
  */
 class JobSystemTest: public ::testing::Test {
 protected:
@@ -54,7 +54,9 @@ protected:
 		return true;
 	}
 
-	/// Waits until the workers have run everything queued, without draining anything.
+	/**
+	 * @brief Waits until the workers have run everything queued, without draining anything
+	 */
 	static bool WaitUntilRun(const JobSystem& jobs) {
 		const auto deadline = std::chrono::steady_clock::now() + Timeout;
 		while (jobs.GetPendingCount() != 0) {
@@ -65,7 +67,9 @@ protected:
 		return true;
 	}
 
-	/// Waits until the flag is raised, for a worker to reach a point of its work.
+	/**
+	 * @brief Waits until the flag is raised, for a worker to reach a point of its work
+	 */
 	static bool WaitFor(const std::atomic<bool>& flag) {
 		const auto deadline = std::chrono::steady_clock::now() + Timeout;
 		while (not flag.load()) {
@@ -117,7 +121,7 @@ TEST_F(JobSystemTest, Submit_VoidWork_CallsTheCompletionWithNothing) {
 /**
  * @brief Test that the work runs on a worker and the completion on the draining thread, only once it drains
  * @details The whole point of the class: the worker computes, the main thread receives. Nothing is called on this
- *			thread until the drain, however long ago the work finished.
+ *			thread until the drain, however long ago the work finished
  */
 TEST_F(JobSystemTest, Threads_WorkOnAWorker_CompletionOnTheDrainingThread) {
 	JobSystem jobs{1, _queue};
@@ -180,13 +184,13 @@ TEST_F(JobSystemTest, Completion_CanSubmitTheNextJob) {
 /**
  * @brief Test that the jobs queued together run most urgent first, and in arrival order within a priority
  * @details Paused, so the four are all waiting before the worker takes any; one worker, so the completions arrive in
- *			the order the jobs ran.
+ *			the order the jobs ran
  */
 TEST_F(JobSystemTest, Priority_UrgentFirst_ThenArrivalOrder) {
 	JobSystem jobs{1, _queue};
 	jobs.Pause();
 
-	// Each job returns its name and each completion records it: the order of the list is the order of the work.
+	// Each job returns its name and each completion records it: the order of the list is the order of the work
 	std::vector<std::string> order;
 	const auto record = [&](std::string name) { order.push_back(std::move(name)); };
 
@@ -230,7 +234,7 @@ TEST_F(JobSystemTest, Pause_HoldsTheQueue_UntilResume) {
 /**
  * @brief Test that a job cancelled while it waits is never run, and never delivered
  * @details B is queued after the cancelled A, at a lower priority, on the only worker: once B is delivered, A has
- *			certainly been taken - and skipped.
+ *			certainly been taken - and skipped
  */
 TEST_F(JobSystemTest, Cancel_BeforeTheWork_SkipsWorkAndCompletion) {
 	JobSystem jobs{1, _queue};
@@ -254,7 +258,7 @@ TEST_F(JobSystemTest, Cancel_BeforeTheWork_SkipsWorkAndCompletion) {
 /**
  * @brief Test that a job cancelled after its work finished, before the drain, is not delivered either
  * @details The case of an owner that goes away between the work and the next frame: the result exists, the completion
- *			would reach a dead object.
+ *			would reach a dead object
  */
 TEST_F(JobSystemTest, Cancel_AfterTheWork_SkipsTheCompletion) {
 	JobSystem jobs{1, _queue};
@@ -271,7 +275,7 @@ TEST_F(JobSystemTest, Cancel_AfterTheWork_SkipsTheCompletion) {
 
 /**
  * @brief Test that cancelling a job whose work is running lets the work finish but drops the completion
- * @details Cancellation never interrupts work - which is why work must not capture `this`.
+ * @details Cancellation never interrupts work - which is why work must not capture `this`
  */
 TEST_F(JobSystemTest, Cancel_WhileRunning_TheWorkFinishes_TheCompletionIsDropped) {
 	JobSystem jobs{1, _queue};
@@ -356,7 +360,7 @@ TEST_F(JobSystemTest, Handle_Reassigned_CancelsTheOldJob) {
 /**
  * @brief Test that destroying the system drops the waiting jobs without running them, and outlives no handle
  * @details The handle survives the system: it only shares a stop state with the job, so cancelling it afterwards -
- *			which its destructor does - touches nothing that is gone.
+ *			which its destructor does - touches nothing that is gone
  */
 TEST_F(JobSystemTest, Destructor_DropsWaitingJobs_WithoutRunningThem) {
 	std::atomic<bool> worked = false;

@@ -4,11 +4,11 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 // Every umbrella of the RHI, on its own and together: each one has to compile with nothing included before it - in
-// particular with no Core header at all, which is what being a module below Core means.
+// particular with no Core header at all, which is what being a module below Core means
 #include <CelestialEngine/RHI/Buffer/Buffer.hpp>
 #include <CelestialEngine/RHI/Command/Command.hpp>
 #include <CelestialEngine/RHI/Device/Device.hpp>
@@ -37,7 +37,7 @@ TEST(RHIHeadersTest, Umbrellas_ExposeEveryPart) {
 	EXPECT_TRUE(std::is_class_v<CE::RHI::I_Swapchain>);
 	EXPECT_TRUE(std::is_class_v<CE::RHI::I_Texture>);
 
-	// The backends' own types come along only when the backend is compiled in (CE_RENDER_BACKENDS).
+	// The backends' own types come along only when the backend is compiled in (CE_RENDER_BACKENDS)
 #if CE_RENDER_OPENGL
 	EXPECT_TRUE(std::is_class_v<CE::RHI::OpenGlGraphicDevice>);
 	EXPECT_TRUE(std::is_class_v<CE::RHI::OpenGlSwapchain>);
@@ -52,7 +52,7 @@ TEST(RHIHeadersTest, Umbrellas_ExposeEveryPart) {
 /**
  * @brief Test that every backend surface is an I_Surface, which is what MakeSwapchain receives
  * @details A backend surface that forgot the base would still compile on its own, and then fail at runtime with
- *			"does not offer a surface" the first time a window implementing it is handed to the renderer.
+ *			"does not offer a surface" the first time a window implementing it is handed to the renderer
  */
 TEST(RHIHeadersTest, BackendSurfaces_DeriveFromI_Surface) {
 	EXPECT_TRUE(std::has_virtual_destructor_v<CE::RHI::I_Surface>);

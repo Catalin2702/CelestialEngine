@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -30,7 +30,7 @@ namespace CE::RHI {
  *			device turns a ShaderModuleDescriptor into the backend's own object once, and every pipeline built from it
  *			reuses that result. The interface deliberately exposes nothing backend-specific, because one backend's
  *			compiled handle means nothing to another, so a concrete pipeline state downcasts to its own module type to
- *			reach the underlying object.
+ *			reach the underlying object
  */
 class I_ShaderModule {
 public:
@@ -44,22 +44,30 @@ public:
 
 	/**
 	 * @brief Gets the entry point the stage starts at
-	 * @details Fixed to "main" wherever the shading language fixes it, and the function's own name elsewhere.
+	 * @details Fixed to "main" wherever the shading language fixes it, and the function's own name elsewhere
 	 */
 	[[nodiscard]] virtual std::string_view GetEntryPoint() const = 0;
 
 	/**
 	 * @brief Checks whether the module holds a usable backend object
-	 * @details False on a moved-from module; a construction failure throws rather than returning an invalid module.
+	 * @details False on a moved-from module; a construction failure throws rather than returning an invalid module
 	 */
 	[[nodiscard]] virtual bool IsValid() const = 0;
 
+	/**
+	 * @brief Which graphics API this shader module belongs to
+	 * @return Types::GraphicsApi Its backend
+	 */
 	[[nodiscard]] virtual Types::GraphicsApi GetGraphicApi() const = 0;
 };
 
 template <Types::GraphicsApi Api>
 class I_ShaderModuleBase: public I_ShaderModule {
 public:
+	/**
+	 * @brief Which graphics API this shader module belongs to: the one the class was instantiated for
+	 * @return Types::GraphicsApi Api
+	 */
 	[[nodiscard]] Types::GraphicsApi GetGraphicApi() const override { return Api; }
 };
 

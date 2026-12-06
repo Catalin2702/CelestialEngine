@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Native/Platforms/Apple/MetalCpp/AppKit/NsViewEventDispatcher.hpp"
@@ -20,15 +20,22 @@ namespace {
 /**
  * @brief Listener recording the native event pointer it was handed
  * @details The dispatcher only forwards the pointer, it never dereferences it, so the tests can pass an opaque
- *			non-null address instead of a real NS::Event (which would require a running NSApplication).
+ *			non-null address instead of a real NS::Event (which would require a running NSApplication)
  */
 class NativeEventListener {
 public:
+	/**
+	 * @brief Counts the call and keeps the event
+	 * @param event The event
+	 */
 	void OnEvent(const NS::Event* event) {
 		++calls;
 		lastEvent = event;
 	}
 
+	/**
+	 * @brief Counts the call
+	 */
 	void OnStateChange() { ++calls; }
 
 public:
@@ -44,11 +51,17 @@ NS::Event* MakeFakeEvent() { return reinterpret_cast<NS::Event*>(0xF00D); }
 /**
  * @brief Test fixture for NsViewEventDispatcher tests
  * @details This dispatcher is the entry point of the macOS input pipeline: the native view forwards each AppKit
- *			callback to it, and it fans the callback out to the single bound listener (the Cocoa event hub).
+ *			callback to it, and it fans the callback out to the single bound listener (the Cocoa event hub)
  */
 class NsViewEventDispatcherTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Initialises the logger
+	 */
 	void SetUp() override { CE::Tools::Log::Init(); }
+	/**
+	 * @brief Shuts the logger down
+	 */
 	void TearDown() override { CE::Tools::Log::Shutdown(); }
 };
 

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-17
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -62,7 +62,7 @@ public:
 	/**
 	 * @brief Forwards the framebuffer resize callback to the bound listener
 	 * @details Separate from the window resize because the two do not always move together: dragging the window onto a
-	 *			display with a different scale factor changes the drawable and nothing else.
+	 *			display with a different scale factor changes the drawable and nothing else
 	 */
 	void DispatchFramebufferResizeEvent(int width, int height) const;
 	/**
@@ -77,7 +77,7 @@ public:
 	/**
 	 * @brief Forwards a cursor mode the window has just applied to the bound listener (the event hub)
 	 * @details Not a GLFW callback: GLFW reports nothing when glfwSetInputMode changes the cursor, so the window raises
-	 *			it itself.
+	 *			it itself
 	 */
 	void DispatchCursorModeEvent(Types::CursorMode cursorMode) const;
 
@@ -121,7 +121,7 @@ public:
  *			window is created with no client API, the way Vulkan wants it. Works on Windows, Linux and macOS.
  *
  *			It owns one native window and nothing else: the library's own lifetime, its event queue and its window
- *			hints belong to GlfwPlatform, which must outlive every window built from it.
+ *			hints belong to GlfwPlatform, which must outlive every window built from it
  */
 class CE_CORE_API GlfwWindow final: public I_WindowBase<Types::WindowApi::GLFW>
 #if CE_RENDER_OPENGL
@@ -133,7 +133,7 @@ public:
 	 * @brief Creates the native window, fully initialized
 	 * @param platform The live GLFW library, which applies the window hints and must outlive this window
 	 * @details Taking the platform by reference is what makes the ordering requirement a compile-time one: a window
-	 *			cannot be built before the library that hosts it.
+	 *			cannot be built before the library that hosts it
 	 */
 	explicit GlfwWindow(const GlfwPlatform& platform);
 
@@ -144,13 +144,13 @@ public:
 	 * @details GLFW keeps the address of the owning GlfwWindow in the native window's user pointer (see _InitWindow), and
 	 *			every C callback recovers `this` from it. Moving the object changes that address, so the move re-registers
 	 *			the user pointer on the new location: a defaulted move would leave every GLFW callback pointing at the
-	 *			moved-from husk. The moved-from window keeps a null native handle and becomes inert.
+	 *			moved-from husk. The moved-from window keeps a null native handle and becomes inert
 	 */
 	GlfwWindow(GlfwWindow&& other) noexcept;
 
 	/**
 	 * @brief Destructor
-	 * @details Destroys the native window. Terminating GLFW is GlfwPlatform's job, not this one's.
+	 * @details Destroys the native window. Terminating GLFW is GlfwPlatform's job, not this one's
 	 */
 	~GlfwWindow() override;
 
@@ -160,7 +160,7 @@ public:
 	/**
 	 * @brief Move assignment
 	 * @details Releases the window currently held (if any), then adopts other's native handle and re-registers the GLFW
-	 *			user pointer on this object. See the move constructor for why that re-registration is mandatory.
+	 *			user pointer on this object. See the move constructor for why that re-registration is mandatory
 	 */
 	GlfwWindow& operator = (GlfwWindow&& other) noexcept;
 
@@ -213,13 +213,17 @@ public:
 	 */
 	void SetTitle(std::string_view title) override;
 
+	/**
+	 * @brief Sets the cursor mode through GLFW and reports it to the hub
+	 * @param cursorMode Normal, hidden or captured
+	 */
 	void SetCursorMode(Types::CursorMode cursorMode) override;
 
 #if CE_RENDER_OPENGL
 	/**
 	 * @brief Sets the swap interval on this window's context
 	 * @details Makes the context current first: glfwSwapInterval takes no window and applies to whichever context is
-	 *			current on the calling thread, so without that the setting could land on another window entirely.
+	 *			current on the calling thread, so without that the setting could land on another window entirely
 	 */
 	void SetSwapInterval(i32 interval) override;
 #endif
@@ -228,18 +232,26 @@ public:
 	/**
 	 * @brief Gets the size of the window, in screen coordinates
 	 * @details Served from the value the size callback cached, not by asking GLFW: the query is a round-trip into the
-	 *			window system (a synchronous request to the X server, on X11) and this is read every frame.
+	 *			window system (a synchronous request to the X server, on X11) and this is read every frame
 	 */
 	[[nodiscard]] std::pair<u32, u32> GetWindowSize() const override { return {_width, _height}; }
 
+	/**
+	 * @brief The title GLFW shows
+	 * @return std::string The window title
+	 */
 	[[nodiscard]] std::string GetTitle() const override;
 
+	/**
+	 * @brief The cursor mode in effect
+	 * @return Types::CursorMode The last mode set
+	 */
 	[[nodiscard]] Types::CursorMode GetCursorMode() const override { return _cursorMode; }
 
 	/**
 	 * @brief Gets the size of the drawable, in backing pixels
 	 * @details Differs from GetWindowSize by the content scale on a high-DPI display. Cached like it, from the
-	 *			framebuffer size callback.
+	 *			framebuffer size callback
 	 */
 	[[nodiscard]] std::pair<u32, u32> GetFrameSize() const override { return {_frameWidth, _frameHeight}; }
 
@@ -252,14 +264,14 @@ public:
 	 * @brief Gets the refresh rate of the monitor the window is on
 	 * @return u32 Refresh rate in Hz, or 0 if it cannot be determined
 	 * @details Returns the video mode refresh rate of the window's monitor when fullscreen, otherwise the primary monitor.
-	 *			Used to drive the frame limiter at the real display rate while VSync is on.
+	 *			Used to drive the frame limiter at the real display rate while VSync is on
 	 */
 	[[nodiscard]] u32 GetRefreshRate() const override;
 
 	/**
 	 * @brief Gets the underlying GLFW window pointer
 	 * @return void* Raw pointer to the GLFW window
-	 * @details The escape hatch for platform-specific operations this interface does not cover.
+	 * @details The escape hatch for platform-specific operations this interface does not cover
 	 */
 	[[nodiscard]] void* GetNativeWindow() const override { return _glfwWindow.get(); }
 
@@ -273,14 +285,14 @@ public:
 	/**
 	 * @brief Gets the size of the drawable, in backing pixels
 	 * @details The same measurement I_Window already exposes as GetFrameSize; named differently on I_OpenGlSurface
-	 *			because that is what the swapchain calls it.
+	 *			because that is what the swapchain calls it
 	 */
 	[[nodiscard]] std::pair<u32, u32> GetDrawableSize() const override { return GetFrameSize(); }
 
 	/**
 	 * @brief Gets the colour format of the default framebuffer
 	 * @details GLFW creates it as 8 bits per channel in RGBA order and offers no way to ask for anything else, so this
-	 *			is fixed rather than queried.
+	 *			is fixed rather than queried
 	 */
 	[[nodiscard]] Types::PixelFormat GetColorFormat() const override { return Types::PixelFormat::RGBA8Unorm; }
 #endif
@@ -299,7 +311,7 @@ private:
 	/**
 	 * @brief Points the native window's GLFW user pointer at this object
 	 * @details Called on creation and again after every move: the GLFW C callbacks resolve their GlfwWindow through
-	 *			glfwGetWindowUserPointer, so the pointer must always name the object that currently owns the handle.
+	 *			glfwGetWindowUserPointer, so the pointer must always name the object that currently owns the handle
 	 */
 	void _AdoptNativeWindow();
 
@@ -307,7 +319,7 @@ private:
 	 * @brief Gets the native handle, or null with a warning when the window is not initialized
 	 * @details Every call into GLFW has to survive being made on a moved-from window, which holds no handle. Taking the
 	 *			source location as a default argument - evaluated at the call site, not here - means the warning names
-	 *			the caller, so no call site has to carry a message of its own and none of them can drift out of date.
+	 *			the caller, so no call site has to carry a message of its own and none of them can drift out of date
 	 */
 	[[nodiscard]] GLFWwindow* _Native(const std::source_location& location = std::source_location::current()) const;
 
@@ -315,7 +327,7 @@ private:
 	 * @brief Reads the modifier keys currently held down, in GLFW's mods encoding
 	 * @details GLFW reports modifiers only with key and button events, never with cursor motion, so a synthesized drag
 	 *			has to ask for them: caching the ones from the last button press would report Shift as up for the whole
-	 *			drag if it was pressed after the button went down.
+	 *			drag if it was pressed after the button went down
 	 */
 	[[nodiscard]] int _CurrentModifiers() const;
 
@@ -332,7 +344,7 @@ private:
 
 	/**
 	 * @brief Seeds the cached sizes from the freshly created window
-	 * @details The size callbacks only fire on a change, so the initial values have to be read once by hand.
+	 * @details The size callbacks only fire on a change, so the initial values have to be read once by hand
 	 */
 	void _CacheSizes();
 
@@ -350,14 +362,14 @@ private:
 
 	/// @brief Bitmask of the mouse buttons currently held, indexed by GLFW button code.
 	/// @details GLFW has no native drag event, so a drag is synthesized when the cursor moves while a button is held.
-	///			 A mask rather than an array of bool so the common case - nothing held - costs one comparison.
+	///			 A mask rather than an array of bool so the common case - nothing held - costs one comparison
 	u8 _pressedMouseButtons = 0;
 
 	Types::CursorMode _cursorMode = Types::CursorMode::Normal; ///< Last mode applied through SetCursorMode
 
 #if not CE_PLATFORM_MACOS
 	/// @brief Windowed-mode placement saved when entering fullscreen, so ToggleFullScreen can restore it on exit.
-	/// @details Only used by the glfwSetWindowMonitor fullscreen path; macOS defers to the native NSWindow fullscreen instead.
+	/// @details Only used by the glfwSetWindowMonitor fullscreen path; macOS defers to the native NSWindow fullscreen instead
 	int _windowedX = 0;
 	int _windowedY = 0;
 	int _windowedWidth = 0;

@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-05-15
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-06
 #
 
 if (NOT TARGET CE_TestConfig)
@@ -14,7 +14,7 @@ if (NOT TARGET CE_TestConfig)
 		CE_TESTS
 	)
 
-	# The tests exercise engine internals, CE_CORE_* logging included.
+	# The tests exercise engine internals, CE_CORE_* logging included
 	target_link_libraries(CE_TestConfig INTERFACE
 		CE_Internal
 	)

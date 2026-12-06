@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Core/Core.hpp>
@@ -40,10 +40,13 @@ namespace {
  * @brief Drives a FreeCameraController through the real input state, fed by a hub like the platform layer would
  * @details The controller reads Input statically, so the fixture owns the whole chain: Input, a GLFW hub to push
  *			events into, and an orthographic camera to read the pose back from. No window: the cursor mode is only
- *			recorded, which is all the controller looks at.
+ *			recorded, which is all the controller looks at
  */
 class FreeCameraControllerTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Initialises the logger and the input state, subscribed to the test's hub
+	 */
 	void SetUp() override {
 		CE::Tools::Log::Init();
 
@@ -51,6 +54,9 @@ protected:
 		Input::SubscribeToHub(_hub.keyboardEventHub, _hub.mouseEventHub, _hub.windowEventHub);
 	}
 
+	/**
+	 * @brief Unsubscribes the input state from the hub and shuts it and the logger down
+	 */
 	void TearDown() override {
 		Input::UnsubscribeFromHub(_hub.keyboardEventHub, _hub.mouseEventHub, _hub.windowEventHub);
 		Input::Shutdown();
@@ -70,26 +76,47 @@ protected:
 	 */
 	static void EndFrame() { Input::EndFrame(); }
 
+	/**
+	 * @brief Presses a key through the hub
+	 * @param key The key
+	 */
 	void PressKey(const KeyboardKeyCode key) {
 		Events::KeyPressedEvent event{key, 0};
 		_hub.DispatchKeyPressedEvent(event);
 	}
 
+	/**
+	 * @brief Releases a key through the hub
+	 * @param key The key
+	 */
 	void ReleaseKey(const KeyboardKeyCode key) {
 		Events::KeyReleasedEvent event{key};
 		_hub.DispatchKeyReleasedEvent(event);
 	}
 
+	/**
+	 * @brief Presses a mouse button through the hub
+	 * @param button The button
+	 */
 	void PressButton(const MouseButtonCode button) {
 		Events::MouseButtonPressedEvent event{button};
 		_hub.DispatchMouseButtonPressedEvent(event);
 	}
 
+	/**
+	 * @brief Moves the mouse through the hub
+	 * @param x The new x position
+	 * @param y The new y position
+	 */
 	void MoveMouse(const f32 x, const f32 y) {
 		Events::MouseMovedEvent event{x, y};
 		_hub.DispatchMouseMovedEvent(event);
 	}
 
+	/**
+	 * @brief Scrolls the wheel through the hub
+	 * @param yOffset The vertical scroll
+	 */
 	void ScrollWheel(const f32 yOffset) {
 		Events::MouseWheelScrolledEvent event{0.0f, yOffset};
 		_hub.DispatchMouseWheelScrolledEvent(event);
@@ -257,7 +284,7 @@ TEST_F(FreeCameraControllerTest, W_FliesForwardAtTheDescriptorSpeed) {
 	PressKey(KeyboardKeyCode::W);
 	controller.OnUpdate(_camera, 0.5f);
 
-	// An unrotated camera looks down -Z: one unit after half a second at two units per second.
+	// An unrotated camera looks down -Z: one unit after half a second at two units per second
 	EXPECT_NEAR(_camera.GetPosition().z, -1.0f, 1.0e-5f);
 }
 
@@ -285,6 +312,6 @@ TEST_F(FreeCameraControllerTest, Acceleration_EasesIntoTheTargetSpeed) {
 	PressKey(KeyboardKeyCode::W);
 	controller.OnUpdate(_camera, 0.25f);
 
-	// A quarter of the way to 4 units per second after a quarter of a second: 1 unit/s for 0.25 s.
+	// A quarter of the way to 4 units per second after a quarter of a second: 1 unit/s for 0.25 s
 	EXPECT_NEAR(_camera.GetPosition().z, -0.25f, 1.0e-5f);
 }

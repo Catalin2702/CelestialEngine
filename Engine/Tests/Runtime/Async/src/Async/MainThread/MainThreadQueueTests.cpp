@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Async/MainThread/MainThreadQueue.hpp>
@@ -99,7 +99,7 @@ TEST(MainThreadQueueTest, Drain_ATaskCanStopALaterOne) {
 /**
  * @brief Test that a task may post another one without deadlocking, and that it runs at the next Drain, not this one
  * @details Drain runs the tasks without its lock; and it only runs what was there when it started, so a task that
- *			keeps posting itself cannot hold the frame forever.
+ *			keeps posting itself cannot hold the frame forever
  */
 TEST(MainThreadQueueTest, Post_FromATask_RunsAtTheNextDrain) {
 	MainThreadQueue queue;

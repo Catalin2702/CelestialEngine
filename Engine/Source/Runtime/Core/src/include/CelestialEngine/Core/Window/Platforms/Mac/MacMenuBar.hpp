@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-05
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -33,7 +33,7 @@ namespace CE::Core {
  *			there were two of them. There is one Application now, so the menu items reach it through Application::Get
  *			and the menu bar needs to know nothing about who is running.
  *
- *			Idempotent: installing twice replaces the bar with an identical one.
+ *			Idempotent: installing twice replaces the bar with an identical one
  */
 CE_CORE_API void InstallMacMenuBar();
 

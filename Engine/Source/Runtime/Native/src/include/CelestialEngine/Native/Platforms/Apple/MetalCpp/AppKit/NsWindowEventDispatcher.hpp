@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-22
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -26,7 +26,7 @@ namespace CE::Native {
  * @brief Forwards the native NSWindow notifications to per-event unicast dispatchers
  * @details Installed as the window's delegate: geometry (resize/move), focus (become/resign key), state
  *			(miniaturize/fullscreen) and lifecycle (will close) notifications are re-emitted on the matching
- *			UnicastDispatcher, which the application binds to the event hub's Receive* methods.
+ *			UnicastDispatcher, which the application binds to the event hub's Receive* methods
  */
 class CE_APPLE_API NsWindowEventDispatcher: public NS::I_WindowEventDispatcher {
 public:
@@ -54,7 +54,7 @@ public:
 	// The user-declared destructor suppresses the implicit move constructor and move assignment, so a move of an owner
 	// holding this dispatcher by value would silently fall back to a copy. They are re-declared here (memberwise: every
 	// member is a nothrow-movable dispatcher). Copies stay deleted: this is a polymorphic type, and duplicating a hub
-	// would deliver every event twice.
+	// would deliver every event twice
 	NsWindowEventDispatcher() = default;
 	NsWindowEventDispatcher(const NsWindowEventDispatcher&) = delete;
 	NsWindowEventDispatcher(NsWindowEventDispatcher&&) noexcept = default;

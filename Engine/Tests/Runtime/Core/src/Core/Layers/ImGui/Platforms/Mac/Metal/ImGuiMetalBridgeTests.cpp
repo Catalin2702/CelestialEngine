@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Core/Layers/ImGui/Platforms/Mac/Metal/ImGuiMetalBridge.h>
@@ -19,11 +19,17 @@ namespace {
  * @brief Test fixture for ImGuiBridge tests
  * @note ImGui Metal backend functions require a valid Metal device and cannot be
  *       safely tested without proper Metal context initialization. These tests
- *       verify API completeness and symbol linkage only.
+ *       verify API completeness and symbol linkage only
  */
 class ImGuiBridgeTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Nothing to set up
+	 */
 	void SetUp() override {}
+	/**
+	 * @brief Nothing to tear down
+	 */
 	void TearDown() override {}
 };
 

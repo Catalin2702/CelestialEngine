@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -26,7 +26,7 @@ namespace CE::Native {
  * @brief Forwards the native NSView input callbacks to per-event unicast dispatchers
  * @details Installed on the render view: every mouse/keyboard/view-state callback the view receives is re-emitted on
  *			the matching UnicastDispatcher, which the application binds to the event hub's Receive* methods. This is
- *			the single source of input events for the Metal/Cocoa backend.
+ *			the single source of input events for the Metal/Cocoa backend
  */
 class CE_APPLE_API NsViewEventDispatcher: public NS::I_ViewEventDispatcher {
 public:
@@ -63,7 +63,7 @@ public:
 	// The user-declared destructor suppresses the implicit move constructor and move assignment, so a move of an owner
 	// holding this dispatcher by value would silently fall back to a copy. They are re-declared here (memberwise: every
 	// member is a nothrow-movable dispatcher). Copies stay deleted: this is a polymorphic type, and duplicating a hub
-	// would deliver every event twice.
+	// would deliver every event twice
 	NsViewEventDispatcher() = default;
 	NsViewEventDispatcher(const NsViewEventDispatcher&) = delete;
 	NsViewEventDispatcher(NsViewEventDispatcher&&) noexcept = default;

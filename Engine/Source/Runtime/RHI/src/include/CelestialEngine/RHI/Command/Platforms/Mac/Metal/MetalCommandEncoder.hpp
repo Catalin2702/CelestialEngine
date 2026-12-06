@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-04
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -44,7 +44,7 @@ class MetalGraphicDevice;
  *			together with the present, after the last pass has closed.
  *
  *			It owns the command buffer and the encoder, and nothing that is drawn: the resources passed to the setters
- *			are borrowed until the pass ends, the same contract a Vulkan command buffer carries.
+ *			are borrowed until the pass ends, the same contract a Vulkan command buffer carries
  */
 class CE_RHI_API MetalCommandEncoder final: public I_CommandEncoderBase<Types::GraphicsApi::Metal> {
 public:
@@ -55,13 +55,16 @@ public:
 	 * @param nativeCommandBuffer The frame's command buffer, shared with every other pass of the same frame
 	 * @param nativePassDescriptor The already built MTL render pass descriptor - attachments, load and store actions
 	 * @details Throws std::runtime_error when the queue hands back no command buffer, or when the descriptor is one
-	 *			Metal will not encode against; both are fatal for the frame, not skippable.
+	 *			Metal will not encode against; both are fatal for the frame, not skippable
 	 */
 	MetalCommandEncoder(MetalGraphicDevice& graphicDevice, MTL::CommandBuffer* nativeCommandBuffer, const MTL::RenderPassDescriptor* nativePassDescriptor);
 
 	MetalCommandEncoder(const MetalCommandEncoder&) = delete;
 	MetalCommandEncoder(MetalCommandEncoder&&) noexcept = default;
 
+	/**
+	 * @brief Ends the encoding if End was not called
+	 */
 	~MetalCommandEncoder() override;
 
 public:
@@ -77,7 +80,7 @@ public:
 	/**
 	 * @brief Ends the pass and commits its command buffer to the GPU
 	 * @details Closes the encoder and nothing else. The command buffer is the frame's, not this pass', and the
-	 *			swapchain commits it once - with the present - after the last pass has closed.
+	 *			swapchain commits it once - with the present - after the last pass has closed
 	 */
 	void End() override;
 
@@ -86,7 +89,7 @@ public:
 	 * @brief Sets the compiled pipeline, its depth state, and the rasterizer state Metal keeps on the encoder
 	 * @details Three calls, not one: cull mode and winding are encoder state in Metal, so they are read back out of
 	 *			the pipeline's descriptor here. Setting them every time a pipeline is bound is what keeps a pass from
-	 *			inheriting the previous pipeline's culling.
+	 *			inheriting the previous pipeline's culling
 	 */
 	void SetPipelineState(const I_PipelineState& pipelineState) override;
 
@@ -105,23 +108,43 @@ public:
 	 */
 	void SetViewport(const Viewport& viewport) override;
 
+	/**
+	 * @brief Sets the fragment texture at index slot
+	 * @param slot The engine's texture slot
+	 * @param texture The texture, which must be a Metal one
+	 */
 	void SetFragmentTexture(u32 slot, const I_Texture& texture) override;
 
+	/**
+	 * @brief Sets the fragment sampler at index slot
+	 * @param slot The engine's sampler slot
+	 * @param sampler The sampler, which must be a Metal one
+	 */
 	void SetFragmentSampler(u32 slot, const I_Sampler& sampler) override;
 
+	/**
+	 * @brief Copies constants for the vertex stage into the encoder, at buffer index slot
+	 * @param slot The engine's binding
+	 * @param data The bytes, laid out as the shader's struct
+	 */
 	void SetVertexConstants(u32 slot, std::span<const std::byte> data) override;
 
+	/**
+	 * @brief Copies constants for the fragment stage into the encoder, at buffer index slot
+	 * @param slot The engine's binding
+	 * @param data The bytes, laid out as the shader's struct
+	 */
 	void SetFragmentConstants(u32 slot, std::span<const std::byte> data) override;
 
 private:
 	/// Borrowed; owns the ring SetVertexConstants and SetFragmentConstants copy into
 	MetalGraphicDevice* _graphicDevice = nullptr;
 
-	/// Borrowed, and shared with every other pass of this frame: the device owns it and the swapchain commits it.
+	/// Borrowed, and shared with every other pass of this frame: the device owns it and the swapchain commits it
 	MTL::CommandBuffer* _nativeCommandBuffer = nullptr;
 	NS::SharedPtr<MTL::RenderCommandEncoder> _nativeCommandEncoder;
 
-	/// Taken from the pipeline: Metal wants the primitive type as an argument of the draw call, as OpenGL does.
+	/// Taken from the pipeline: Metal wants the primitive type as an argument of the draw call, as OpenGL does
 	Types::PrimitiveTopology _topology = Types::PrimitiveTopology::None;
 	bool _ended = false;
 

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Events/Events.hpp>
@@ -209,7 +209,7 @@ TEST_F(MouseEventTest, MouseDraggedEvent_GetEventType_ReturnsCorrectType) {
 
 /**
  * @brief Test that MouseDraggedEvent is in the Mouse, MouseButton and Input categories
- * @details A drag carries a button, so unlike a plain move it also belongs to the MouseButton category.
+ * @details A drag carries a button, so unlike a plain move it also belongs to the MouseButton category
  */
 TEST_F(MouseEventTest, MouseDraggedEvent_IsInCategory_MouseButtonAndInputCategories) {
 	const MouseDraggedEvent event{MouseButtonCode::Right, 1.0_f32, 2.0_f32};

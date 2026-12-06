@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-04
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -24,7 +24,7 @@ namespace CE::Native {
  * @class CaMetalDisplayLinkDelegate
  * @brief Bridges the CAMetalDisplayLink update callback to an engine delegate
  * @details Installed on the display link that paces frames while VSync is on: every metalDisplayLinkNeedsUpdate
- *			callback forwards to the delegate set via SetMetalDisplayLinkNeedsUpdateDelegate.
+ *			callback forwards to the delegate set via SetMetalDisplayLinkNeedsUpdateDelegate
  */
 class CE_APPLE_API CaMetalDisplayLinkDelegate: public CA::I_MetalDisplayLinkDelegate {
 public:

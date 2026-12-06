@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-28
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -32,7 +32,7 @@ namespace CE::Core {
  * @return ImGuiKey The matching ImGuiKey, or ImGuiKey_None when ImGui has no such key
  * @details Lives with the rest of the ImGui glue rather than in Types: the key enum belongs to the engine, the mapping to
  *			ImGui, and Types must not depend on ImGui. On macOS Control and Command (Super) are swapped, the way ImGui
- *			expects them there.
+ *			expects them there
  */
 CE_CORE_API ImGuiKey ImGuiKeyFromKeyboard(Types::KeyboardKeyCode keycode);
 
@@ -56,10 +56,15 @@ CE_CORE_API int ImGuiKeyFromMouseButton(Types::MouseButtonCode buttonCode);
  *
  *			ImGui stores the path as a bare `const char*` and never copies it, so the resolved string is kept alive in a
  *			static that outlives every context. The first call wins: later calls leave the stored path untouched, so a
- *			pointer handed to a live context can never dangle.
+ *			pointer handed to a live context can never dangle
  */
 CE_CORE_API void SetImGuiIniFile(ImGuiIO& io, const std::filesystem::path& iniPath);
 
+/**
+ * @brief ImGui::TextUnformatted of a std::format string, formatted into a 256-byte stack buffer and truncated beyond
+ * @param fmt The format string
+ * @param args The arguments
+ */
 template <typename... Args>
 void ImguiText(const std::format_string<Args...> fmt, Args&&... args) {
 	std::array<char, 256> buffer{};

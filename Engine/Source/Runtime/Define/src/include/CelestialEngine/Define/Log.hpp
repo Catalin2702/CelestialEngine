@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-17
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 /**
@@ -23,7 +23,7 @@
  *			| ERROR    | yes   | yes     | -    |
  *			| CRITICAL | yes   | yes     | yes  |
  *			A removed level compiles to nothing, arguments included. CRITICAL stays in Dist on purpose: it is what is
- *			left to read when a shipped build dies, and Tools::Log gives Dist a sink for exactly that.
+ *			left to read when a shipped build dies, and Tools::Log gives Dist a sink for exactly that
  */
 
 #pragma once
@@ -59,7 +59,7 @@
 /// @brief Client critical-level message, kept in every configuration - Dist included
 #define CE_CRITICAL(...) CE_DETAIL_LOG(GetClientLogger, critical, __VA_ARGS__)
 
-// The engine's own macros, for engine code only. See CelestialEngine/Define/CoreLog.hpp.
+// The engine's own macros, for engine code only. See CelestialEngine/Define/CoreLog.hpp
 #if defined(CE_ENGINE_INTERNAL) and CE_ENGINE_INTERNAL
 	#include "CelestialEngine/Define/CoreLog.hpp"
 #endif

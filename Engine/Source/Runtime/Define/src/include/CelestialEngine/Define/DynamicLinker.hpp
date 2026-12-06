@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-17
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -19,7 +19,7 @@
  * @brief Platform-specific building blocks for exporting/importing symbols from shared libraries
  * @details On Windows: __declspec(dllexport) / __declspec(dllimport).
  *			On macOS/Linux: __attribute__((visibility("default"))) for both, since ELF/Mach-O
- *			shared libraries do not distinguish export from import at the symbol declaration.
+ *			shared libraries do not distinguish export from import at the symbol declaration
  */
 #if CE_PLATFORM_WINDOWS
 	#define CE_API_EXPORT __declspec(dllexport)
@@ -38,7 +38,7 @@
  *			definition) only while building that module. Every other module, which only ever
  *			imports the symbols, leaves it undefined and gets CE_API_IMPORT instead. A single
  *			shared macro cannot work here: a module that exports its own classes would also
- *			(incorrectly) export classes it merely includes from another module.
+ *			(incorrectly) export classes it merely includes from another module
  */
 
 #ifdef CE_ASYNC_EXPORTS

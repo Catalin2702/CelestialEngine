@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-21
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -39,7 +39,7 @@ namespace CE::Core {
  *			CE_RENDER_BACKENDS); without -wa the window API is the one that API is paired with
  *			(Types::GetDefaultWindowApi). This only parses: an API this build lacks is returned as asked, and rejected
  *			by ValidateWindowProps. Nothing is stored either - InitFromCommandLine (CMD/CommandLine.hpp) is what parses,
- *			validates and hands the result to Config, which is where the rest of the engine reads it from.
+ *			validates and hands the result to Config, which is where the rest of the engine reads it from
  */
 [[nodiscard]] CE_CORE_API Types::WindowProps ParseWindowArgs(int argc, const char* argv[]);
 
@@ -47,9 +47,9 @@ namespace CE::Core {
  * @brief Checks that the engine can actually open the window the properties describe
  * @param windowProps The parsed properties, typically from ParseWindowArgs
  * @throws std::runtime_error When the graphics or window API is not compiled into this build (CE_RENDER_BACKENDS), or
- *		   when the two cannot work together (e.g. Metal in a GLFW window). The message names what is available.
+ *		   when the two cannot work together (e.g. Metal in a GLFW window). The message names what is available
  * @details Run once at startup by InitFromCommandLine, before anything is built from the properties: the factories would fail too, but later,
- *			one at a time, and without the list of what the build does offer.
+ *			one at a time, and without the list of what the build does offer
  */
 CE_CORE_API void ValidateWindowProps(const Types::WindowProps& windowProps);
 

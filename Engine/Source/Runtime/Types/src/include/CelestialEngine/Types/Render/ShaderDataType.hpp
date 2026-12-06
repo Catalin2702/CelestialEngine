@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -25,7 +25,7 @@ namespace CE::Types {
  * @enum ShaderDataType
  * @brief The type of a single vertex attribute, as the shader sees it
  * @details Backend-neutral on purpose: every API names these differently (MTL::VertexFormat, GL_FLOAT plus a
- *			component count, VK_FORMAT_*), so the layout is described once here and each backend translates.
+ *			component count, VK_FORMAT_*), so the layout is described once here and each backend translates
  */
 enum class CE_TYPES_API ShaderDataType: u8 {
 	None = 0,
@@ -120,6 +120,12 @@ constexpr std::string_view format_as(const ShaderDataType shaderDataType) {
 
 template <>
 struct std::formatter<CE::Types::ShaderDataType>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the ShaderDataType as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::Types::ShaderDataType value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}

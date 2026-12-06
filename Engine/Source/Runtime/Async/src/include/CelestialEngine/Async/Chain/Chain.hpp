@@ -39,7 +39,7 @@ namespace Detail {
 /**
  * @brief Queues one step of a chain on a job system, under the chain's stop token
  * @details Defined with JobSystem: this header only knows the system by name, since JobSystem.hpp includes it for
- *			Defer. A token already stopped queues nothing: the chain was cancelled, the step would only be skipped.
+ *			Defer. A token already stopped queues nothing: the chain was cancelled, the step would only be skipped
  */
 CE_ASYNC_API void EnqueueStep(JobSystem& jobSystem, JobPriority priority, std::stop_token stopToken, std::function<void()> step);
 
@@ -77,6 +77,9 @@ inline constexpr bool KeepsError<std::expected<Value, Other>, Error> = std::same
 template <typename Result>
 concept ExpectedResult = Detail::IsExpected<Result> and not std::is_void_v<typename Result::value_type>;
 
+/**
+ * @brief Declared here so that Chain can befriend it; defined, and documented, in WhenAll.hpp
+ */
 template <typename Result>
 [[nodiscard]] Chain<std::vector<Result>> WhenAll(std::vector<Chain<Result>> chains);
 
@@ -96,7 +99,7 @@ template <typename Result>
  *			Every step is a lambda that runs on a worker: it captures by value what it reads, and never `this`.
  *
  *			Copyable, because std::function wants what it holds to be; but Then, Catch, Start and co_await consume it
- *			(&&-qualified): a chain is started once.
+ *			(&&-qualified): a chain is started once
  */
 template <typename Result>
 class [[nodiscard]] Chain {
@@ -126,7 +129,7 @@ public:
 	 * @brief Adds a step for the value: run on a worker of jobSystem, skipped when the chain carries an error
 	 * @param jobSystem Where the step runs; the chain may change system from one step to the next (read, then decode)
 	 * @param step Called with the value. Returning an std::expected of the same error replaces the chain's (and_then);
-	 *		  returning anything else becomes the new value (transform). Captures by value, never `this`.
+	 *		  returning anything else becomes the new value (transform). Captures by value, never `this`
 	 * @return Chain The chain with the step at its end
 	 */
 	template <typename Step>
@@ -143,7 +146,7 @@ public:
 			[launch = std::move(_launch), &jobSystem, priority = _priority, step = std::move(step)]
 			(const std::stop_token& stopToken, typename Chain<NextResult>::Next next) mutable {
 				launch(stopToken, [&jobSystem, priority, stopToken, step = std::move(step), next = std::move(next)](Result result) mutable {
-					// An error skips the step: handed on right here, on the worker that produced it, with no queueing.
+					// An error skips the step: handed on right here, on the worker that produced it, with no queueing
 					if (not result) {
 						next(NextResult{std::unexpect, std::move(result).error()});
 						return;
@@ -166,7 +169,7 @@ public:
 	 * @brief Adds a step for the error: run on a worker of jobSystem, skipped when the chain carries a value
 	 * @param jobSystem Where the handler runs
 	 * @param handler Called with the error; returns the chain's own std::expected - a value to recover with (a fallback
-	 *		  texture), or an error to hand on. Captures by value, never `this`.
+	 *		  texture), or an error to hand on. Captures by value, never `this`
 	 * @return Chain The chain with the handler at its end; same type, since recovering keeps the value's type
 	 */
 	template <typename Handler>
@@ -220,7 +223,7 @@ public:
 	/**
 	 * @brief Makes the chain awaitable: co_await gives the final value, in the Drain that delivers it
 	 * @details Start behind an Awaiter: the awaiter keeps the chain's JobHandle in the coroutine's frame, so destroying
-	 *			the Task cancels the whole chain.
+	 *			the Task cancels the whole chain
 	 */
 	Awaiter<Result> operator co_await () && {
 		return Awaiter<Result>{[chain = std::move(*this)](typename Awaiter<Result>::Completion completion) mutable {

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-26
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/ShaderCompiler/CrossCompiler.hpp"
@@ -30,7 +30,7 @@ using namespace CE::ShaderCompiler;
 
 namespace {
 
-/// What one run is asked to do: one source in, any combination of outputs.
+/// What one run is asked to do: one source in, any combination of outputs
 struct Arguments {
 	fs::path input;
 	std::string name;
@@ -44,16 +44,23 @@ constexpr auto Usage =
 	"usage: CE_ShaderCompiler --input <Name.vert|Name.frag> [--name <Name>]\n"
 	"						  [--spirv <out.spv>] [--msl <out.metal>] [--glsl <out.glsl>] [--reflection <out.reflect]\n";
 
-/// Reports a failure the way compilers do, so IDEs and build logs show it as an error line.
+/**
+ * @brief Reports a failure the way compilers do, so IDEs and build logs show it as an error line
+ */
 int Fail(const std::string_view message) {
 	std::cerr << "CE_ShaderCompiler - Fail: error: " << message << "\n";
 	return EXIT_FAILURE;
 }
 
+/**
+ * @brief Parses the command line
+ * @param args The arguments, program name excluded
+ * @return std::optional<Arguments> The arguments, or nothing when they are wrong (the usage has been printed)
+ */
 std::optional<Arguments> ParseArguments(const std::span<char*> args) {
 	Arguments arguments;
 
-	// Every option takes a value, so they are read in pairs; an option in last position has none and is an error.
+	// Every option takes a value, so they are read in pairs; an option in last position has none and is an error
 	for (std::size_t i = 1; i < args.size(); i += 2) {
 		const std::string_view option = args[i];
 		if (i + 1 >= args.size())
@@ -79,19 +86,27 @@ std::optional<Arguments> ParseArguments(const std::span<char*> args) {
 	if (arguments.input.empty())
 		return std::nullopt;
 
-	// The engine's name for the shader is the file's: "CompositeVertex.vert" is "CompositeVertex".
+	// The engine's name for the shader is the file's: "CompositeVertex.vert" is "CompositeVertex"
 	if (arguments.name.empty())
 		arguments.name = arguments.input.stem().string();
 
 	return arguments;
 }
 
-/// "CompositeVertex" -> "compositeVertexMain": MetalShaderModule::ResolveEntryPoint's convention, from the other side.
+/**
+ * @brief "CompositeVertex" -> "compositeVertexMain"
+ * @details MetalShaderModule::ResolveEntryPoint's convention, from the other side
+ */
 std::string MetalEntryPoint(std::string name) {
 	name.front() = static_cast<char>(std::tolower(static_cast<unsigned char>(name.front())));
 	return name + "Main";
 }
 
+/**
+ * @brief Reads a whole text file
+ * @param path The file to read
+ * @return std::optional<std::string> Its text, or nothing when it cannot be read
+ */
 std::optional<std::string> ReadText(const fs::path& path) {
 	std::ifstream file(path, std::ios::binary);
 	if (not file)
@@ -100,8 +115,11 @@ std::optional<std::string> ReadText(const fs::path& path) {
 	return std::string(std::istreambuf_iterator(file), std::istreambuf_iterator<char>());
 }
 
-/// Writes the whole buffer, creating the folders on the way. Always rewritten, even when unchanged: the build compares
-/// timestamps, and an output older than its source would make it run this tool again on every build.
+/**
+ * @brief Writes the whole buffer, creating the folders on the way
+ * @details Always rewritten, even when unchanged: the build compares timestamps, and an output older than its source
+ *			would make it run this tool again on every build
+ */
 bool WriteBytes(const fs::path& path, const void* data, const std::size_t size) {
 	std::error_code errorCode;
 	fs::create_directories(path.parent_path(), errorCode);
@@ -111,12 +129,22 @@ bool WriteBytes(const fs::path& path, const void* data, const std::size_t size) 
 	return static_cast<bool>(file);
 }
 
+/**
+ * @brief Writes a whole text file, replacing it
+ * @param path The file to write
+ * @param text What to write
+ * @return bool False when the file cannot be written
+ */
 bool WriteText(const fs::path& path, const std::string& text) {
 	return WriteBytes(path, text.data(), text.size());
 }
 
 }
 
+/**
+ * @brief Compiles one shader into SPIR-V, MSL, GLSL and its reflection
+ * @return int 0 on success, 1 on any error
+ */
 int main(const int argc, char* argv[]) {
 	const auto arguments = ParseArguments(std::span(argv, static_cast<std::size_t>(argc)));
 	if (not arguments) {
@@ -133,7 +161,7 @@ int main(const int argc, char* argv[]) {
 		return Fail(arguments->input.string() + ": cannot be read!");
 
 	// 1. Front end: GLSL -> SPIR-V. Every error in the shader's code is reported here.
-	// glslang's log already reads "ERROR: <file>:<line>: ...", the shape IDEs turn into links: printed as it is.
+	// glslang's log already reads "ERROR: <file>:<line>: ...", the shape IDEs turn into links: printed as it is
 	const auto spirv = CompileToSpirv(source.value(), arguments->input.string(), stage.value());
 	if (not spirv) {
 		return Fail(spirv.error());
@@ -142,7 +170,7 @@ int main(const int argc, char* argv[]) {
 	if (arguments->outSpirv and not WriteBytes(arguments->outSpirv.value(), spirv->data(), spirv->size() * sizeof(u32)))
 		return Fail(arguments->outSpirv->string() + ": cannot be written!");
 
-	// 2. Back ends: SPIR-V -> the language of each backend that was asked for.
+	// 2. Back ends: SPIR-V -> the language of each backend that was asked for
 	if (arguments->outMsl) {
 		const auto msl = ToMsl(spirv.value(), stage.value(), MetalEntryPoint(arguments->name));
 		if (not msl)
@@ -159,7 +187,7 @@ int main(const int argc, char* argv[]) {
 			return Fail(arguments->outGlsl->string() + ": cannot be written!");
 	}
 
-	// 3. Reflection: what the shader declares, for the engine's tests to check against the C++ side.
+	// 3. Reflection: what the shader declares, for the engine's tests to check against the C++ side
 	if (arguments->outReflection) {
 		const auto reflection = Reflect(spirv.value(), stage.value());
 		if (not reflection)

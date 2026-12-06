@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-03
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-27
+# Updated: 2026-12-06
 #
 
 set(CORE_SOURCES
@@ -88,7 +88,7 @@ target_link_libraries(CE_TestsCore PRIVATE
 	CE_Config
 	CE_TestConfig
 	CE_Core
-	# ImageTests mounts a temporary directory: CE_Core links CE_IO privately, so the test brings it itself.
+	# ImageTests mounts a temporary directory: CE_Core links CE_IO privately, so the test brings it itself
 	CE_IO
 	CE_Vendor_SpdLog
 )
@@ -99,7 +99,7 @@ target_link_libraries(CE_TestsCore PRIVATE
 )
 
 # The GLFW hub tests use GLFW's key and action constants. CE_Core links GLFW privately, so the test brings its own
-# headers; only macros are used, so no GLFW code is pulled into the executable.
+# headers; only macros are used, so no GLFW code is pulled into the executable
 if (CE_WINDOW_GLFW)
 	target_link_libraries(CE_TestsCore PRIVATE
 		CE_Vendor_Glfw

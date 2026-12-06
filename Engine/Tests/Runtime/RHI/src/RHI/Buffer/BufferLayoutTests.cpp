@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-05
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/RHI/Buffer/I_Buffer.hpp>
@@ -26,7 +26,7 @@ namespace {
  * @brief Test fixture for the vertex buffer layout
  * @details The layout is the one place the CPU's idea of a vertex and the GPU's have to agree, and it is plain
  *			arithmetic: no device is involved in computing an offset. When it is wrong nothing errors - OpenGL reads
- *			the wrong bytes and Metal draws nothing at all - which is exactly why it is worth pinning down here.
+ *			the wrong bytes and Metal draws nothing at all - which is exactly why it is worth pinning down here
  */
 class BufferLayoutTest: public ::testing::Test {};
 
@@ -52,7 +52,7 @@ TEST_F(BufferLayoutTest, Element_DerivesSizeAndComponentCountFromItsType) {
 /**
  * @brief Test that a matrix element is measured as its whole footprint
  * @details A mat4 is four attribute slots on every backend, but one element here: the layout describes bytes, and
- *			the splitting into slots is the pipeline's job.
+ *			the splitting into slots is the pipeline's job
  */
 TEST_F(BufferLayoutTest, Element_MeasuresAMatrixAsItsWholeFootprint) {
 	const BufferElement transform{ShaderDataType::Mat4, "inputTransform"};
@@ -80,7 +80,7 @@ TEST_F(BufferLayoutTest, Empty_HasNoElementsAndAZeroStride) {
  * @brief Test that offsets run in declaration order and the stride is their total
  * @details This is the engine's real vertex format - position then colour, 28 bytes - and the declaration order is
  *			load-bearing twice over: element i becomes attribute i, so a reorder here silently rebinds every shader
- *			input.
+ *			input
  */
 TEST_F(BufferLayoutTest, Offsets_FollowDeclarationOrderAndSumToTheStride) {
 	const BufferLayout layout{
@@ -109,7 +109,7 @@ TEST_F(BufferLayoutTest, SingleElement_StrideEqualsTheElementSize) {
 /**
  * @brief Test that the layout packs tightly, with no padding inserted between elements
  * @details Deliberate, and it has to stay deliberate: the buffer is uploaded as a flat array of floats, so the day
- *			an element wants alignment the upload has to learn about it at the same time.
+ *			an element wants alignment the upload has to learn about it at the same time
  */
 TEST_F(BufferLayoutTest, ElementsArePackedTightly) {
 	const BufferLayout layout{

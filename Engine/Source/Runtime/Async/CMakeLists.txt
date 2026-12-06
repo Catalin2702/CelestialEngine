@@ -84,7 +84,7 @@ ce_configure_module_library_rpath(CE_Async)
 
 # Work on other threads, and the way back to the main one - knowing nothing of what the work is: no file system, no
 # graphics, no logger. Types for the integer aliases (u32) the headers use; nothing else, so IO, Core and a command-line
-# tool can all build on it.
+# tool can all build on it
 target_link_libraries(CE_Async PUBLIC
 	CE_Config
 	CE_Define
@@ -93,7 +93,7 @@ target_link_libraries(CE_Async PUBLIC
 
 # The worker threads. Nothing to link on macOS, where threads are part of the C library; on Linux with an older glibc
 # this is what brings in pthread. PRIVATE: std::jthread in the headers needs no library of its own, the threads are
-# started and joined in JobSystem.cpp.
+# started and joined in JobSystem.cpp
 find_package(Threads REQUIRED)
 target_link_libraries(CE_Async PRIVATE
 	Threads::Threads

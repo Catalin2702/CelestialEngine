@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-19
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -28,7 +28,7 @@ class I_Layer;
  * @details Maintains an ordered collection of layers where regular layers are inserted
  *			before overlays. Layers are updated/rendered in order, while events propagate
  *			in reverse order (overlays receive events first). This allows overlays like
- *			UI or debug tools to intercept events before they reach game layers.
+ *			UI or debug tools to intercept events before they reach game layers
  */
 class CE_CORE_API LayerStack {
 public:
@@ -52,7 +52,7 @@ public:
 	 * @brief Adds a layer to the stack
 	 * @param layer Pointer to the layer to add
 	 * @details Layers are inserted before overlays in the stack. The layer's
-	 *			OnAttach() method is called after insertion.
+	 *			OnAttach() method is called after insertion
 	 */
 	void PushLayer(const std::shared_ptr<I_Layer>& layer);
 
@@ -60,7 +60,7 @@ public:
 	 * @brief Adds an overlay to the stack
 	 * @param overlay Pointer to the overlay layer to add
 	 * @details Overlays are always inserted at the end of the stack, after all
-	 *			regular layers. The overlay's OnAttach() method is called after insertion.
+	 *			regular layers. The overlay's OnAttach() method is called after insertion
 	 */
 	void PushOverlay(const std::shared_ptr<I_Layer>& overlay);
 
@@ -89,7 +89,7 @@ public:
 	/**
 	 * @brief Clears all layers from the stack
 	 * @details Detaches and deletes all layers. This is useful for explicit cleanup
-	 *			before the window and the device a layer may still be holding are destroyed.
+	 *			before the window and the device a layer may still be holding are destroyed
 	 */
 	void Clear();
 

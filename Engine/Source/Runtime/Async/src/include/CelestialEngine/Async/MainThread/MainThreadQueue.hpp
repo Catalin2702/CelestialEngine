@@ -30,11 +30,11 @@ namespace CE::Async {
  *			main thread, where the graphics context is current and nothing needs a lock. A worker posts it here, and the
  *			application drains the queue twice a frame: at the start of Tick, and again after the present.
  *
- *			Destroying the queue drops whatever is still in it without calling it.
+ *			Destroying the queue drops whatever is still in it without calling it
  */
 class CE_ASYNC_API MainThreadQueue {
 public:
-	/// A function to run on the main thread. Copyable (std::function): what it captures must be too.
+	/// A function to run on the main thread. Copyable (std::function): what it captures must be too
 	using Task = std::function<void()>;
 
 public:
@@ -54,7 +54,7 @@ public:
 	 * @brief Queues a function for the next Drain; callable from any thread
 	 * @param task What to run; must not be empty
 	 * @param stopToken Checked by Drain right before running the task, which is skipped if a stop was requested. The
-	 *		  default token can never be stopped: the task always runs.
+	 *		  default token can never be stopped: the task always runs
 	 */
 	void Post(Task task, std::stop_token stopToken = {});
 
@@ -63,11 +63,13 @@ public:
 	 * @return u32 The tasks run; a stopped one is skipped and not counted
 	 * @details Takes the tasks under the lock and runs them without it: a task may post another one without
 	 *			deadlocking. What a task posts runs at the next Drain, so a task that keeps posting itself cannot hold the
-	 *			frame forever.
+	 *			frame forever
 	 */
 	u32 Drain();
 
-	/// The tasks waiting for the next Drain, stopped ones included.
+	/**
+	 * @brief The tasks waiting for the next Drain, stopped ones included
+	 */
 	[[nodiscard]] u32 GetCount() const;
 
 private:

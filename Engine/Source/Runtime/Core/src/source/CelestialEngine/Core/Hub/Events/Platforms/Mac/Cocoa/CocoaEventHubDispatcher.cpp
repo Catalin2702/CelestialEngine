@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-14
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Core/Hub/Events/Platforms/Mac/Cocoa/CocoaEventHubDispatcher.hpp"
@@ -17,16 +17,22 @@
 
 namespace CE::Core {
 
-// Cocoa reports the cursor in the window's coordinate system, whose origin is the BOTTOM-left with Y growing upward.
-// Convert it into the view's space, then flip Y so the engine (and ImGui) receive TOP-left origin coordinates with Y
-// growing downward. Without this flip the vertical axis is inverted (moving the mouse down moves the cursor up).
+/**
+ * @brief Cocoa reports the cursor in the window's coordinate system, whose origin is the BOTTOM-left with Y growing
+ *			upward. Convert it into the view's space, then flip Y so the engine (and ImGui) receive TOP-left origin
+ *			coordinates with Y growing downward. Without this flip the vertical axis is inverted (moving the mouse down
+ *			moves the cursor up)
+ * @param window The window the event belongs to
+ * @param event The mouse event
+ * @return std::pair<f32, f32> The cursor position, in points from the top-left corner
+ */
 static std::pair<f32, f32> MouseLocationTopLeft(const CocoaWindow* window, const NS::Event* event) {
 	if (not(window and window->GetWindow())) [[unlikely]]
 		return {0.0f, 0.0f};
 
 	// The content view, not the window's own MTK::View member. They are the same object today, and asking AppKit is
 	// still the right question: what input is delivered to is whatever is actually installed as the content view, not
-	// whatever this class happens to hold.
+	// whatever this class happens to hold
 	const auto* const view = window->GetWindow()->contentView();
 	if (not view) [[unlikely]]
 		return {0.0f, 0.0f};
@@ -39,7 +45,7 @@ static std::pair<f32, f32> MouseLocationTopLeft(const CocoaWindow* window, const
 	// engine's numbers, outside it by ImGui's, which is why events arrived and nothing ever reacted to them.
 	//
 	// Points is also what the rest of the engine means by a mouse position: GLFW reports screen coordinates, and
-	// ImGui's DisplaySize is in the same space with DisplayFramebufferScale applied on top.
+	// ImGui's DisplaySize is in the same space with DisplayFramebufferScale applied on top
 	const auto [frameWidth, frameHeight] = window->GetFrameSize();
 	const auto scale = window->GetContentScale();
 	const auto heightInPoints = scale > 0.0f ? static_cast<f32>(frameHeight) / scale : static_cast<f32>(frameHeight);
@@ -80,7 +86,7 @@ void CocoaEventHubDispatcher::ReceiveKeyDownEvent(const NS::Event* event) {
 		return;
 
 	// AppKit marks an auto-repeated keyDown instead of sending a distinct event, which is how GLFW's GLFW_REPEAT
-	// maps onto it: without this a held key repeats on the OpenGL backend and does not on the Metal one.
+	// maps onto it: without this a held key repeats on the OpenGL backend and does not on the Metal one
 	Events::KeyPressedEvent keyPressedEvent{KeyboardKeyCodeFromCocoa(event->keyCode()), event->isARepeat() ? 1 : 0};
 	DispatchKeyPressedEvent(keyPressedEvent);
 
@@ -99,10 +105,15 @@ void CocoaEventHubDispatcher::ReceiveKeyUpEvent(const NS::Event* event) {
 	DispatchKeyReleasedEvent(keyReleasedEvent);
 }
 
-// AppKit does not send keyDown/keyUp for modifier keys: they arrive as a single flagsChanged event. The event's keyCode
-// identifies which modifier changed, and the device-dependent modifier bits (IOKit NX_DEVICE*KEYMASK values, set by AppKit
-// in modifierFlags alongside the device-independent masks) tell whether that specific left/right key is now down — the
-// device-independent masks cannot, since e.g. releasing LeftShift while RightShift is held keeps the generic Shift bit set.
+/**
+ * @brief AppKit does not send keyDown/keyUp for modifier keys: they arrive as a single flagsChanged event. The event's
+ *			keyCode identifies which modifier changed, and the device-dependent modifier bits (IOKit NX_DEVICE*KEYMASK
+ *			values, set by AppKit in modifierFlags alongside the device-independent masks) tell whether that specific
+ *			left/right key is now down — the device-independent masks cannot, since e.g. releasing LeftShift while
+ *			RightShift is held keeps the generic Shift bit set
+ * @param keyCode The modifier key
+ * @return NS::UInteger Its device-dependent mask; 0 for any other key
+ */
 static NS::UInteger DeviceMaskForModifierKey(const Types::KeyboardKeyCode keyCode) {
 	switch (keyCode) {
 		case Types::KeyboardKeyCode::LeftControl: return 0x00000001; // NX_DEVICELCTLKEYMASK
@@ -222,7 +233,7 @@ void CocoaEventHubDispatcher::ReceiveWindowCursorModeEvent(const Types::CursorMo
 
 std::pair<f32, f32> CocoaEventHubDispatcher::_GetMousePosition(const NS::Event* event) {
 	if (_window and _window->GetCursorMode() == Types::CursorMode::Captured) {
-		// Points, and positive downwards, like the window space below: AppKit reports mouse deltas top-left.
+		// Points, and positive downwards, like the window space below: AppKit reports mouse deltas top-left
 		_mouseX += static_cast<f32>(event->deltaX());
 		_mouseY += static_cast<f32>(event->deltaY());
 	}

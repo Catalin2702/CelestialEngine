@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-03
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -22,24 +22,59 @@ namespace Sandbox {
 
 class SandboxLayer final: public CE::Core::I_Layer {
 public:
+	/**
+	 * @brief Keeps what the layer needs from the application: the renderer it draws with and the two job systems it
+	 *			loads on
+	 * @param renderer The renderer whose device creates the layer's GPU resources
+	 * @param jobSystem The compute workers, where the logo is decoded
+	 * @param fileReader The reader the logo and the welcome text are read with
+	 */
 	explicit SandboxLayer(CE::Core::I_Renderer& renderer, CE::Async::JobSystem& jobSystem, CE::IO::AsyncFileReader& fileReader);
 
 public:
+	/**
+	 * @brief Creates the cube and the textured quad, and starts loading the logo and the welcome text
+	 */
 	void OnAttach() override;
+	/**
+	 * @brief Cancels the loads still running, then releases every GPU resource the layer created
+	 */
 	void OnDetach() override;
 
+	/**
+	 * @brief Nothing to simulate: the test geometry does not move
+	 */
 	void OnUpdate() override {}
+	/**
+	 * @brief No UI of its own
+	 */
 	void OnRender() const override {}
 
+	/**
+	 * @brief Draws the cube and, once its texture has arrived, the textured quad
+	 * @param renderer The renderer of the scene pass the geometry is drawn into
+	 */
 	void OnRenderScene(CE::Core::I_Renderer& renderer) const override;
 
 private:
+	/**
+	 * @brief Creates the cube's vertex and index buffers and the pipeline it is drawn with
+	 * @param graphicDevice The device the resources are created on
+	 */
 	void _CreateCube(CE::RHI::I_GraphicDevice& graphicDevice);
-	/// Builds everything the textured quad is drawn with but the texture, and starts loading the logo.
+	/**
+	 * @brief Builds everything the textured quad is drawn with but the texture, and starts loading the logo
+	 */
 	void _CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice);
 
-	/// Reads the logo, decodes it on a worker and creates its texture: one coroutine, on the main thread between awaits.
+	/**
+	 * @brief Reads the logo, decodes it on a worker and creates its texture: one coroutine, on the main thread between
+	 *			awaits
+	 */
 	CE::Async::Task _LoadLogo();
+	/**
+	 * @brief Reads the welcome text and logs it: the smallest coroutine, a read and nothing else
+	 */
 	CE::Async::Task _LoadText() const;
 
 private:
@@ -48,7 +83,7 @@ private:
 	std::reference_wrapper<CE::IO::AsyncFileReader> _fileReader;
 
 	/// Every load still running (the logo, the welcome text): one member however many there are. Cancelled in OnDetach,
-	/// since their bodies use `this`: destroying a task that waits also cancels the read or the decode it waits on.
+	/// since their bodies use `this`: destroying a task that waits also cancels the read or the decode it waits on
 	CE::Async::TaskScope _loads;
 
 	std::shared_ptr<CE::RHI::I_PipelineState> _pipeline;

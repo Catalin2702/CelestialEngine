@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-22
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -39,7 +39,7 @@ class I_Window;
  *			(layers, ImGui) handles the same event, and the application must call EndFrame() once at the end of each tick,
  *			before the next batch of native events is pumped, to clear the per-frame transitions.
  *			A window focus loss resets all held keys/buttons: their release events would otherwise be delivered to another
- *			window and the keys would remain stuck as "down".
+ *			window and the keys would remain stuck as "down"
  */
 class CE_CORE_API InputState {
 	friend class Input;          ///< Sole interface to the state: exposes its members as static methods
@@ -163,7 +163,7 @@ private:
 private:
 	/**
 	 * @brief Remembers the window cursor modes are applied to
-	 * @details Optional: without a window the mode is only recorded, which is all the tests need.
+	 * @details Optional: without a window the mode is only recorded, which is all the tests need
 	 */
 	void BindWindow(I_Window* window) { _window = window; }
 
@@ -171,7 +171,7 @@ private:
 	 * @brief Hands the pointer to the cursor or to whatever reads the motion, and tells the window
 	 * @details Restarts the mouse delta: the position source changes with the mode (the real cursor or the virtual
 	 *			one), and the jump between the two is not motion. Unknown is rejected with a warning, since no window can
-	 *			apply it and recording it would leave the state saying something no backend did.
+	 *			apply it and recording it would leave the state saying something no backend did
 	 */
 	void SetCursorMode(Types::CursorMode cursorMode);
 
@@ -180,7 +180,7 @@ private:
 	 * @brief Clears the per-frame transitions (just pressed/released, scroll deltas) and starts the next mouse delta
 	 * @details Must be called once at the end of each application tick, after every layer had the chance to query the
 	 *			state and before the next batch of native events is pumped. Held keys/buttons persist across frames and
-	 *			are only cleared by their release events (or by Reset on focus loss).
+	 *			are only cleared by their release events (or by Reset on focus loss)
 	 */
 	void EndFrame();
 
@@ -188,7 +188,7 @@ private:
 	 * @brief Releases every held key and mouse button
 	 * @details Invoked when the window loses input focus: the matching release events would be delivered to another
 	 *			window, so without this reset the keys would remain stuck as "down". The released keys are reported as
-	 *			just-released for the current frame.
+	 *			just-released for the current frame
 	 */
 	void Reset();
 
@@ -196,7 +196,7 @@ private:
 	/**
 	 * @brief Subscribes the state to the event hub's keyboard/mouse/window multicast dispatchers
 	 * @details Every platform hub exposes the same dispatcher member names, so the hub structs are taken
-	 *			as template parameters. Call this BEFORE any other subscriber so the state is updated first.
+	 *			as template parameters. Call this BEFORE any other subscriber so the state is updated first
 	 */
 	template <typename KeyboardHub, typename MouseHub, typename WindowHub>
 	void SubscribeToHub(KeyboardHub& keyboardHub, MouseHub& mouseHub, WindowHub& windowHub) {
@@ -276,7 +276,7 @@ private:
 	/**
 	 * @brief Stores a new cursor position, from a move or a drag
 	 * @details The first position after startup or a focus loss also becomes the previous one, so the delta of that
-	 *			frame is zero instead of the jump from wherever the cursor was last seen (or from the origin).
+	 *			frame is zero instead of the jump from wherever the cursor was last seen (or from the origin)
 	 */
 	void _SetMousePosition(f32 x, f32 y);
 

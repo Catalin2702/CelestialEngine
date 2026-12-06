@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-02
+# Updated: 2026-12-06
 #
 
 # ce_configure_application(<target>
@@ -47,7 +47,7 @@
 #   - the result stays where it is built, <build>/Out/<config>/ (no copy elsewhere; distribution is a separate step).
 #
 # Relative paths are taken from the calling CMakeLists.txt's directory. Requires CelestialEngineMacros.cmake (which
-# includes this file) and the engine targets to exist.
+# includes this file) and the engine targets to exist
 
 set(CE_APPLICATION_TEMPLATES_DIR "${CMAKE_CURRENT_LIST_DIR}/templates")
 
@@ -56,12 +56,12 @@ set(CE_APPLICATION_TEMPLATES_DIR "${CMAKE_CURRENT_LIST_DIR}/templates")
 # Lists the files of an application's content folder, as paths relative to it, sorted. Hidden files and folders -
 # any path component starting with '.' - are left out: .DS_Store, which Finder drops into every folder it opens, would
 # otherwise be shipped and sealed into the signed bundle. A function of its own so the rule can be tested without
-# configuring an application (Engine/Tests/CMake/Applications).
+# configuring an application (Engine/Tests/CMake/Applications)
 function(ce_collect_application_content dir out_var)
 	# LIST_DIRECTORIES false: only files, the folders are recreated from their paths. CONFIGURE_DEPENDS: a file added to
 	# or removed from the folder re-runs the configure step at the next build, so the list never goes stale. It only
 	# exists while configuring a project - a script run with cmake -P (the test of this function) has no build to
-	# re-run - so it is left out there.
+	# re-run - so it is left out there
 	set(_ce_glob_options LIST_DIRECTORIES false RELATIVE "${dir}")
 	if (NOT CMAKE_SCRIPT_MODE_FILE)
 		list(APPEND _ce_glob_options CONFIGURE_DEPENDS)
@@ -99,7 +99,7 @@ function(ce_configure_application target)
 		message(FATAL_ERROR "ce_configure_application(${target}): is a ${_ce_target_type}, expected an add_executable() target")
 	endif ()
 	# Source file properties (MACOSX_PACKAGE_LOCATION on the shaders, below) are scoped to a directory: they are set in
-	# the calling directory, so the target has to live there too or the bundle silently loses its shaders.
+	# the calling directory, so the target has to live there too or the bundle silently loses its shaders
 	get_target_property(_ce_target_dir ${target} SOURCE_DIR)
 	if (NOT _ce_target_dir STREQUAL CMAKE_CURRENT_SOURCE_DIR)
 		message(FATAL_ERROR "ce_configure_application(${target}): call it from the CMakeLists.txt that creates the target (${_ce_target_dir})")
@@ -108,7 +108,7 @@ function(ce_configure_application target)
 	# The name of the produced binary (Contents/MacOS/<name> inside the bundle). Kept in ONE place because Info.plist's
 	# CFBundleExecutable has to match it exactly: when it does not, Launch Services cannot find the executable the plist
 	# advertises and Finder refuses to open the app with "you can't open the application because it may be damaged or
-	# incomplete" - even though the bundle is correctly signed and running Contents/MacOS/<name> from a terminal works.
+	# incomplete" - even though the bundle is correctly signed and running Contents/MacOS/<name> from a terminal works
 	if (NOT ARG_OUTPUT_NAME)
 		set(ARG_OUTPUT_NAME "${target}")
 	endif ()
@@ -133,7 +133,7 @@ function(ce_configure_application target)
 		endif ()
 	endforeach ()
 
-	# The application's content: listed now, while the relative paths are known, and installed below with the shaders.
+	# The application's content: listed now, while the relative paths are known, and installed below with the shaders
 	set(_ce_content_files "")
 	if (ARG_CONTENT)
 		if (NOT IS_DIRECTORY "${ARG_CONTENT}")
@@ -144,13 +144,13 @@ function(ce_configure_application target)
 
 	# The shaders of every compiled-in graphics backend (CE_RENDER_BACKENDS), and the targets that produce them. Selected
 	# by the CE_RENDER_* switches rather than by whether the variables are set: those are cache variables, and a
-	# re-configure that drops a backend would otherwise still find the previous selection's value in them.
+	# re-configure that drops a backend would otherwise still find the previous selection's value in them
 	set(_ce_shader_resources "")
 	set(_ce_shader_targets "")
 
 	if (CE_RENDER_METAL)
 		# Shaders are listed as bundle resources instead of being copied in POST_BUILD steps: that way they are real
-		# build dependencies of the application, so editing a shader re-copies it into the bundle without a relink.
+		# build dependencies of the application, so editing a shader re-copies it into the bundle without a relink
 		set_source_files_properties(${CE_METAL_SHADERS_LIB_PATH} PROPERTIES
 			GENERATED TRUE
 			MACOSX_PACKAGE_LOCATION "Resources/Engine/Shaders/Metal"
@@ -162,7 +162,7 @@ function(ce_configure_application target)
 
 	if (CE_RENDER_OPENGL)
 		# GLSL is compiled by the driver at run time, so the .glsl files CE_ShaderCompiler generated are bundled as they
-		# are. GENERATED, like the Metal library: they do not exist until the build has run the shader compiler.
+		# are. GENERATED, like the Metal library: they do not exist until the build has run the shader compiler
 		if (APPLE)
 			set_source_files_properties(${CE_OPENGL_SHADERS_SOURCES} PROPERTIES
 				GENERATED TRUE
@@ -175,7 +175,7 @@ function(ce_configure_application target)
 	endif ()
 
 	# On macOS the executable becomes a bundle, and the shaders become its resources (MACOSX_PACKAGE_LOCATION above).
-	# MACOSX_BUNDLE is a target property, so setting it after add_executable() is the same as passing it there.
+	# MACOSX_BUNDLE is a target property, so setting it after add_executable() is the same as passing it there
 	if (APPLE)
 		set_target_properties(${target} PROPERTIES
 			MACOSX_BUNDLE TRUE
@@ -186,7 +186,7 @@ function(ce_configure_application target)
 		)
 
 		# Each content file becomes a bundle resource at its own subfolder of Resources/Content. HEADER_FILE_ONLY so a
-		# .c or .metal among them is shipped as data, never compiled as one of the application's sources.
+		# .c or .metal among them is shipped as data, never compiled as one of the application's sources
 		foreach (_ce_file IN LISTS _ce_content_files)
 			get_filename_component(_ce_subdir "${_ce_file}" DIRECTORY)
 			set(_ce_location "Resources/Content")
@@ -208,12 +208,12 @@ function(ce_configure_application target)
 
 	# Treating the shaders as link dependencies forces the application to relink when they change, which is what
 	# re-runs the POST_BUILD steps below (code signing, the non-Apple copy into Resources/). Without it the freshly
-	# built shaders would land in the bundle while the ad-hoc signature still sealed the previous ones.
+	# built shaders would land in the bundle while the ad-hoc signature still sealed the previous ones
 	set_property(TARGET ${target} APPEND PROPERTY
 		LINK_DEPENDS ${_ce_shader_resources}
 	)
 
-	# Same for the content: an edited file must reach the bundle and be sealed by a new signature.
+	# Same for the content: an edited file must reach the bundle and be sealed by a new signature
 	foreach (_ce_file IN LISTS _ce_content_files)
 		set_property(TARGET ${target} APPEND PROPERTY
 			LINK_DEPENDS "${ARG_CONTENT}/${_ce_file}"
@@ -222,7 +222,7 @@ function(ce_configure_application target)
 
 	if (NOT APPLE)
 		# A plain executable has no bundle to carry its resources, so they are copied next to it, mirroring the macOS
-		# bundle's Resources/Shaders/<API> layout (see the platform-specific relative path chosen in FileSystem).
+		# bundle's Resources/Shaders/<API> layout (see the platform-specific relative path chosen in FileSystem)
 		add_custom_command(TARGET ${target} POST_BUILD
 			COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${target}>/Resources/Engine/Shaders"
 			COMMENT "Creating Resources/Shaders"
@@ -244,7 +244,7 @@ function(ce_configure_application target)
 			endforeach ()
 		endif ()
 
-		# The content mirrors the bundle's Resources/Content, subfolders included.
+		# The content mirrors the bundle's Resources/Content, subfolders included
 		foreach (_ce_file IN LISTS _ce_content_files)
 			add_custom_command(TARGET ${target} POST_BUILD
 				COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -262,13 +262,13 @@ function(ce_configure_application target)
 
 	# The application's name as the file system needs it: the folder its user data goes in (config://). PRIVATE, so it
 	# reaches the executable's own sources - EntryPoint.cpp among them - and never the engine libraries, which serve
-	# every application at once. It ends up as a folder name, so it must stay one path segment.
+	# every application at once. It ends up as a folder name, so it must stay one path segment
 	if (ARG_OUTPUT_NAME MATCHES "[/\\:]")
 		message(FATAL_ERROR "ce_configure_application(${target}): OUTPUT_NAME '${ARG_OUTPUT_NAME}' cannot contain '/', '\\' or ':'")
 	endif ()
 
 	# The display name (BUNDLE_NAME, what Finder and the menu bar show) is also the window's title: EntryPoint.cpp
-	# hands it to InitFromCommandLine. A '"' or '\' would end or escape the string literal it becomes.
+	# hands it to InitFromCommandLine. A '"' or '\' would end or escape the string literal it becomes
 	if (ARG_BUNDLE_NAME MATCHES "[\"\\\\]")
 		message(FATAL_ERROR "ce_configure_application(${target}): BUNDLE_NAME '${ARG_BUNDLE_NAME}' cannot contain '\"' or '\\'")
 	endif ()
@@ -280,28 +280,28 @@ function(ce_configure_application target)
 
 	# main() belongs in the executable - macOS takes the entry point from the main binary only, never from a dylib - so
 	# it is compiled here, as one of the application's own sources, and not into an engine library. That also hands it
-	# this application's CE_APPLICATION_NAME, which a library compiled once for every application could not have.
+	# this application's CE_APPLICATION_NAME, which a library compiled once for every application could not have
 	if (NOT ARG_NO_ENTRY_POINT)
 		target_sources(${target} PRIVATE
 			"${CE_ENGINE_ROOT_DIR}/Source/Launch/src/source/CelestialEngine/EntryPoint.cpp"
 		)
 	endif ()
 
-	# Windows: delay-load the module DLLs and register DLL/ as their search directory.
+	# Windows: delay-load the module DLLs and register DLL/ as their search directory
 	ce_enable_dll_bootstrap(${target})
 
 	if (APPLE)
 		# macOS ships the application as a self-contained .app bundle: every module .dylib is embedded into
-		# Contents/Frameworks/ instead of pointing at an external DLL/ folder, so the bundle stays portable.
+		# Contents/Frameworks/ instead of pointing at an external DLL/ folder, so the bundle stays portable
 		ce_bundle_apple_frameworks(${target})
 	else ()
-		# Linux: embed an $ORIGIN-relative RPATH pointing at DLL/.
+		# Linux: embed an $ORIGIN-relative RPATH pointing at DLL/
 		ce_set_dll_search_rpath(${target} "DLL")
 	endif ()
 
 	if (APPLE)
 		# Values the Info.plist template reads (@CE_APP_...@ / @PROJECT_VERSION@ - PROJECT_VERSION is the calling
-		# project's - and @CMAKE_OSX_DEPLOYMENT_TARGET@, the minimum macOS of the top-level CMakeLists.txt). Configured once, into the build tree, and THAT is the bundle's Info.plist source everywhere below.
+		# project's - and @CMAKE_OSX_DEPLOYMENT_TARGET@, the minimum macOS of the top-level CMakeLists.txt). Configured once, into the build tree, and THAT is the bundle's Info.plist source everywhere below
 		set(CE_APP_OUTPUT_NAME "${ARG_OUTPUT_NAME}")
 		set(CE_APP_BUNDLE_NAME "${ARG_BUNDLE_NAME}")
 		set(CE_APP_BUNDLE_ID "${ARG_BUNDLE_ID}")
@@ -309,7 +309,7 @@ function(ce_configure_application target)
 		# Two of them, because the Metal tooling keys are gated per configuration and configure_file runs ONCE for all
 		# three under a multi-config generator - it cannot see $<CONFIG>. Writing the genex into the plist instead is
 		# not an option either: a generator expression ends at the first '>', which every XML tag in the fragment
-		# contains. So the variant is chosen at build time, by the POST_BUILD copy below, out of two files configured here.
+		# contains. So the variant is chosen at build time, by the POST_BUILD copy below, out of two files configured here
 		set(CE_APP_METAL_TOOLING_KEYS
 "	<key>MetalHudEnabled</key>
 	<true/>
@@ -320,7 +320,7 @@ function(ce_configure_application target)
 		configure_file("${ARG_INFO_PLIST}" "${_ce_info_plist}" @ONLY)
 
 		# Dist ships without them: MetalHudEnabled alone maps libMTLHud.dylib into every user's process, idle but
-		# present, and MetalCaptureEnabled opens the app to GPU capture.
+		# present, and MetalCaptureEnabled opens the app to GPU capture
 		set(CE_APP_METAL_TOOLING_KEYS "	<!-- Metal HUD and GPU capture are Debug/Release only. -->")
 
 		set(_ce_info_plist_dist "${CMAKE_CURRENT_BINARY_DIR}/${target}.Info.Dist.plist")
@@ -334,13 +334,13 @@ function(ce_configure_application target)
 			MACOSX_BUNDLE_GUI_IDENTIFIER "${ARG_BUNDLE_ID}"
 			MACOSX_BUNDLE_INFO_PLIST "${_ce_info_plist}"
 			# The Xcode generator's own copy of the identifier: Xcode checks the plist's CFBundleIdentifier against it
-			# (and signs with it), and warns on every build while it is empty. Ignored by the Ninja generators.
+			# (and signs with it), and warns on every build while it is empty. Ignored by the Ninja generators
 			XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${ARG_BUNDLE_ID}"
 		)
 
 		# Same reasoning as the shaders above: the plists are only ever installed by a POST_BUILD step, and POST_BUILD
 		# steps run only when the target relinks. Without this, editing the template reconfigured and rewrote the file
-		# in the build tree but left the .app holding the previous one until something unrelated forced a relink.
+		# in the build tree but left the .app holding the previous one until something unrelated forced a relink
 		set_property(TARGET ${target} APPEND PROPERTY
 			LINK_DEPENDS "${_ce_info_plist}" "${_ce_info_plist_dist}"
 		)
@@ -351,7 +351,7 @@ function(ce_configure_application target)
 		# This is also where the per-configuration choice is made. MACOSX_BUNDLE_INFO_PLIST above takes no generator
 		# expression - it is consumed when the bundle skeleton is generated, before any configuration is picked - so the
 		# skeleton always gets the Debug/Release plist and this step, which runs before the signing step below, puts the
-		# right one in place.
+		# right one in place
 		add_custom_command(TARGET ${target} POST_BUILD
 			COMMAND ${CMAKE_COMMAND} -E copy_if_different
 				"$<IF:$<CONFIG:Dist>,${_ce_info_plist_dist},${_ce_info_plist}>"
@@ -375,7 +375,7 @@ function(ce_configure_application target)
 		# Running the app leaves ImGui's imgui.ini next to the executable (its CWD is Contents/MacOS). A non-executable
 		# file in the bundle root makes the next codesign fail ("unsealed contents present in the bundle root"), so the
 		# leftovers are swept before signing - it is user state, nothing that belongs in a signed bundle. Registered
-		# before the signing step on purpose.
+		# before the signing step on purpose
 		add_custom_command(TARGET ${target} POST_BUILD
 			COMMAND ${CMAKE_COMMAND} -E rm -f
 				"$<TARGET_BUNDLE_CONTENT_DIR:${target}>/MacOS/imgui.ini"
@@ -388,7 +388,7 @@ function(ce_configure_application target)
 		# in an unspecified order and does not reliably produce a valid seal - Apple's own codesign docs call it
 		# deprecated for exactly this reason. The embedded module libraries are already signed individually as they are
 		# copied in (see ce_bundle_apple_frameworks, registered - and so run - before this step), so a plain, non-deep
-		# sign here only needs to seal the outer bundle around already-valid nested code.
+		# sign here only needs to seal the outer bundle around already-valid nested code
 		add_custom_command(TARGET ${target} POST_BUILD
 			COMMAND codesign --force --sign -
 				--entitlements "${ARG_ENTITLEMENTS}"

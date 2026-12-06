@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -29,7 +29,7 @@ namespace CE::Types {
  *			pipeline descriptor rather than in a texture alone, even though OpenGL and DirectX 11 never ask for it.
  *
  *			Three-component 8-bit formats (an RGB8 with no alpha) are deliberately absent: they are an OpenGL-only
- *			convenience, and neither Metal nor DirectX can use one as a render target. Pad to RGBA8 instead.
+ *			convenience, and neither Metal nor DirectX can use one as a render target. Pad to RGBA8 instead
  */
 enum class PixelFormat: u8 {
 	None = 0,     ///< No format specified
@@ -80,7 +80,7 @@ CE_TYPES_API bool HasStencil(PixelFormat pixelFormat);
  * @param pixelFormat The PixelFormat to measure
  * @return u32 Bytes per texel, or 0 for PixelFormat::None
  * @details Only valid for the uncompressed formats listed here - a block-compressed format has no meaningful
- *			per-texel size, which is one reason none are in this enum yet.
+ *			per-texel size, which is one reason none are in this enum yet
  */
 CE_TYPES_API u32 GetBytesPerPixel(PixelFormat pixelFormat);
 
@@ -90,7 +90,7 @@ CE_TYPES_API u32 GetBytesPerPixel(PixelFormat pixelFormat);
  * @return bool True for RGBA8UnormSrgb and BGRA8UnormSrgb, false otherwise
  * @details The hardware decodes such a texel to a linear value when a shader reads it, encodes the value back when
  *			a pass writes it, and blends in between on the linear values. The bytes in memory are the same as the
- *			plain format's: only how they are read and written changes.
+ *			plain format's: only how they are read and written changes
  */
 CE_TYPES_API bool IsSrgb(PixelFormat pixelFormat);
 
@@ -99,7 +99,7 @@ CE_TYPES_API bool IsSrgb(PixelFormat pixelFormat);
  * @param pixelFormat The format to convert
  * @return PixelFormat RGBA8UnormSrgb for RGBA8Unorm, BGRA8UnormSrgb for BGRA8Unorm, the format itself otherwise
  * @details Itself, not None, for a format with no twin: a float format already has the precision to hold linear
- *			values as they are, so it is the right answer for "the format to store linear colour in" too.
+ *			values as they are, so it is the right answer for "the format to store linear colour in" too
  */
 CE_TYPES_API PixelFormat WithSrgb(PixelFormat pixelFormat);
 
@@ -144,6 +144,12 @@ constexpr std::string_view format_as(const PixelFormat pixelFormat) {
 
 template <>
 struct std::formatter<CE::Types::PixelFormat>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the PixelFormat as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::Types::PixelFormat value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}

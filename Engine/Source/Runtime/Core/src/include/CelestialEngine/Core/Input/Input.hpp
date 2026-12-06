@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-22
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -36,14 +36,14 @@ namespace CE::Core {
  *			consistent within a frame, with no OS polling.
  *			The state is fully private (Input is its friend and only interface): every query and lifecycle operation is
  *			exposed here as a static method, so callers never touch the state directly.
- *			Managed as a singleton (Init/Shutdown/Get) so input can be queried statically from anywhere in the engine.
+ *			Managed as a singleton (Init/Shutdown/Get) so input can be queried statically from anywhere in the engine
  */
 class CE_CORE_API Input final {
 public:
 	/**
 	 * @brief Creates the singleton input instance
 	 * @details Idempotent: does nothing if the input system is already initialized. Must be called before any input
-	 *			query and before the application subscribes the input state to the event hub.
+	 *			query and before the application subscribes the input state to the event hub
 	 */
 	static void Init();
 
@@ -51,14 +51,14 @@ public:
 	 * @brief Destroys the singleton input instance
 	 * @details Idempotent: does nothing if the input system is not initialized. The application must unsubscribe the
 	 *			input state from the event hub BEFORE calling this, otherwise the hub would keep delegates pointing to
-	 *			a destroyed state.
+	 *			a destroyed state
 	 */
 	static void Shutdown();
 
 	/**
 	 * @brief Gets the singleton input instance
 	 * @return Input& Reference to the input instance
-	 * @details Asserts (and crashes in release) if the input system is not initialized: call Init() first.
+	 * @details Asserts (and crashes in release) if the input system is not initialized: call Init() first
 	 */
 	[[nodiscard]] static Input& Get();
 
@@ -88,7 +88,7 @@ public:
 	 * @brief Checks if every key of a chord is held at the same time
 	 * @return bool True while all of them are down; false for an empty chord
 	 * @details For a continuous action (Ctrl held while dragging). A one-shot command wants IsShortcutJustPressed,
-	 *			which does not fire again on every frame the keys stay down.
+	 *			which does not fire again on every frame the keys stay down
 	 */
 	static bool AreKeysPressed(std::span<const Types::KeyboardKeyCode> keys);
 
@@ -106,7 +106,7 @@ public:
 	 * @brief Checks if a chord was completed during the current frame, to run a shortcut once per press
 	 * @return bool True in the one frame every key is held and at least one has just gone down
 	 * @details The order the keys are pressed in does not matter: Shift then F1 and F1 then Shift both fire, on the
-	 *			frame the second key goes down. Extra keys held alongside do not prevent it.
+	 *			frame the second key goes down. Extra keys held alongside do not prevent it
 	 */
 	static bool IsShortcutJustPressed(std::span<const Types::KeyboardKeyCode> keys);
 
@@ -180,7 +180,7 @@ public:
 	 * @brief Gets how far the cursor moved since the end of the previous frame
 	 * @return std::pair<f32, f32> The X and Y motion in window space (positive Y is down)
 	 * @details Measured on the absolute cursor position, so it stops at the edges of the screen: a mouse-look that
-	 *			must keep turning would need relative motion from a captured cursor, which the backends do not report yet.
+	 *			must keep turning would need relative motion from a captured cursor, which the backends do not report yet
 	 */
 	static std::pair<f32, f32> GetMouseDeltaXY();
 
@@ -212,13 +212,13 @@ public:
 	 * @param mode Normal moves the visible cursor; Captured hides it, holds it still and keeps the delta flowing with
 	 *			no screen edge to stop it - what a mouse-look camera wants
 	 * @details The Unreal-style switch between UI input and game input. Applied to the window straight away, and
-	 *			released automatically when the window loses focus.
+	 *			released automatically when the window loses focus
 	 */
 	static void SetCursorMode(Types::CursorMode mode);
 
 	/**
 	 * @brief Gives the input system the window SetCursorMode acts on
-	 * @details Called by the application once the window exists. Without one the mode is only recorded.
+	 * @details Called by the application once the window exists. Without one the mode is only recorded
 	 */
 	static void BindWindow(I_Window* window);
 
@@ -226,7 +226,7 @@ public:
 	/**
 	 * @brief Clears the state's per-frame transitions (just pressed/released, scroll and mouse deltas)
 	 * @details Called by the application once at the end of each tick, after every layer had the chance to query the
-	 *			state and before the next batch of native events is pumped. Held keys/buttons persist across frames.
+	 *			state and before the next batch of native events is pumped. Held keys/buttons persist across frames
 	 */
 	static void EndFrame();
 
@@ -234,7 +234,7 @@ public:
 	 * @brief Subscribes the input state to the event hub's keyboard/mouse/window multicast dispatchers
 	 * @details Every platform hub exposes the same dispatcher member names, so the hub structs are taken
 	 *			as template parameters. The application must call this BEFORE any other subscriber so the state is
-	 *			updated first, and Init() must have run.
+	 *			updated first, and Init() must have run
 	 */
 	template <typename KeyboardHub, typename MouseHub, typename WindowHub>
 	static void SubscribeToHub(KeyboardHub& keyboardHub, MouseHub& mouseHub, WindowHub& windowHub) {
@@ -243,7 +243,7 @@ public:
 
 	/**
 	 * @brief Removes the input state's subscriptions from the event hub dispatchers
-	 * @details Must be called BEFORE Shutdown(), otherwise the hub would keep delegates pointing to a destroyed state.
+	 * @details Must be called BEFORE Shutdown(), otherwise the hub would keep delegates pointing to a destroyed state
 	 */
 	template <typename KeyboardHub, typename MouseHub, typename WindowHub>
 	static void UnsubscribeFromHub(KeyboardHub& keyboardHub, MouseHub& mouseHub, WindowHub& windowHub) {

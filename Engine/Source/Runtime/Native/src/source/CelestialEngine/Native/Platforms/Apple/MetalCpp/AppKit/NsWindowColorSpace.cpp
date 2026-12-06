@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Native/Platforms/Apple/MetalCpp/AppKit/NsWindowColorSpace.hpp"
@@ -17,7 +17,7 @@ namespace CE::Native {
 
 void SetSrgbColorSpace(NS::Window& window) {
 	// [window setColorSpace:[NSColorSpace sRGBColorSpace]]. objc_msgSend is cast to the exact signature of each call:
-	// called through its variadic declaration, the arguments would be passed the wrong way on arm64.
+	// called through its variadic declaration, the arguments would be passed the wrong way on arm64
 	const auto send = reinterpret_cast<id (*)(id, SEL)>(objc_msgSend);
 	const auto sendWithObject = reinterpret_cast<void (*)(id, SEL ,id)>(objc_msgSend);
 

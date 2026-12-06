@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-05
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/RHI/Pipeline/PipelineDescriptor.hpp>
@@ -27,7 +27,7 @@ namespace {
 /**
  * @brief Test fixture for the pipeline descriptor's defaults and validation
  * @details The descriptor is inert data: compiling it needs a device, but what it says before anyone compiles it is
- *			pure value semantics, and its defaults are what every call site inherits by not writing a field.
+ *			pure value semantics, and its defaults are what every call site inherits by not writing a field
  */
 class PipelineDescriptorTest: public ::testing::Test {};
 
@@ -40,7 +40,7 @@ class PipelineDescriptorTest: public ::testing::Test {};
 /**
  * @brief Test that the default blend state is straight alpha blending
  * @details Colour uses SrcAlpha / OneMinusSrcAlpha; alpha uses One / OneMinusSrcAlpha, and the two differ on
- *			purpose - reusing the colour factors on the alpha channel multiplies the incoming alpha by itself.
+ *			purpose - reusing the colour factors on the alpha channel multiplies the incoming alpha by itself
  */
 TEST_F(PipelineDescriptorTest, BlendState_DefaultsToStraightAlphaBlending) {
 	constexpr BlendState blend{};
@@ -62,7 +62,7 @@ TEST_F(PipelineDescriptorTest, BlendState_DefaultDestinationFactorsAreValid) {
 /**
  * @brief Test that SrcAlphaSaturated is rejected on either destination slot
  * @details The one factor no API accepts on that side. Both slots are checked, because a state that is only wrong
- *			on the alpha channel fails just as hard and is far easier to miss.
+ *			on the alpha channel fails just as hard and is far easier to miss
  */
 TEST_F(PipelineDescriptorTest, BlendState_RejectsSrcAlphaSaturatedOnEitherDestination) {
 	BlendState colorSide{};
@@ -108,7 +108,7 @@ TEST_F(PipelineDescriptorTest, DepthState_DefaultsToTestingAndWritingWithLess) {
  * @brief Test that a descriptor declares one colour attachment by default
  * @details Every backend but OpenGL rejects a pipeline whose declared formats disagree with the pass it is used
  *			against, so this default is a claim about the swapchain: BGRA8 is what CAMetalLayer and DXGI prefer, and
- *			a GLFW window hands back RGBA8 instead - which is why the call sites ask rather than assume.
+ *			a GLFW window hands back RGBA8 instead - which is why the call sites ask rather than assume
  */
 TEST_F(PipelineDescriptorTest, RenderTargetFormats_DefaultToOneBgraColourAndFloatDepth) {
 	constexpr RenderTargetFormats formats{};
@@ -126,7 +126,7 @@ TEST_F(PipelineDescriptorTest, RenderTargetFormats_DefaultToOneBgraColourAndFloa
  * @brief Test that a fresh descriptor has no shaders and no vertex layout
  * @details Both are required to compile, and neither has a sensible default - the empty layout in particular is the
  *			one that draws nothing on Metal while looking fine on OpenGL, because GL reads the format off the vertex
- *			array instead of the pipeline.
+ *			array instead of the pipeline
  */
 TEST_F(PipelineDescriptorTest, DefaultConstructed_CarriesNoShadersAndAnEmptyLayout) {
 	const PipelineDescriptor descriptor{};

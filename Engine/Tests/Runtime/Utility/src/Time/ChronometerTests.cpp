@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Utility/Time/Chronometer.hpp>
@@ -24,7 +24,7 @@ namespace {
  * @brief Duration the timed tests sleep for
  * @details Kept small on purpose: the tests assert the measure is at least the requested sleep, never that it is
  *			close to it. sleep_for only guarantees a minimum, and the kernel adds a leeway proportional to the
- *			requested interval (timer coalescing), so any upper bound would be flaky.
+ *			requested interval (timer coalescing), so any upper bound would be flaky
  */
 constexpr auto stSleepDuration = std::chrono::milliseconds(2);
 
@@ -38,11 +38,17 @@ void SleepForTestDuration() { std::this_thread::sleep_for(stSleepDuration); }
 namespace {
 /**
  * @brief Test fixture for Chronometer tests
- * @details The destructor logs the measured duration in debug builds, so the logger must outlive every chronometer.
+ * @details The destructor logs the measured duration in debug builds, so the logger must outlive every chronometer
  */
 class ChronometerTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Initialises the logger
+	 */
 	void SetUp() override { CE::Tools::Log::Init(); }
+	/**
+	 * @brief Shuts the logger down
+	 */
 	void TearDown() override { CE::Tools::Log::Shutdown(); }
 };
 }
@@ -79,7 +85,7 @@ TEST_F(ChronometerTest, Stop_FreezesTheMeasure) {
 
 /**
  * @brief Test that stopping twice keeps the first measure
- * @details The destructor stops the chronometer too, so an early Stop() must not be overwritten.
+ * @details The destructor stops the chronometer too, so an early Stop() must not be overwritten
  */
 TEST_F(ChronometerTest, Stop_IsIdempotent) {
 	Chronometer chronometer;
@@ -160,7 +166,7 @@ TEST_F(ChronometerTest, GetElapsedMilliseconds_MatchesGetElapsed) {
  * @brief Test that the millisecond getter keeps the sub-millisecond fraction
  * @details A chronometer stopped right away measures well under a millisecond: converting through whole
  *			milliseconds would flatten it to zero and hide everything shorter than a tick. The nanosecond measure is
- *			the reference, so the conversion has to be exact whatever its value.
+ *			the reference, so the conversion has to be exact whatever its value
  */
 TEST_F(ChronometerTest, GetElapsedMilliseconds_KeepsSubMillisecondPrecision) {
 	Chronometer chronometer;

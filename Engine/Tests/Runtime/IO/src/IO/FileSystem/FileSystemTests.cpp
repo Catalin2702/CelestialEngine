@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/IO/FileSystem/FileSystem.hpp>
@@ -28,10 +28,13 @@ namespace {
  * @brief Test fixture for FileSystem
  * @details Every test gets its own temporary directory, mounted twice: "test" read-write and "readonly" read-only. The
  *			mount table is process-wide, so both are removed again in TearDown; the standard mounts are never touched,
- *			which keeps these tests off the real per-user directory.
+ *			which keeps these tests off the real per-user directory
  */
 class FileSystemTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Mounts an empty temporary directory of the test's own, read-write and read-only
+	 */
 	void SetUp() override {
 		const auto* const test = ::testing::UnitTest::GetInstance()->current_test_info();
 		_directory = fs::temp_directory_path() / std::format("CE_FileSystemTests_{}", test->name());
@@ -42,6 +45,9 @@ protected:
 		ASSERT_TRUE(FileSystem::Mount("readonly", _directory, MountAccess::ReadOnly).has_value());
 	}
 
+	/**
+	 * @brief Unmounts both mounts and removes the directory
+	 */
 	void TearDown() override {
 		FileSystem::Unmount("test");
 		FileSystem::Unmount("readonly");

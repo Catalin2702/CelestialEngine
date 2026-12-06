@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/RHI/Buffer/Platforms/Mac/Metal/MetalBuffer.hpp"
@@ -24,6 +24,14 @@ namespace {
 constexpr u32 F32_SIZE = sizeof(f32);
 constexpr u32 U32_SIZE = sizeof(u32);
 
+/**
+ * @brief Creates a shared-storage buffer and copies the data into it
+ * @param nativeDevice The device to allocate on
+ * @param data The bytes to copy
+ * @param sizeInBytes How many
+ * @param what What the buffer is for, in the error messages
+ * @return NS::SharedPtr<MTL::Buffer> The buffer; throws when it cannot be created
+ */
 NS::SharedPtr<MTL::Buffer> MakeSharedBuffer(MTL::Device* nativeDevice, const void* data, const size_t sizeInBytes, std::string_view what) {
 	if (not nativeDevice) [[unlikely]] {
 		const auto error = std::format("MakeSharedBuffer: The {} was given no device to allocate on!", what);
@@ -65,7 +73,7 @@ MetalVertexBuffer::~MetalVertexBuffer() = default;
 
 u32 MetalVertexBuffer::BindLayout(const u32 firstAttributeIndex) const {
 	// Nothing to record: see the note in the header. The count is still truthful, so a caller walking several buffers
-	// keeps handing out the right slots.
+	// keeps handing out the right slots
 	return firstAttributeIndex + static_cast<u32>(_vertexBufferLayout.GetElements().size());
 }
 

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Async/MainThread/MainThreadQueue.hpp"
@@ -26,7 +26,7 @@ void MainThreadQueue::Post(Task task, std::stop_token stopToken) {
 
 u32 MainThreadQueue::Drain() {
 	// Taken in one go and run without the lock: a task that posts another one would otherwise deadlock on the mutex
-	// this thread already holds. What it posts lands in the emptied list, for the next Drain.
+	// this thread already holds. What it posts lands in the emptied list, for the next Drain
 	std::vector<Entry> entries;
 	{
 		const std::scoped_lock lock{_mutex};
@@ -37,7 +37,7 @@ u32 MainThreadQueue::Drain() {
 	for (auto& [stopToken, task]: entries) {
 		// Checked here, right before the call, on the thread that cancels: a job cancelled after its work finished -
 		// its owner gone between the work and this frame - still never reaches its completion. And one task may
-		// cancel a later one of the same Drain.
+		// cancel a later one of the same Drain
 		if (stopToken.stop_requested())
 			continue;
 

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalTexture.hpp"
@@ -44,7 +44,7 @@ _format(descriptor.format), _usage(descriptor.usage) {
 	const bool hasInitialData = not descriptor.initialData.empty();
 
 	// replaceRegion is a CPU write, and the CPU cannot reach private memory. Shared where CPU and GPU see the same
-	// memory (Apple silicon); managed on a discrete GPU, where Metal keeps a CPU copy and mirrors it to the GPU.
+	// memory (Apple silicon); managed on a discrete GPU, where Metal keeps a CPU copy and mirrors it to the GPU
 	auto storageMode = MTL::StorageModePrivate;
 	if (hasInitialData)
 		storageMode = nativeDevice->hasUnifiedMemory() ? MTL::StorageModeShared : MTL::StorageModeManaged;
@@ -66,18 +66,18 @@ _format(descriptor.format), _usage(descriptor.usage) {
 	}
 
 	// Before the texture is handed out, so no command buffer can be reading it while it is written: the one moment a
-	// CPU write needs no synchronisation with the frames in flight.
+	// CPU write needs no synchronisation with the frames in flight
 	if (hasInitialData) {
 		const auto bytesPerRow = static_cast<NS::UInteger>(_width) * Types::GetBytesPerPixel(_format);
 		_nativeTexture->replaceRegion(MTL::Region::Make2D(0, 0, _width, _height), 0, descriptor.initialData.data(), bytesPerRow);
 	}
 
-	// Level 0 is in place, so the rest of the chain can be computed from it.
+	// Level 0 is in place, so the rest of the chain can be computed from it
 	if (_mipLevelCount > 1)
 		_GenerateMipmaps(nativeCommandQueue);
 
 	if (not descriptor.debugName.empty()) {
-		// NS::String::string reads up to a NUL, which a string_view does not promise: copy it into one that does.
+		// NS::String::string reads up to a NUL, which a string_view does not promise: copy it into one that does
 		const std::string label{descriptor.debugName};
 		_nativeTexture->setLabel(NS::String::string(label.c_str(), NS::UTF8StringEncoding));
 	}
@@ -87,7 +87,7 @@ MetalTexture::~MetalTexture() = default;
 
 void MetalTexture::_GenerateMipmaps(MTL::CommandQueue* nativeCommandQueue) const {
 	// The command buffer and the encoder come back autoreleased, and a texture can be created outside the frame's pool
-	// (a layer's OnAttach runs before the first Tick): this pool releases them when the function returns.
+	// (a layer's OnAttach runs before the first Tick): this pool releases them when the function returns
 	const auto autoreleasePool = NS::TransferPtr(NS::AutoreleasePool::alloc()->init());
 
 	MTL::CommandBuffer* const commandBuffer = nativeCommandQueue->commandBuffer();
@@ -101,7 +101,7 @@ void MetalTexture::_GenerateMipmaps(MTL::CommandQueue* nativeCommandQueue) const
 	blitEncoder->generateMipmaps(_nativeTexture.get());
 	blitEncoder->endEncoding();
 
-	// Not waited on: the frames that sample the texture are committed to this queue after it, and run after it.
+	// Not waited on: the frames that sample the texture are committed to this queue after it, and run after it
 	commandBuffer->commit();
 }
 

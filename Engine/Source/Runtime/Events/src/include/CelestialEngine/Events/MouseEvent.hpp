@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-16
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -27,7 +27,7 @@ namespace CE::Events {
  * @class I_MouseMovedEvent
  * @brief Base class for mouse moved events
  * @details Abstract base class that provides common functionality for mouse movement events.
- *			Stores the new cursor position and belongs to multiple mouse-related categories.
+ *			Stores the new cursor position and belongs to multiple mouse-related categories
  */
 class CE_EVENTS_API I_MouseMovedEvent: public I_Event {
 protected:
@@ -91,7 +91,7 @@ public:
  * @brief Event triggered when the mouse scroll wheel is moved
  * @details Contains the scroll offset in both X and Y directions. Most mice only
  *			have vertical scrolling (Y offset), but some devices support horizontal
- *			scrolling (X offset) as well.
+ *			scrolling (X offset) as well
  */
 class CE_EVENTS_API MouseWheelScrolledEvent final: public I_Event {
 public:
@@ -135,7 +135,7 @@ private:
  * @brief Base class for mouse button events
  * @details Abstract base class that provides common functionality for mouse button
  *			press and release events. Stores the button code and belongs to multiple
- *			mouse-related categories.
+ *			mouse-related categories
  */
 class CE_EVENTS_API I_MouseButtonEvent: public I_Event {
 protected:
@@ -165,7 +165,7 @@ protected:
  * @brief Event triggered when a mouse button is pressed
  * @details Contains the button code of the pressed button. Common button codes
  *			are 0 (left), 1 (right), 2 (middle), but additional buttons may be
- *			available depending on the hardware.
+ *			available depending on the hardware
  */
 class CE_EVENTS_API MouseButtonPressedEvent final: public I_MouseButtonEvent {
 public:
@@ -190,7 +190,7 @@ public:
  * @class MouseButtonReleasedEvent
  * @brief Event triggered when a mouse button is released
  * @details Contains the button code of the released button. This event is generated
- *			when the user releases a previously pressed mouse button.
+ *			when the user releases a previously pressed mouse button
  */
 class CE_EVENTS_API MouseButtonReleasedEvent final: public I_MouseButtonEvent {
 public:
@@ -216,7 +216,7 @@ public:
  * @brief Event triggered when the mouse is moved while a button is pressed
  * @details Contains the new cursor position and the button code of the button being dragged.
  *			This event is generated when the user moves the mouse while holding down a mouse button,
- *			allowing for drag-and-drop interactions or similar functionality.
+ *			allowing for drag-and-drop interactions or similar functionality
  */
 class CE_EVENTS_API MouseDraggedEvent final: public I_MouseMovedEvent {
 public:

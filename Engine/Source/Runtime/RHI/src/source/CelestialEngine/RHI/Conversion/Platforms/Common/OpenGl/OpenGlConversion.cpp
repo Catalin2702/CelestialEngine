@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversion.hpp"
@@ -29,7 +29,7 @@ GlFormat ToOpenGl(const PixelFormat pixelFormat) {
 		case PixelFormat::RGBA8UnormSrgb:
 			return {.internalFormat = GL_SRGB8_ALPHA8, .format = GL_RGBA, .type = GL_UNSIGNED_BYTE};
 
-			// GL has no BGRA internal format: the swizzle is a transfer-time thing, and the storage is RGBA8 either way.
+			// GL has no BGRA internal format: the swizzle is a transfer-time thing, and the storage is RGBA8 either way
 		case PixelFormat::BGRA8Unorm: return {.internalFormat = GL_RGBA8, .format = GL_BGRA, .type = GL_UNSIGNED_BYTE};
 		case PixelFormat::BGRA8UnormSrgb: return {.internalFormat = GL_SRGB8_ALPHA8, .format = GL_BGRA, .type = GL_UNSIGNED_BYTE};
 
@@ -78,7 +78,7 @@ u32 ToOpenGl(const CompareFunc compareFunc) {
 u32 ToOpenGl(const CullMode cullMode) {
 	switch (cullMode) {
 		case CullMode::Front: return GL_FRONT;
-		// None names no face: the caller disables culling instead of passing this to glCullFace.
+		// None names no face: the caller disables culling instead of passing this to glCullFace
 		case CullMode::None:
 		case CullMode::Back:
 		default:

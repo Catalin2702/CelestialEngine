@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -32,7 +32,7 @@ namespace CE::Types {
  *			missing on either side.
  *
  *			Never (no outcome passes) and Always (every outcome passes) are the two degenerate ends of that set,
- *			which is why they are 0 and 0b111 rather than extra entries bolted on.
+ *			which is why they are 0 and 0b111 rather than extra entries bolted on
  */
 enum class CompareFunc: u8 {
 	Never = 0,       ///< 0b000 - the test always fails
@@ -47,25 +47,48 @@ enum class CompareFunc: u8 {
 	Always = Less | Greater | Equal, ///< 0b111 - the test always passes (equivalent to no depth test)
 };
 
+/**
+ * @brief The flags set in both
+ * @param x The first set
+ * @param y The second set
+ * @return CompareFunc Their intersection
+ */
 constexpr CompareFunc operator & (CompareFunc x, CompareFunc y) {
 	return static_cast<CompareFunc>(static_cast<u8>(x) & static_cast<u8>(y));
 }
 
+/**
+ * @brief The flags set in either
+ * @param x The first set
+ * @param y The second set
+ * @return CompareFunc Their union
+ */
 constexpr CompareFunc operator | (CompareFunc x, CompareFunc y) {
 	return static_cast<CompareFunc>(static_cast<u8>(x) | static_cast<u8>(y));
 }
 
+/**
+ * @brief The flags set in exactly one
+ * @param x The first set
+ * @param y The second set
+ * @return CompareFunc Their symmetric difference
+ */
 constexpr CompareFunc operator ^ (CompareFunc x, CompareFunc y) {
 	return static_cast<CompareFunc>(static_cast<u8>(x) ^ static_cast<u8>(y));
 }
 
-/// Inverts a compare function: the outcomes that used to fail are the ones that now pass. Never becomes Always,
-/// Less becomes GreaterEqual, and so on. The mask keeps the result inside the three meaningful bits.
+/**
+ * @brief Inverts a compare function: the outcomes that used to fail are the ones that now pass. Never becomes Always,
+ *			Less becomes GreaterEqual, and so on. The mask keeps the result inside the three meaningful bits
+ */
 constexpr CompareFunc operator ~(CompareFunc x) {
 	return static_cast<CompareFunc>(~static_cast<u8>(x) & static_cast<u8>(CompareFunc::Always));
 }
 
-/// Note that this is always false when y is Never: Never is the empty set, so it shares no outcome with anything.
+/**
+ * @brief Note that this is always false when y is Never
+ * @details Never is the empty set, so it shares no outcome with anything
+ */
 constexpr bool HasAnyFlags(const CompareFunc x, const CompareFunc y) {
 	return (x & y) != CompareFunc::Never;
 }
@@ -75,7 +98,7 @@ constexpr bool HasAnyFlags(const CompareFunc x, const CompareFunc y) {
  * @param compareFunc The value to name
  * @return std::string_view The enumerator's name, or "Unknown" for a value outside the enum
  * @details A value outside the eight can only come from casting an out-of-range integer: the three bits are
- *			exhaustive.
+ *			exhaustive
  */
 constexpr std::string_view format_as(const CompareFunc compareFunc) {
 	switch (compareFunc) {
@@ -95,6 +118,12 @@ constexpr std::string_view format_as(const CompareFunc compareFunc) {
 
 template <>
 struct std::formatter<CE::Types::CompareFunc>: std::formatter<std::string_view> {
+	/**
+	 * @brief Formats the CompareFunc as format_as writes it
+	 * @param value The value to format
+	 * @param ctx The format context
+	 * @return auto The output iterator past what was written
+	 */
 	auto format(const CE::Types::CompareFunc value, std::format_context& ctx) const {
 		return std::formatter<std::string_view>::format(format_as(value), ctx);
 	}

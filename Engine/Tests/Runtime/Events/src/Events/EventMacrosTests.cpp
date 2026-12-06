@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Events/Events.hpp>
@@ -19,6 +19,10 @@ namespace {
 // Mock Event Classes for testing
 class TestWindowCloseEvent: public I_Event {
 public:
+	/**
+	 * @brief A window close event, through the macros under test
+	 * @param isMutable Whether a handler may consume it
+	 */
 	explicit TestWindowCloseEvent(const bool isMutable = true): I_Event(isMutable) {}
 
 	EVENT_CLASS_TYPE(WindowClose)
@@ -27,6 +31,10 @@ public:
 
 class TestKeyPressedEvent: public I_Event {
 public:
+	/**
+	 * @brief A key pressed event, through the macros under test
+	 * @param isMutable Whether a handler may consume it
+	 */
 	explicit TestKeyPressedEvent(const bool isMutable = true): I_Event(isMutable) {}
 
 	EVENT_CLASS_TYPE(KeyPressed)
@@ -37,7 +45,7 @@ public:
 
 /**
  * @brief Compilation tests for the event class macros (CelestialEngine/Events/EventMacros.hpp)
- * @details They were in the Define tests while the macros lived in Define, which could not compile them without Events.
+ * @details They were in the Define tests while the macros lived in Define, which could not compile them without Events
  */
 namespace EventMacrosTests {
 
@@ -45,6 +53,9 @@ namespace EventMacrosTests {
 // EVENT_CLASS_TYPE Macro Compilation Tests
 // ============================================================================
 
+/**
+ * @brief Test that EVENT_CLASS_TYPE generates GetStaticType, returning the event's type
+ */
 TEST(EventMacrosTests, EVENT_CLASS_TYPE_Macro_GeneratesStaticMethod) {
 	// Verify that GetStaticType() is callable and returns correct type
 	const auto staticType = TestWindowCloseEvent::GetStaticType();
@@ -57,6 +68,9 @@ TEST(EventMacrosTests, EVENT_CLASS_TYPE_Macro_GeneratesStaticMethod) {
 		"GetStaticType should return EventType");
 }
 
+/**
+ * @brief Test that EVENT_CLASS_TYPE generates a virtual GetEventType, right through a base reference too
+ */
 TEST(EventMacrosTests, EVENT_CLASS_TYPE_Macro_GeneratesVirtualMethod) {
 	// Verify that GetEventType() is virtual and returns correct value
 	const TestWindowCloseEvent event;
@@ -67,6 +81,9 @@ TEST(EventMacrosTests, EVENT_CLASS_TYPE_Macro_GeneratesVirtualMethod) {
 	EXPECT_EQ(basePtr->GetEventType(), EventType::WindowClose);
 }
 
+/**
+ * @brief Test that EVENT_CLASS_TYPE generates GetName, returning the type's name
+ */
 TEST(EventMacrosTests, EVENT_CLASS_TYPE_Macro_GeneratesGetName) {
 	const TestWindowCloseEvent event;
 	EXPECT_STREQ(event.GetName(), "WindowClose");
@@ -79,6 +96,9 @@ TEST(EventMacrosTests, EVENT_CLASS_TYPE_Macro_GeneratesGetName) {
 // EVENT_CLASS_CATEGORY Macro Compilation Tests
 // ============================================================================
 
+/**
+ * @brief Test that EVENT_CLASS_CATEGORY with one category sets exactly that flag
+ */
 TEST(EventMacrosTests, EVENT_CLASS_CATEGORY_Macro_SingleCategory) {
 	const TestWindowCloseEvent event;
 	const auto flags = event.GetCategoryFlags();
@@ -88,6 +108,9 @@ TEST(EventMacrosTests, EVENT_CLASS_CATEGORY_Macro_SingleCategory) {
 	EXPECT_FALSE(HasAnyFlags(flags, EventCategory::EventCategoryInput));
 }
 
+/**
+ * @brief Test that EVENT_CLASS_CATEGORY with several categories sets every one of them
+ */
 TEST(EventMacrosTests, EVENT_CLASS_CATEGORY_Macro_MultipleCategories) {
 	const TestKeyPressedEvent event;
 	const auto flags = event.GetCategoryFlags();
@@ -106,6 +129,9 @@ TEST(EventMacrosTests, EVENT_CLASS_CATEGORY_Macro_MultipleCategories) {
 // Type Trait Tests - Advanced Compile-Time Verification
 // ============================================================================
 
+/**
+ * @brief Test that the macros generate the methods with the signatures I_Event expects
+ */
 TEST(EventMacrosTests, TypeTraits_EventClassHasRequiredMethods) {
 	// Verify that EVENT_CLASS_TYPE macro generates expected method signatures
 

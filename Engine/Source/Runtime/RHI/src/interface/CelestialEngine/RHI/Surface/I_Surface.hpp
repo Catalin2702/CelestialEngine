@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -25,7 +25,7 @@ namespace CE::RHI {
  *			takes: it asks it for the backend's own surface, and reports a clear error when the window has none.
  *
  *			Deliberately empty but polymorphic: the virtual destructor is what makes the dynamic_cast to the backend
- *			surface possible.
+ *			surface possible
  */
 class I_Surface {
 public:

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-23
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/IO/FileSystem/FileSystem.hpp"
@@ -38,7 +38,7 @@ struct MountPoint {
 struct MountTable {
 	std::shared_mutex mutex;
 	// std::less<> makes the lookups heterogeneous: find() takes the std::string_view a VirtualPath holds, without
-	// building a std::string for every resolution.
+	// building a std::string for every resolution
 	std::map<std::string, MountPoint, std::less<>> mounts;
 };
 
@@ -47,13 +47,23 @@ struct ResolvedPath {
 	MountAccess access = MountAccess::ReadOnly;
 };
 
+/**
+ * @brief The mount table, built on first use
+ * @return MountTable& The one table
+ */
 MountTable& Mounts() {
 	// Built on first use rather than at load time: nothing guarantees that a static initialiser elsewhere will not
-	// ask for a file before this translation unit's statics exist.
+	// ask for a file before this translation unit's statics exist
 	static MountTable mountTable;
 	return mountTable;
 }
 
+/**
+ * @brief Turns a virtual path into the native path of its mount, under the table's shared lock
+ * @param virtualPath The virtual path
+ * @return std::expected<ResolvedPath, FileSystemError> The native path and the mount's access, InvalidPath or
+ *			UnknownMount
+ */
 std::expected<ResolvedPath, FileSystemError> Resolve(const std::string_view virtualPath) {
 	const auto parsed = VirtualPath::Parse(virtualPath);
 	if (not parsed) [[unlikely]]
@@ -76,6 +86,12 @@ std::expected<ResolvedPath, FileSystemError> Resolve(const std::string_view virt
 
 #pragma region Errors
 
+/**
+ * @brief Maps a std::error_code from std::filesystem onto the engine's errors
+ * @param error The error
+ * @param fallback What an error with no closer match becomes
+ * @return FileSystemError The engine's error
+ */
 FileSystemError FromErrorCode(const std::error_code& error, const FileSystemError fallback) {
 	if (error == std::errc::no_such_file_or_directory)
 		return FileSystemError::NotFound;
@@ -89,12 +105,14 @@ FileSystemError FromErrorCode(const std::error_code& error, const FileSystemErro
 	return fallback;
 }
 
-/// Answers "is there a regular file here", each way of saying no with its own error.
+/**
+ * @brief Answers "is there a regular file here", each way of saying no with its own error
+ */
 std::expected<void, FileSystemError> CheckRegularFile(const fs::path& path) {
 	std::error_code errorCode;
 	const auto status = fs::status(path, errorCode);
 
-	// A missing file is reported both ways - type not_found and an error_code - so the type is checked first.
+	// A missing file is reported both ways - type not_found and an error_code - so the type is checked first
 	if (status.type() == fs::file_type::not_found)
 		return std::unexpected(FileSystemError::NotFound);
 	if (errorCode) [[unlikely]]
@@ -113,7 +131,7 @@ std::expected<void, FileSystemError> CheckRegularFile(const fs::path& path) {
  * @brief Reads a whole file into a contiguous container of one-byte elements
  * @details std::vector<std::byte> for assets, std::string for text: both sized once from the file's length and filled
  *			by a single read. Reading through std::istreambuf_iterator instead copies one character at a time and grows
- *			the buffer as it goes - fine for an ini file, slow for a 30 MB texture.
+ *			the buffer as it goes - fine for an ini file, slow for a 30 MB texture
  */
 template <typename Container>
 std::expected<Container, FileSystemError> ReadWhole(const std::string_view virtualPath) {
@@ -138,7 +156,7 @@ std::expected<Container, FileSystemError> ReadWhole(const std::string_view virtu
 	stream.read(reinterpret_cast<char*>(content.data()), static_cast<std::streamsize>(content.size()));
 
 	// Shorter than file_size said: the file shrank between the two calls, or the read failed. Either way the content
-	// is not the file, and handing it back as if it were would be worse than an error.
+	// is not the file, and handing it back as if it were would be worse than an error
 	if (stream.gcount() != static_cast<std::streamsize>(content.size())) [[unlikely]]
 		return std::unexpected(FileSystemError::ReadFailed);
 
@@ -150,12 +168,16 @@ std::expected<Container, FileSystemError> ReadWhole(const std::string_view virtu
 #pragma region StandardMounts
 
 // The shipped files, one folder per owner. ce_configure_application puts them there: the two names are a contract with
-// it, not a choice this file can make alone.
+// it, not a choice this file can make alone
 constexpr auto EngineFolderName = "Engine";
 constexpr auto ContentFolderName = "Content";
 
-// Reads an environment variable, returning an empty path when it is unset or empty, so the caller can fall through to
-// the next candidate instead of building a path rooted at nothing.
+/**
+ * @brief Reads an environment variable, returning an empty path when it is unset or empty, so the caller can fall
+ *			through to the next candidate instead of building a path rooted at nothing
+ * @param name The variable
+ * @return fs::path Its value, or an empty path
+ */
 fs::path EnvironmentPath(const char* name) {
 	// Only read during startup, before anything could call setenv concurrently
 	const char* value = std::getenv(name); // NOLINT(concurrency-mt-unsafe)
@@ -168,7 +190,7 @@ fs::path EnvironmentPath(const char* name) {
  * @brief Where the packaging puts the files shipped with the application
  * @details A bundle keeps its executable in Contents/MacOS and its read-only files in Contents/Resources, so the two are
  *			siblings rather than nested; everywhere else the resources sit beside the executable. Normalised so the ".."
- *			is resolved here and never reaches a log line.
+ *			is resolved here and never reaches a log line
  */
 fs::path ResolvePackageDirectory(const fs::path& executableDirectory) {
 #if CE_PLATFORM_MACOS
@@ -182,7 +204,7 @@ fs::path ResolvePackageDirectory(const fs::path& executableDirectory) {
  * @brief The platform's per-user application data directory; empty when there is none
  * @details `~/Library/Application Support` on macOS, `%APPDATA%` on Windows, `$XDG_CONFIG_HOME` (or `~/.config`) on
  *			Linux. Deliberately outside the bundle: writing into `Contents/` breaks the code signature, and the bundle is
- *			often read-only anyway.
+ *			often read-only anyway
  */
 fs::path ResolveUserDataDirectory() {
 #if CE_PLATFORM_MACOS
@@ -208,7 +230,7 @@ fs::path ResolveUserDataDirectory() {
  * @brief The platform's per-user cache directory; empty when there is none
  * @details `~/Library/Caches` on macOS, `%LOCALAPPDATA%` on Windows, `$XDG_CACHE_HOME` (or `~/.cache`) on Linux: the
  *			places backups skip and the system may empty when it runs short of space - which is exactly the contract of
- *			a cache, and the reason it is not a subfolder of the user data directory.
+ *			a cache, and the reason it is not a subfolder of the user data directory
  */
 fs::path ResolveCacheDirectory() {
 #if CE_PLATFORM_MACOS
@@ -228,18 +250,20 @@ fs::path ResolveCacheDirectory() {
 #endif
 }
 
-/// One folder name, so it cannot climb out of the user data directory or land in a subfolder: not empty, not "." or
-/// "..", and none of the separators any of the platforms uses.
+/**
+ * @brief One folder name, so it cannot climb out of the user data directory or land in a subfolder: not empty, not "."
+ *			or "..", and none of the separators any of the platforms uses
+ */
 bool IsValidFolderName(const std::string_view name) {
 	return not name.empty() and name != "." and name != ".." and name.find_first_of("/\\:") == std::string_view::npos;
 }
 
 /**
  * @brief Mounts <base>/<applicationName> read-write under a name, creating it first
- * @details Shared by the two per-user mounts. A failure is logged and the mount skipped, as for the packaged ones.
+ * @details Shared by the two per-user mounts. A failure is logged and the mount skipped, as for the packaged ones
  */
 void MountUserFolder(const std::string_view name, const fs::path& base, const std::string_view applicationName) {
-	// Created before it is mounted: Mount only accepts a directory that exists, and on a first run this one does not.
+	// Created before it is mounted: Mount only accepts a directory that exists, and on a first run this one does not
 	const auto directory = base / applicationName;
 	std::error_code errorCode;
 	fs::create_directories(directory, errorCode);
@@ -254,7 +278,7 @@ void MountUserFolder(const std::string_view name, const fs::path& base, const st
 
 void FileSystem::Initialize(const std::string_view executablePath, const std::string_view applicationName) {
 	// Absolute now, against the working directory as it is at startup: GLFW chdirs into Contents/Resources on macOS,
-	// and a relative argv[0] resolved after that would point somewhere else entirely.
+	// and a relative argv[0] resolved after that would point somewhere else entirely
 	std::error_code error;
 	const auto executableDirectory = executablePath.empty() ? fs::current_path(error) : fs::absolute(fs::path(executablePath), error).parent_path();
 	if (error) [[unlikely]] {
@@ -264,28 +288,28 @@ void FileSystem::Initialize(const std::string_view executablePath, const std::st
 
 	// Two read-only mounts on two sibling folders, so the engine's files and the application's never share a name: an
 	// application cannot replace an engine shader by shipping a file at the same path, and neither has to know what
-	// the other ships.
+	// the other ships
 	const auto packageDirectory = ResolvePackageDirectory(executableDirectory);
 
-	// Braces are load-bearing: the CE_CORE_* macros expand to two statements, so a braceless if would log every time.
+	// Braces are load-bearing: the CE_CORE_* macros expand to two statements, so a braceless if would log every time
 	if (const auto mounted = Mount(ENGINE_MOUNT, packageDirectory / EngineFolderName, MountAccess::ReadOnly); not mounted) [[unlikely]] {
 		CE_CORE_WARN("FileSystem::Initialize: No engine directory for '{}://' ({}).", ENGINE_MOUNT, mounted.error());
 	}
 
-	// An application without content of its own is legitimate (a tool, the first steps of a game): a note, not a warning.
+	// An application without content of its own is legitimate (a tool, the first steps of a game): a note, not a warning
 	if (const auto mounted = Mount(RESOURCES_MOUNT, packageDirectory / ContentFolderName, MountAccess::ReadOnly); not mounted) {
 		CE_CORE_INFO("FileSystem::Initialize: No content directory for '{}://' ({}).", RESOURCES_MOUNT, mounted.error());
 	}
 
 	// The name becomes a folder under the user's data and cache directories: checked first, so a bad one cannot point
-	// the writable mounts outside the folders that belong to this application.
+	// the writable mounts outside the folders that belong to this application
 	if (not IsValidFolderName(applicationName)) [[unlikely]] {
 		CE_CORE_ERROR("FileSystem::Initialize: '{}' cannot name a folder; '{}://' and '{}://' are not mounted.", applicationName, CONFIG_MOUNT, CACHE_MOUNT);
 		return;
 	}
 
 	// No usable home: beside the executable rather than at the root of the drive. It is not writable in every
-	// deployment, but it keeps the mount on a real directory instead of "/<application>".
+	// deployment, but it keeps the mount on a real directory instead of "/<application>"
 	auto userDataDirectory = ResolveUserDataDirectory();
 	if (userDataDirectory.empty()) [[unlikely]] {
 		CE_CORE_WARN("FileSystem::Initialize: No per-user data directory found, falling back to the executable's directory.");
@@ -295,7 +319,7 @@ void FileSystem::Initialize(const std::string_view executablePath, const std::st
 	MountUserFolder(CONFIG_MOUNT, userDataDirectory, applicationName);
 
 	// No cache directory: the temporary one, which has the same contract - the system may empty it - and a cache only
-	// has to outlive the run that wrote it to be worth something.
+	// has to outlive the run that wrote it to be worth something
 	auto cacheDirectory = ResolveCacheDirectory();
 	if (cacheDirectory.empty()) [[unlikely]]
 		cacheDirectory = fs::temp_directory_path(error);
@@ -312,7 +336,7 @@ std::expected<void, FileSystemError> FileSystem::Mount(const std::string_view na
 		return std::unexpected(FileSystemError::InvalidPath);
 
 	// Absolute and normalised once, here, so every resolution afterwards is a plain append - and so a relative
-	// directory cannot silently follow the working directory around.
+	// directory cannot silently follow the working directory around
 	std::error_code errorCode;
 	auto absoluteDirectory = fs::absolute(directory, errorCode).lexically_normal();
 	if (errorCode) [[unlikely]]
@@ -381,7 +405,7 @@ std::expected<void, FileSystemError> FileSystem::WriteBytes(const std::string_vi
 
 	const auto& path = resolved->native;
 
-	// Checked by its outcome, not by the error_code: some standard libraries report "already exists" as a failure.
+	// Checked by its outcome, not by the error_code: some standard libraries report "already exists" as a failure
 	std::error_code errorCode;
 	fs::create_directories(path.parent_path(), errorCode);
 	if (not fs::is_directory(path.parent_path())) [[unlikely]]
@@ -389,7 +413,7 @@ std::expected<void, FileSystemError> FileSystem::WriteBytes(const std::string_vi
 
 	// Written beside the target, then renamed over it. A rename inside one directory replaces the file in one step, so
 	// a crash or a full disk halfway through leaves the old file or the new one - never a truncated mix, which is how a
-	// settings file usually gets lost.
+	// settings file usually gets lost
 	auto temporary = path;
 	temporary += ".tmp";
 
@@ -400,7 +424,7 @@ std::expected<void, FileSystemError> FileSystem::WriteBytes(const std::string_vi
 
 		stream.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
 
-		// close() flushes, and a flush that fails sets the failbit: checked after it, not after write().
+		// close() flushes, and a flush that fails sets the failbit: checked after it, not after write()
 		stream.close();
 		if (not stream) [[unlikely]] {
 			fs::remove(temporary, errorCode);

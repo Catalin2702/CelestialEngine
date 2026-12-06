@@ -4,12 +4,12 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-26
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #version 450
 
-// Interpolated from Vertex.vert's output at the same location.
+// Interpolated from Vertex.vert's output at the same location
 layout (location = 0) in vec4 color;
 
 layout (location = 0) out vec4 outputColor;

@@ -4,10 +4,10 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
-// The Apple umbrellas have to compile with nothing included before them.
+// The Apple umbrellas have to compile with nothing included before them
 #include "CelestialEngine/Native/Platforms/Apple/MetalCpp/MetalCpp.hpp"
 
 #include "CelestialEngine/Native/Platforms/Apple/Apple.hpp"

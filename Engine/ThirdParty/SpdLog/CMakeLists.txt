@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-03
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-02
+# Updated: 2026-12-06
 #
 
 cmake_minimum_required(VERSION 4.1)
@@ -23,7 +23,7 @@ target_link_libraries(CE_Vendor_SpdLog INTERFACE
 )
 
 # Third-party. Every configuration, Dist included: Dist keeps CE_CRITICAL / CE_CORE_CRITICAL and gives them a stderr and
-# a file sink (CelestialEngine/Tools/Log/Log.cpp), so it needs spdlog like the others.
+# a file sink (CelestialEngine/Tools/Log/Log.cpp), so it needs spdlog like the others
 target_link_libraries(CE_Vendor_SpdLog INTERFACE
 	spdlog::spdlog
 )

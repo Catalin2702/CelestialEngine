@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Core/CMD/Window.hpp>
@@ -31,10 +31,16 @@ namespace {
  */
 class WindowCMDTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Initialises the logger
+	 */
 	void SetUp() override {
 		Log::Init();
 	}
 
+	/**
+	 * @brief Shuts the logger down
+	 */
 	void TearDown() override {
 		Log::Shutdown();
 	}
@@ -44,7 +50,7 @@ protected:
 
 /**
  * @brief Test default window properties with no arguments
- * @details The APIs follow the build: the first entry of CE_RENDER_BACKENDS, and the window it pairs with.
+ * @details The APIs follow the build: the first entry of CE_RENDER_BACKENDS, and the window it pairs with
  */
 TEST_F(WindowCMDTest, ParseWindowArgs_NoArguments_ReturnsDefaults) {
 	const char* argv[] = {"program"};
@@ -63,7 +69,7 @@ TEST_F(WindowCMDTest, ParseWindowArgs_NoArguments_ReturnsDefaults) {
 /**
  * @brief Test that the title is no longer an option
  * @details The title is the application's display name (InitFromCommandLine sets it). "--title" / "-t" and their value
- *			are reported as unsupported and skipped, and the options after them are still parsed.
+ *			are reported as unsupported and skipped, and the options after them are still parsed
  */
 TEST_F(WindowCMDTest, ParseWindowArgs_TitleOption_IsIgnored) {
 	const char* argv[] = {
@@ -602,7 +608,7 @@ TEST_F(WindowCMDTest, ParseWindowArgs_UnrecognizedArguments_Ignored) {
 
 namespace {
 
-/// What ParseWindowArgs returned, and what the loggers wrote while it ran.
+/// What ParseWindowArgs returned, and what the loggers wrote while it ran
 struct ParsedWithLog {
 	WindowProps props;
 	std::string log;
@@ -612,7 +618,7 @@ struct ParsedWithLog {
  * @brief Runs ParseWindowArgs capturing stdout, where the Debug/Release loggers write
  * @details Captured at the file-descriptor level (gtest), not with an extra spdlog sink: a sink built in this executable
  *			instantiates spdlog's templates here too, and the second copy of its registry makes the next Log::Init throw
- *			"logger with name 'CoreLogger' already exists".
+ *			"logger with name 'CoreLogger' already exists"
  */
 ParsedWithLog ParseCapturingLog(const int argc, const char* argv[]) {
 	::testing::internal::CaptureStdout();
@@ -621,7 +627,9 @@ ParsedWithLog ParseCapturingLog(const int argc, const char* argv[]) {
 	return {std::move(props), ::testing::internal::GetCapturedStdout()};
 }
 
-/// How many "is not supported" warnings the log holds.
+/**
+ * @brief How many "is not supported" warnings the log holds
+ */
 int UnsupportedWarnings(const std::string_view log) {
 	int count = 0;
 	for (auto at = log.find("is not supported"); at != std::string_view::npos; at = log.find("is not supported", at + 1))
@@ -629,7 +637,9 @@ int UnsupportedWarnings(const std::string_view log) {
 	return count;
 }
 
-/// Whether a warning named this argument as the unsupported one.
+/**
+ * @brief Whether a warning named this argument as the unsupported one
+ */
 bool Reported(const std::string_view log, const std::string_view argument) {
 	return log.contains(std::format("({}) is not supported", argument));
 }
@@ -639,7 +649,7 @@ bool Reported(const std::string_view log, const std::string_view argument) {
 /**
  * @brief Test that the value of an unsupported option is skipped with it
  * @details One warning, for the option: its value is not reported as a second unsupported parameter. The warning is
- *			compiled out in Dist, so there only the parsing after it is checked.
+ *			compiled out in Dist, so there only the parsing after it is checked
  */
 TEST_F(WindowCMDTest, ParseWindowArgs_UnsupportedOption_SkipsItsValue) {
 	const char* argv[] = {"program", "--unknown", "value", "-w", "1024"};
@@ -656,7 +666,7 @@ TEST_F(WindowCMDTest, ParseWindowArgs_UnsupportedOption_SkipsItsValue) {
 
 /**
  * @brief Test that an option right after an unsupported one is not taken for its value
- * @details "-w" starts with '-', so it is parsed as an option: the width is set, whatever the configuration.
+ * @details "-w" starts with '-', so it is parsed as an option: the width is set, whatever the configuration
  */
 TEST_F(WindowCMDTest, ParseWindowArgs_UnsupportedOptionFollowedByAnOption_DoesNotSkipIt) {
 	const char* argv[] = {"program", "--unknown", "-w", "1024"};
@@ -703,7 +713,7 @@ TEST_F(WindowCMDTest, ParseWindowArgs_UnsupportedOptionInLastPosition_IsReported
 
 /**
  * @brief Test that a supported option without its value (last position) is reported and leaves the default
- * @details It takes the unsupported path too: nothing follows it, so nothing is skipped.
+ * @details It takes the unsupported path too: nothing follows it, so nothing is skipped
  */
 TEST_F(WindowCMDTest, ParseWindowArgs_SupportedOptionWithoutValue_IsReportedAsUnsupported) {
 	const char* argv[] = {"program", "-h", "600", "-w"};
@@ -786,7 +796,9 @@ TEST_F(WindowCMDTest, ParseWindowArgs_InvalidRefresh_ThrowsException) {
 
 namespace {
 
-/// Properties for the given pair, everything else at its usual value.
+/**
+ * @brief Properties for the given pair, everything else at its usual value
+ */
 WindowProps PropsFor(const GraphicsApi graphicsApi, const WindowApi windowApi) {
 	return {"Test", 1280, 720, true, 0, graphicsApi, windowApi};
 }
@@ -795,7 +807,7 @@ WindowProps PropsFor(const GraphicsApi graphicsApi, const WindowApi windowApi) {
 
 /**
  * @brief Test that the build's own defaults always pass validation
- * @details What a launch with no arguments depends on, whatever CE_RENDER_BACKENDS selected.
+ * @details What a launch with no arguments depends on, whatever CE_RENDER_BACKENDS selected
  */
 TEST_F(WindowCMDTest, ValidateWindowProps_BuildDefaults_Pass) {
 	const char* argv[] = {"program"};
@@ -815,7 +827,7 @@ TEST_F(WindowCMDTest, ValidateWindowProps_EveryCompiledApiWithItsWindow_Passes) 
 
 /**
  * @brief Test that a graphics API this build lacks is rejected
- * @details Vulkan has no backend yet, so it is missing from every build.
+ * @details Vulkan has no backend yet, so it is missing from every build
  */
 TEST_F(WindowCMDTest, ValidateWindowProps_GraphicsApiNotCompiled_Throws) {
 	EXPECT_THROW(ValidateWindowProps(PropsFor(GraphicsApi::Vulkan, WindowApi::GLFW)), std::runtime_error);
@@ -823,7 +835,7 @@ TEST_F(WindowCMDTest, ValidateWindowProps_GraphicsApiNotCompiled_Throws) {
 
 /**
  * @brief Test that a window API this build lacks is rejected
- * @details Win32 has no backend yet, so it is missing from every build.
+ * @details Win32 has no backend yet, so it is missing from every build
  */
 TEST_F(WindowCMDTest, ValidateWindowProps_WindowApiNotCompiled_Throws) {
 	EXPECT_THROW(ValidateWindowProps(PropsFor(GetDefaultGraphicsApi(), WindowApi::Win32)), std::runtime_error);
@@ -832,7 +844,7 @@ TEST_F(WindowCMDTest, ValidateWindowProps_WindowApiNotCompiled_Throws) {
 #if CE_RENDER_METAL and CE_WINDOW_GLFW
 /**
  * @brief Test that two compiled-in APIs that cannot work together are rejected
- * @details Needs both Metal and GLFW in the build to be meaningful - otherwise one of the earlier checks fires first.
+ * @details Needs both Metal and GLFW in the build to be meaningful - otherwise one of the earlier checks fires first
  */
 TEST_F(WindowCMDTest, ValidateWindowProps_IncompatiblePair_Throws) {
 	EXPECT_THROW(ValidateWindowProps(PropsFor(GraphicsApi::Metal, WindowApi::GLFW)), std::runtime_error);

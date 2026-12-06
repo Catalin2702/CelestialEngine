@@ -8,7 +8,7 @@
 //
 
 // What is the reader's own: the file system behind the work, and the result's type. The queue, the priorities, the
-// cancellation and the main-thread delivery are the job system's, tested in CE_TestsAsync.
+// cancellation and the main-thread delivery are the job system's, tested in CE_TestsAsync
 
 #include <CelestialEngine/Async/Chain/Chain.hpp>
 #include <CelestialEngine/Async/Coroutine/Task.hpp>
@@ -48,16 +48,19 @@ namespace fs = std::filesystem;
 
 namespace {
 
-/// Long enough for a loaded CI machine, short enough that a hang fails the test instead of the job.
+/// Long enough for a loaded CI machine, short enough that a hang fails the test instead of the job
 constexpr auto Timeout = std::chrono::seconds(5);
 
 /**
  * @brief Test fixture for AsyncFileReader
  * @details Every test gets its own temporary directory, mounted read-only as "asynctest" and holding a few small files,
- *			and the MainThreadQueue the completions go to. Each test builds the reader it needs.
+ *			and the MainThreadQueue the completions go to. Each test builds the reader it needs
  */
 class AsyncFileReaderTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Mounts an empty temporary directory of the test's own
+	 */
 	void SetUp() override {
 		const auto* const test = ::testing::UnitTest::GetInstance()->current_test_info();
 		_directory = fs::temp_directory_path() / std::format("CE_AsyncFileReaderTests_{}", test->name());
@@ -70,17 +73,27 @@ protected:
 		ASSERT_TRUE(FileSystem::Mount("asynctest", _directory, MountAccess::ReadOnly).has_value());
 	}
 
+	/**
+	 * @brief Unmounts the directory and removes it
+	 */
 	void TearDown() override {
 		FileSystem::Unmount("asynctest");
 		fs::remove_all(_directory);
 	}
 
+	/**
+	 * @brief Writes a file straight to the directory, bypassing the file system
+	 * @param name The file name
+	 * @param content The content
+	 */
 	void WriteToDisk(const std::string& name, const std::string& content) const {
 		std::ofstream stream(_directory / name, std::ios::binary);
 		stream << content;
 	}
 
-	/// The bytes of a read as text, to compare with what was written.
+	/**
+	 * @brief The bytes of a read as text, to compare with what was written
+	 */
 	static std::string AsText(const ReadBytesResult& result) {
 		return {reinterpret_cast<const char*>(result->data()), result->size()};
 	}
@@ -105,12 +118,18 @@ protected:
 	MainThreadQueue _queue;
 };
 
-// The coroutines take references to the test's own locals, which outlive them; real code takes its parameters by value.
+// The coroutines take references to the test's own locals, which outlive them; real code takes its parameters by value
 
+/**
+ * @brief Awaits a byte read and stores its result
+ */
 Task ReadInto(AsyncFileReader& reader, const std::string path, std::optional<ReadBytesResult>& received) {
 	received = co_await reader.AsyncReadBytes(path, JobPriority::Normal);
 }
 
+/**
+ * @brief Awaits a text read and stores its result
+ */
 Task ReadTextInto(AsyncFileReader& reader, const std::string path, std::optional<ReadTextResult>& received) {
 	received = co_await reader.AsyncReadText(path, JobPriority::Normal);
 }
@@ -126,7 +145,9 @@ Task ReadAndMeasure(AsyncFileReader& reader, JobSystem& jobs, const std::string 
 		.Then(jobs, [](const std::vector<std::byte>& bytes) { return bytes.size(); });
 }
 
-/// Makes the read, then overwrites the string it was made from, and only then awaits it.
+/**
+ * @brief Makes the read, then overwrites the string it was made from, and only then awaits it
+ */
 Task ReadAfterOverwritingThePath(AsyncFileReader& reader, std::optional<ReadBytesResult>& received) {
 	std::string path = "asynctest://B.txt";
 	auto read = reader.AsyncReadBytes(path, JobPriority::Normal);
@@ -173,7 +194,7 @@ TEST_F(AsyncFileReaderTest, Read_MissingFile_DeliversNotFound) {
 
 /**
  * @brief Test that the reader keeps its own copy of the path: the caller's string may be gone before a worker reads
- * @details Paused, so the worker gets to the read only after the string the view pointed at has been overwritten.
+ * @details Paused, so the worker gets to the read only after the string the view pointed at has been overwritten
  */
 TEST_F(AsyncFileReaderTest, Read_CopiesThePath) {
 	AsyncFileReader reader{1, _queue};
@@ -312,7 +333,7 @@ TEST_F(AsyncFileReaderTest, AwaitRead_CopiesThePath) {
 
 /**
  * @brief Test that destroying the task while it waits cancels the read: nothing is delivered
- * @details Paused, so the read is still waiting when the task goes.
+ * @details Paused, so the read is still waiting when the task goes
  */
 TEST_F(AsyncFileReaderTest, AwaitRead_CancelledTask_CancelsTheRead) {
 	AsyncFileReader reader{1, _queue};

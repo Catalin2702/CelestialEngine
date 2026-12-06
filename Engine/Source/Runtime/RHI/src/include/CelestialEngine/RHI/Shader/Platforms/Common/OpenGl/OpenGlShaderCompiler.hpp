@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-05-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -34,7 +34,7 @@ public:
 	 * @param type The shader stage to compile (vertex, fragment, ...)
 	 * @return u32 The OpenGL shader object id, or 0 on compilation failure
 	 * @details Compilation errors are logged; the caller owns the returned shader object and must delete it
-	 *			(or attach it to a program) once linked.
+	 *			(or attach it to a program) once linked
 	 */
 	static u32 Compile(const char* shader, Types::ShaderType type);
 };

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -37,11 +37,13 @@ struct CE_RHI_API BlendState {
 	Types::BlendFactor destinationColor = Types::BlendFactor::OneMinusSrcAlpha;
 
 	/// The alpha channel is blended separately: reusing the colour factors would multiply the incoming alpha by
-	/// itself, which is why straight alpha blending wants One / OneMinusSrcAlpha here.
+	/// itself, which is why straight alpha blending wants One / OneMinusSrcAlpha here
 	Types::BlendFactor sourceAlpha = Types::BlendFactor::One;
 	Types::BlendFactor destinationAlpha = Types::BlendFactor::OneMinusSrcAlpha;
 
-	/// Checks the two destination slots against the one factor no API accepts on that side.
+	/**
+	 * @brief Checks the two destination slots against the one factor no API accepts on that side
+	 */
 	[[nodiscard]] bool HasValidDestinationFactors() const {
 		return Types::IsValidDestinationFactor(destinationColor) and Types::IsValidDestinationFactor(destinationAlpha);
 	}
@@ -55,13 +57,13 @@ struct CE_RHI_API RenderTargetFormats {
 
 struct CE_RHI_API PipelineDescriptor {
 	/// Shared, not owned: one module compiled once can back several pipelines, and the pipeline must keep it alive
-	/// for as long as it might be relinked.
+	/// for as long as it might be relinked
 	std::shared_ptr<I_ShaderModule> vertexShader;
 	std::shared_ptr<I_ShaderModule> fragmentShader;
 
 	/// Describes how the vertex buffers feed the vertex stage. Backends that compile the layout into the pipeline turn
 	/// this into their own vertex descriptor; those that cannot separate format from buffers use it only to validate
-	/// what the encoder is handed.
+	/// what the encoder is handed
 	BufferLayout vertexLayout;
 
 	Types::PrimitiveTopology topology = Types::PrimitiveTopology::TriangleList;

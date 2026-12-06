@@ -4,13 +4,13 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 /**
  * @file RunLoop.hpp
  * @brief Umbrella header for the RunLoop sub-module of Core
- * @details One include for the run loop interface and the paced loop that implements it.
+ * @details One include for the run loop interface and the paced loop that implements it
  */
 
 #pragma once

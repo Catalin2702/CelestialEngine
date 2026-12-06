@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include <CelestialEngine/Core/Config/Config.hpp>
@@ -30,10 +30,13 @@ namespace {
 
 /**
  * @brief Test fixture for Config tests
- * @details Config is process-wide state, so each test starts by writing a known configuration.
+ * @details Config is process-wide state, so each test starts by writing a known configuration
  */
 class ConfigTest: public ::testing::Test {
 protected:
+	/**
+	 * @brief Stores known window properties, so each test starts from the same configuration
+	 */
 	void SetUp() override {
 		Config::SetWindowProps(WindowProps{"ConfigTest", 800, 600, false, 0, GraphicsApi::OpenGL, WindowApi::GLFW});
 	}
@@ -76,7 +79,7 @@ TEST_F(ConfigTest, SetWindowProps_OverwritesPreviousProperties) {
 /**
  * @brief Test that GetWindowProps hands out a copy, never a view of the stored properties
  * @details A reference would outlive the lock that guarded it. The copy also means a later write does not change what
- *			was already read.
+ *			was already read
  */
 TEST_F(ConfigTest, GetWindowProps_ReturnsACopy) {
 	static_assert(std::is_same_v<decltype(Config::GetWindowProps()), WindowProps>,
@@ -147,7 +150,7 @@ TEST_F(ConfigTest, UpdateWindowProps_ForwardsRvalueCallables) {
 /**
  * @brief Test that concurrent read-modify-writes through UpdateWindowProps lose no update
  * @details Each thread increments the width many times. Done as GetWindowProps + SetWindowProps, two threads could
- *			read the same value and both write value + 1; under UpdateWindowProps' single lock every increment lands.
+ *			read the same value and both write value + 1; under UpdateWindowProps' single lock every increment lands
  */
 TEST_F(ConfigTest, UpdateWindowProps_ConcurrentIncrements_NoneLost) {
 	Config::UpdateWindowProps([](WindowProps& props) { props.width = 0; });
@@ -172,11 +175,11 @@ TEST_F(ConfigTest, UpdateWindowProps_ConcurrentIncrements_NoneLost) {
  * @brief Test that readers running beside a writer always see a whole configuration, never half of one
  * @details The writer alternates between two configurations whose fields all agree with each other (the title encodes
  *			the width). A reader that copied while a write was halfway through would see a title from one and a width
- *			from the other. Run under ThreadSanitizer, this is also the test that reports a missing lock.
+ *			from the other. Run under ThreadSanitizer, this is also the test that reports a missing lock
  */
 TEST_F(ConfigTest, GetWindowProps_ConcurrentWithWrites_SeesConsistentProps) {
 	const std::array configurations{
-		// Titles longer than the small-string buffer, so a torn read of the string itself would be caught too.
+		// Titles longer than the small-string buffer, so a torn read of the string itself would be caught too
 		WindowProps{"Configuration with width 640, long enough to live on the heap", 640, 480, false, 0, GraphicsApi::OpenGL, WindowApi::GLFW},
 		WindowProps{"Configuration with width 1920, long enough to live on the heap", 1920, 1080, true, 0, GraphicsApi::Metal, WindowApi::Cocoa},
 	};

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/RHI/Shader/Platforms/Mac/Metal/MetalShaderModule.hpp"
@@ -23,14 +23,14 @@ namespace CE::RHI {
 
 namespace {
 
-/// What every entry point of the shader library ends with, so a function reads as one at a glance in a capture.
+/// What every entry point of the shader library ends with, so a function reads as one at a glance in a capture
 constexpr auto EntryPointSuffix = "Main";
 
 /**
  * @brief Resolves the engine's name for a shader into the library function that implements it
  * @details The whole convention: the name in the language's own casing, plus the suffix - "CompositeVertex" becomes
  *			"compositeVertexMain". It lives here because it is the Metal answer to "where is this shader"; the caller
- *			states a name and knows nothing of the library or what its functions are called.
+ *			states a name and knows nothing of the library or what its functions are called
  */
 std::string ResolveEntryPoint(const std::string_view name) {
 	std::string entryPoint(name);
@@ -43,7 +43,7 @@ std::string ResolveEntryPoint(const std::string_view name) {
 
 MetalShaderModule::MetalShaderModule(const MetalShaderLibrary& library, const ShaderModuleDescriptor& descriptor):
 	_stage(descriptor.stage) {
-	// Owned, not a view: it feeds std::format calls that outlive the ternary's temporaries.
+	// Owned, not a view: it feeds std::format calls that outlive the ternary's temporaries
 	const std::string name(descriptor.name);
 
 	if (not Types::IsShaderTypeSupported(Types::GraphicsApi::Metal, descriptor.stage)) [[unlikely]] {
@@ -68,13 +68,13 @@ MetalShaderModule::MetalShaderModule(const MetalShaderLibrary& library, const Sh
 	}
 
 	// The library hands out non-owning pointers and releases them in its own destructor; retaining decouples the two
-	// lifetimes, so a module outliving the library it came from stays usable.
+	// lifetimes, so a module outliving the library it came from stays usable
 	_function = function->retain();
 }
 
 MetalShaderModule::MetalShaderModule(MetalShaderModule&& other) noexcept:
 	_entryPoint(std::move(other._entryPoint)), _function(other._function), _stage(other._stage) {
-	// The moved-from module must forget the function, otherwise its destructor releases the one we just took.
+	// The moved-from module must forget the function, otherwise its destructor releases the one we just took
 	other._function = nullptr;
 	other._stage = Types::ShaderType::None;
 }

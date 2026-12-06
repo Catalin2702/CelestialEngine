@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-24
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-30
+# Updated: 2026-12-06
 #
 
 enable_testing()
@@ -44,7 +44,7 @@ set_target_properties(CE_TestsRHI PROPERTIES
 )
 
 # Modules: CE_RHI alone - not CE_Core - so these tests also prove the RHI builds and links without the rest of the
-# engine above it. CE_Tools for the logger ViewportTests starts.
+# engine above it. CE_Tools for the logger ViewportTests starts
 target_link_libraries(CE_TestsRHI PRIVATE
 	CE_Config
 	CE_TestConfig
@@ -53,7 +53,7 @@ target_link_libraries(CE_TestsRHI PRIVATE
 	CE_Vendor_SpdLog
 )
 
-# glad is private to CE_RHI; the conversion tests compare against the GL constants themselves.
+# glad is private to CE_RHI; the conversion tests compare against the GL constants themselves
 if (CE_RENDER_OPENGL)
 	target_link_libraries(CE_TestsRHI PRIVATE
 		CE_Vendor_Glad
@@ -66,7 +66,7 @@ target_link_libraries(CE_TestsRHI PRIVATE
 )
 
 # The reflection tests read what CE_ShaderCompiler generated (Engine/Shaders): built first, and found where Engine/Shaders
-# put it.
+# put it
 add_dependencies(CE_TestsRHI
 	CE_Shaders
 )
