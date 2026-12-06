@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -161,16 +161,16 @@ public:
 	[[nodiscard]] I_EventHubDispatcher& GetEventHubDispatcher() { return *_dispatcher; }
 
 	// Declared, not included, here: Core's public headers include neither Async nor IO, and a client that calls these
-	// already has both through CE_Engine.
+	// already has both through CE_Engine
 
-	/// The queue the main thread drains at the start of every Tick: where every completion lands, and where anything
-	/// else meant for the main thread can be posted from any thread.
+	/// The queue the main thread drains twice a Tick, at its start and after the present: where every completion lands,
+	/// and where anything else meant for the main thread can be posted from any thread
 	[[nodiscard]] Async::MainThreadQueue& GetMainThreadQueue() { return *_mainThreadQueue; }
 
-	/// The workers for computation - decoding, building data - whose completions run at the start of every Tick.
+	/// The workers for computation - decoding, building data - whose completions run in the next Drain of the Tick
 	[[nodiscard]] Async::JobSystem& GetJobSystem() { return *_jobSystem; }
 
-	/// Reads files on threads of its own, so a wait on the disk never holds the job system's workers.
+	/// Reads files on threads of its own, so a wait on the disk never holds the job system's workers
 	[[nodiscard]] IO::AsyncFileReader& GetFileReader() { return *_fileReader; }
 
 	[[nodiscard]] static Application& Get();
@@ -257,9 +257,7 @@ private:
 	///			 it might still hold - goes before the device that created it.
 	std::unique_ptr<I_ApplicationClient> _client;
 
-	/// @brief Where the workers of the two below post their completions; drained at the start of Tick.
-	/// @details Declared before them on purpose: destroyed after them, so it is still there while their workers finish
-	///			 the job they are running - and post its completion - before being joined.
+	/// @brief Where the workers of the two below post their completions; drained at the start of Tick and after the present
 	std::unique_ptr<Async::MainThreadQueue> _mainThreadQueue;
 	std::unique_ptr<Async::JobSystem> _jobSystem; ///< The computation workers, see GetJobSystem
 	std::unique_ptr<IO::AsyncFileReader> _fileReader; ///< The reading workers, see GetFileReader
@@ -272,15 +270,15 @@ private:
 	LayerStack _layerStack; ///< Stack of layers and overlays
 
 	/// @brief Set by InitImguiLayer when it is called before the renderer exists - the normal case, since the
-	///		   constructor asks for the overlay (when the client's specification wants one) before the platform is up.
+	///		   constructor asks for the overlay (when the client's specification wants one) before the platform is up
 	bool _imguiLayerRequested = false;
 
-	/// @brief True between the client's OnInit and its OnShutdown, so OnShutdown runs once, and only after an OnInit.
+	/// @brief True between the client's OnInit and its OnShutdown, so OnShutdown runs once, and only after an OnInit
 	bool _clientInitialized = false;
 
-	/// @brief True once End() has torn the application down, so a second call does nothing.
+	/// @brief True once End() has torn the application down, so a second call does nothing
 	/// @details Not derived from the run loop: End() runs precisely because the loop has already stopped, so asking
-	///			 the loop whether it is running would make the first call the one that gets skipped.
+	///			 the loop whether it is running would make the first call the one that gets skipped
 	bool _ended = false;
 };
 

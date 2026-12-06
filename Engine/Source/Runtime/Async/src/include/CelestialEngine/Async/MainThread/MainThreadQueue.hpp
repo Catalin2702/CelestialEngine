@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -28,7 +28,7 @@ namespace CE::Async {
  * @brief Functions posted from any thread, run on the thread that drains the queue - the main one
  * @details The way back from a worker: what a job's result is for - creating a texture, touching a layer - belongs to the
  *			main thread, where the graphics context is current and nothing needs a lock. A worker posts it here, and the
- *			application drains the queue once a frame, at the start of Tick.
+ *			application drains the queue twice a frame: at the start of Tick, and again after the present.
  *
  *			Destroying the queue drops whatever is still in it without calling it.
  */

@@ -44,7 +44,7 @@ concept CompletionFor = (std::is_void_v<Result> and std::invocable<Completion&>)
  * @class JobSystem
  * @brief Runs work on a fixed set of worker threads and hands the results back on the main thread
  * @details Submit queues a job and returns at once. A worker takes the most urgent waiting job and runs its work; the
- *			result goes, with the completion, to the MainThreadQueue, which the application drains once a frame. So the
+ *			result goes, with the completion, to the MainThreadQueue, which the application drains twice a frame. So the
  *			slow part runs away from the frame, while everything the completion does happens on the thread that owns
  *			the objects it touches, with no lock of its own.
  *
