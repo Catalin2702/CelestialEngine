@@ -24,11 +24,15 @@
 #include <stop_token>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 
 namespace CE::Async {
 
 class JobSystem;
+
+template <typename Result>
+class Chain;
 
 namespace Detail {
 
@@ -72,6 +76,9 @@ inline constexpr bool KeepsError<std::expected<Value, Other>, Error> = std::same
  */
 template <typename Result>
 concept ExpectedResult = Detail::IsExpected<Result> and not std::is_void_v<typename Result::value_type>;
+
+template <typename Result>
+[[nodiscard]] Chain<std::vector<Result>> WhenAll(std::vector<Chain<Result>> chains);
 
 /**
  * @class Chain
@@ -220,6 +227,10 @@ public:
 			return std::move(chain).Start(std::move(completion));
 		}};
 	}
+
+private:
+	template <typename Other>
+	friend Chain<std::vector<Other>> WhenAll(std::vector<Chain<Other>> chains);
 
 private:
 	std::reference_wrapper<MainThreadQueue> _mainThreadQueue;
