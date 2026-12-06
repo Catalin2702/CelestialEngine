@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Core/Application/Application.hpp"
@@ -210,6 +210,11 @@ void Application::Tick(const f32 deltaTime) {
 		_RenderFrame(deltaTime);
 		_renderer->EndFrame();
 	}
+
+	// Again once the frame is presented: what finished while it was being built - during the wait for the drawable, the
+	// recording, the present - runs now instead of a whole frame later. A coroutine that awaits twice gets twice the
+	// benefit, and its texture shows up in the very next frame.
+	_mainThreadQueue->Drain();
 
 	// Clear this frame's input transitions BEFORE pumping: the events drained below belong to the next frame, so they
 	// have to land on a clean transition state.
