@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/Async/Job/JobSystem.hpp"
@@ -43,6 +43,21 @@ JobHandle JobSystem::_Enqueue(const JobPriority priority, Job job) {
 	_wakeUp.notify_one();
 
 	return JobHandle{std::move(source)};
+}
+void JobSystem::_Enqueue(const JobPriority priority, std::stop_token stopToken, Job job) {
+	{
+		const std::scoped_lock lock{_mutex};
+		_queue.push_back({
+			.priority = priority,
+			.sequence = _nextSequence++,
+			.stopToken = std::move(stopToken),
+			.job = std::move(job)
+		});
+		std::ranges::push_heap(_queue, ServedAfter{});
+	}
+
+	// After the lock is released, so the worker that wakes does not block straight away on the mutex we still hold.
+	_wakeUp.notify_one();
 }
 
 void JobSystem::Pause() {

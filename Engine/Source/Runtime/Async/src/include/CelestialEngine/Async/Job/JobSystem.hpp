@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -14,6 +14,7 @@
 
 #include "JobHandle.hpp"
 #include "JobPriority.hpp"
+#include "CelestialEngine/Async/Chain/Chain.hpp"
 #include "CelestialEngine/Async/Coroutine/Awaiter.hpp"
 #include "CelestialEngine/Async/MainThread/MainThreadQueue.hpp"
 #include "CelestialEngine/Define/DynamicLinker.hpp"
@@ -120,6 +121,27 @@ public:
 	}
 
 	/**
+	 * @brief The first step of a Chain: work for a worker of this system, not started yet
+	 * @param priority Where every step of the chain goes among the waiting jobs
+	 * @param work As for Submit: run on a worker, so it must capture by value what it reads, and never `this`
+	 * @return Chain A chain of one step: add more with Then and Catch, start it with Start or co_await. The system must
+	 *		   outlive the chain's start, as it must outlive any job.
+	 */
+	template <std::invocable Work>
+	[[nodiscard]] Chain<std::invoke_result_t<Work&>> Defer(const JobPriority priority, Work work) {
+		using Result = std::invoke_result_t<Work&>;
+
+		return Chain<Result>{_mainThreadQueue.get(), priority,
+			[this, priority, work = std::move(work)](const std::stop_token& stopToken, typename Chain<Result>::Next next) mutable {
+				// The chain's token, not one of the job's own: cancelling the chain skips this step as well.
+				_Enqueue(priority, stopToken, [work = std::move(work), next = std::move(next)](const std::stop_token&) mutable {
+					next(work());
+				});
+			}
+		};
+	}
+
+	/**
 	 * @brief Stops the workers from starting new jobs; the ones already running finish
 	 * @details For queueing a batch: while paused the jobs only pile up, and on Resume the workers take them in
 	 *			priority order - instead of the first one in the batch starting before the urgent ones arrived.
@@ -158,6 +180,8 @@ private:
 private:
 	/// The non-template half of Submit: queues the job and gives back its handle.
 	JobHandle _Enqueue(JobPriority priority, Job job);
+
+	void _Enqueue(JobPriority priority, std::stop_token stopToken, Job job);
 
 	/// One worker's life: wait for a job, run it - until the system stops it.
 	void _WorkerLoop(const std::stop_token& stopToken);
