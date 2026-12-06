@@ -23,7 +23,7 @@ Umbrella: `<CelestialEngine/IO/IO.hpp>`.
 | `IO/FileSystem/FileSystem.hpp` | `Initialize`, `Mount` / `Unmount` / `IsMounted`, `Exists`, `ReadBytes` / `ReadText`, `WriteBytes` / `WriteText` (atomic writes), `ToNativePath`. |
 | `IO/FileSystem/VirtualPath.hpp` | Parsing and composing virtual paths. |
 | `IO/FileSystem/FileSystemError.hpp` | The errors, returned as `std::expected<T, FileSystemError>`. |
-| `IO/Async/AsyncFileReader.hpp` | `AsyncFileReader(threads, MainThreadQueue&)`: `ReadBytes(virtualPath, priority, completion)` and `ReadText(...)` read on a `JobSystem` of its own and deliver the result (`ReadBytesResult`, `ReadTextResult`) on the main thread; they return an `Async::JobHandle`. `AsyncReadBytes(virtualPath, priority)` / `AsyncReadText(...)` are the same reads for a coroutine: `co_await` them for the result (an `Async::Awaiter`; the path is copied, the read starts when awaited). `Pause`, `Resume`, `GetPendingCount`. |
+| `IO/Async/AsyncFileReader.hpp` | `AsyncFileReader(threads, MainThreadQueue&)`: `ReadBytes(virtualPath, priority, completion)` and `ReadText(...)` read on a `JobSystem` of its own and deliver the result (`ReadBytesResult`, `ReadTextResult`) on the main thread; they return an `Async::JobHandle`. `AsyncReadBytes(virtualPath, priority)` / `AsyncReadText(...)` are the same reads for a coroutine: `co_await` them for the result (an `Async::Awaiter`; the path is copied, the read starts when awaited). `DeferReadBytes(virtualPath, priority)` / `DeferReadText(...)` are the read as the first step of an `Async::Chain`: add `Then` steps on another job system (`co_await reader.DeferReadBytes(path, priority).Then(jobs, decode)`) and only the last result comes back to the main thread. `Pause`, `Resume`, `GetPendingCount`. |
 
 ## Usage rules
 
@@ -31,7 +31,8 @@ Umbrella: `<CelestialEngine/IO/IO.hpp>`.
 - `ToNativePath` is only for APIs that open the file themselves (Metal's library loader, ImGui's ini).
 - The asynchronous reader uses threads of its own, so a slow disk never holds the compute workers.
 - The completion forms stay public: they start reads in parallel (one `JobHandle` each) and serve code that is not a
-  coroutine; the awaitable forms read best inside a chain of steps.
+  coroutine; the awaitable forms read best inside a chain of steps; the `Defer` forms when the read is followed by
+  work that needs no main thread (a decode).
 
 ## Dependencies
 

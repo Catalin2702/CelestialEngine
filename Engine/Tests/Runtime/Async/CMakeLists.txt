@@ -4,13 +4,17 @@
 # Created by: Catalin Chirosca
 # Created: 2026-12-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-03
+# Updated: 2026-12-06
 #
 
 enable_testing()
 
 set(SOURCES
 	src/AsyncHeadersTests.cpp
+
+	# Chain
+	src/Async/Chain/ChainTests.cpp
+	src/Async/Chain/WhenAllTests.cpp
 
 	# Coroutine
 	src/Async/Coroutine/AwaiterTests.cpp

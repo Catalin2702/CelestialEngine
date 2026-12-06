@@ -4,30 +4,36 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-03
+// Updated: 2026-12-06
 //
 
 // What is the reader's own: the file system behind the work, and the result's type. The queue, the priorities, the
 // cancellation and the main-thread delivery are the job system's, tested in CE_TestsAsync.
 
+#include <CelestialEngine/Async/Chain/Chain.hpp>
 #include <CelestialEngine/Async/Coroutine/Task.hpp>
+#include <CelestialEngine/Async/Job/JobSystem.hpp>
 #include <CelestialEngine/IO/Async/AsyncFileReader.hpp>
 #include <CelestialEngine/IO/FileSystem/FileSystem.hpp>
 
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstddef>
+#include <expected>
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
 
 using CE::Async::JobHandle;
+using CE::Async::JobSystem;
 using CE::Async::JobPriority;
 using CE::Async::MainThreadQueue;
 using CE::Async::Task;
@@ -107,6 +113,17 @@ Task ReadInto(AsyncFileReader& reader, const std::string path, std::optional<Rea
 
 Task ReadTextInto(AsyncFileReader& reader, const std::string path, std::optional<ReadTextResult>& received) {
 	received = co_await reader.AsyncReadText(path, JobPriority::Normal);
+}
+
+/// What a read chain makes of the file on the job system: its size, as a stand-in for a decode
+using SizeResult = std::expected<std::size_t, FileSystemError>;
+
+/**
+ * @brief Reads, then measures on the job system: the engine's read -> decode, in one co_await
+ */
+Task ReadAndMeasure(AsyncFileReader& reader, JobSystem& jobs, const std::string path, std::optional<SizeResult>& received) {
+	received = co_await reader.DeferReadBytes(path, JobPriority::Normal)
+		.Then(jobs, [](const std::vector<std::byte>& bytes) { return bytes.size(); });
 }
 
 /// Makes the read, then overwrites the string it was made from, and only then awaits it.
@@ -326,4 +343,67 @@ TEST_F(AsyncFileReaderTest, AwaitReadText_DeliversTheText) {
 	ASSERT_TRUE(received->has_value());
 	EXPECT_EQ(**received, "A.txt");
 	EXPECT_TRUE(task.IsDone());
+}
+
+/**
+ * @brief Test that a read chain hands the bytes to the next step on the job system, and only the result comes back
+ */
+TEST_F(AsyncFileReaderTest, DeferRead_ThenStep_DeliversItsResult) {
+	AsyncFileReader reader{1, _queue};
+	JobSystem jobs{1, _queue};
+
+	std::optional<SizeResult> received;
+	const Task task = ReadAndMeasure(reader, jobs, "asynctest://C.txt", received);
+
+	ASSERT_TRUE(DrainUntil([&] { return received.has_value(); }));
+	ASSERT_TRUE(received->has_value());
+	EXPECT_EQ(**received, std::string_view{"C.txt"}.size());
+}
+
+/**
+ * @brief Test that a read that fails skips the steps after it: the chain gives FileSystem's own error
+ */
+TEST_F(AsyncFileReaderTest, DeferRead_MissingFile_SkipsTheSteps) {
+	AsyncFileReader reader{1, _queue};
+	JobSystem jobs{1, _queue};
+
+	std::optional<SizeResult> received;
+	const Task task = ReadAndMeasure(reader, jobs, "asynctest://Missing.txt", received);
+
+	ASSERT_TRUE(DrainUntil([&] { return received.has_value(); }));
+	ASSERT_FALSE(received->has_value());
+	EXPECT_EQ(received->error(), FileSystemError::NotFound);
+}
+
+/**
+ * @brief Test that the chain keeps its own copy of the path, from when it is built to when it starts
+ */
+TEST_F(AsyncFileReaderTest, DeferRead_CopiesThePath) {
+	AsyncFileReader reader{1, _queue};
+
+	std::string path = "asynctest://B.txt";
+	auto chain = reader.DeferReadBytes(path, JobPriority::Normal);
+	path.assign(path.size(), 'x');
+
+	std::optional<ReadBytesResult> received;
+	const JobHandle handle = std::move(chain).Start([&](ReadBytesResult result) { received = std::move(result); });
+
+	ASSERT_TRUE(DrainUntil([&] { return received.has_value(); }));
+	ASSERT_TRUE(received->has_value());
+	EXPECT_EQ(AsText(*received), "B.txt");
+}
+
+/**
+ * @brief Test that a text read chain gives the whole file as a string
+ */
+TEST_F(AsyncFileReaderTest, DeferReadText_DeliversTheText) {
+	AsyncFileReader reader{1, _queue};
+
+	std::optional<ReadTextResult> received;
+	const JobHandle handle = reader.DeferReadText("asynctest://A.txt", JobPriority::Normal)
+		.Start([&](ReadTextResult result) { received = std::move(result); });
+
+	ASSERT_TRUE(DrainUntil([&] { return received.has_value(); }));
+	ASSERT_TRUE(received->has_value());
+	EXPECT_EQ(**received, "A.txt");
 }
