@@ -165,12 +165,15 @@ public:
 
 	/// The queue the main thread drains twice a Tick, at its start and after the present: where every completion lands,
 	/// and where anything else meant for the main thread can be posted from any thread
+	[[nodiscard]] const Async::MainThreadQueue& GetMainThreadQueue() const { return *_mainThreadQueue; }
 	[[nodiscard]] Async::MainThreadQueue& GetMainThreadQueue() { return *_mainThreadQueue; }
 
 	/// The workers for computation - decoding, building data - whose completions run in the next Drain of the Tick
+	[[nodiscard]] const Async::JobSystem& GetJobSystem() const { return *_jobSystem; }
 	[[nodiscard]] Async::JobSystem& GetJobSystem() { return *_jobSystem; }
 
 	/// Reads files on threads of its own, so a wait on the disk never holds the job system's workers
+	[[nodiscard]] const IO::AsyncFileReader& GetFileReader() const { return *_fileReader; }
 	[[nodiscard]] IO::AsyncFileReader& GetFileReader() { return *_fileReader; }
 
 	[[nodiscard]] static Application& Get();
