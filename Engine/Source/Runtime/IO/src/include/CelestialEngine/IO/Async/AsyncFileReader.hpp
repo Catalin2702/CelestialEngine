@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-03
+// Updated: 2026-12-06
 //
 
 #pragma once
@@ -12,6 +12,7 @@
 #ifndef CE_IO_ASYNC_ASYNCFILEREADER_HPP
 #define CE_IO_ASYNC_ASYNCFILEREADER_HPP
 
+#include "CelestialEngine/Async/Chain/Chain.hpp"
 #include "CelestialEngine/Async/Coroutine/Awaiter.hpp"
 #include "CelestialEngine/Async/Job/JobHandle.hpp"
 #include "CelestialEngine/Async/Job/JobPriority.hpp"
@@ -89,6 +90,16 @@ public:
 			return ReadText(path, priority, std::move(completion));
 		}};
 	}
+
+	/**
+	 * @brief A read as the first step of a chain: add Then steps - a decode on the job system - and start it once
+	 * @param virtualPath The file, as FileSystem names it; copied, so the string may go away before the read starts
+	 * @param priority Where the read, and every later step of the chain, goes among the waiting jobs
+	 * @return Async::Chain The read, not started yet: Start or co_await starts it
+	 */
+	[[nodiscard]] Async::Chain<ReadBytesResult> DeferReadBytes(std::string_view virtualPath, Async::JobPriority priority);
+
+	[[nodiscard]] Async::Chain<ReadTextResult> DeferReadText(std::string_view virtualPath, Async::JobPriority priority);
 
 	/// As JobSystem::Pause: reads only pile up, to be taken in priority order on Resume
 	void Pause() { _jobSystem.Pause(); }

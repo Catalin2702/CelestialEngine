@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-03
+// Updated: 2026-12-06
 //
 
 #include "CelestialEngine/IO/Async/AsyncFileReader.hpp"
@@ -37,6 +37,13 @@ Async::JobHandle AsyncFileReader::ReadText(std::string_view virtualPath, Async::
 		[path = std::string(virtualPath)]{return FileSystem::ReadText(path); },
 		std::move(completion)
 	);
+}
+Async::Chain<ReadBytesResult> AsyncFileReader::DeferReadBytes(const std::string_view virtualPath, const Async::JobPriority priority) {
+	// Copied for the same reason as in ReadBytes, and earlier still: a chain may be started long after it is built.
+	return _jobSystem.Defer(priority, [path = std::string(virtualPath)] { return FileSystem::ReadBytes(path); });
+}
+Async::Chain<ReadTextResult> AsyncFileReader::DeferReadText(const std::string_view virtualPath, const Async::JobPriority priority) {
+	return _jobSystem.Defer(priority, [path = std::string(virtualPath)] { return FileSystem::ReadText(path); });
 }
 
 }
