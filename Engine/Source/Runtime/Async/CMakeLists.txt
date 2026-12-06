@@ -4,10 +4,15 @@
 # Created by: Catalin Chirosca
 # Created: 2026-12-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-03
+# Updated: 2026-12-06
 #
 
 # region Headers
+
+set(CHAIN_HEADERS
+	src/include/CelestialEngine/Async/Chain/Chain.hpp
+	src/include/CelestialEngine/Async/Chain/WhenAll.hpp
+)
 
 set(COROUTINE_HEADERS
 	src/include/CelestialEngine/Async/Coroutine/Awaiter.hpp
@@ -26,6 +31,7 @@ set(MAINTHREAD_HEADERS
 )
 
 set(HEADERS
+	${CHAIN_HEADERS}
 	${COROUTINE_HEADERS}
 	${JOB_HEADERS}
 	${MAINTHREAD_HEADERS}
