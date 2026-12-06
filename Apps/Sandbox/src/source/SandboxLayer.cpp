@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-03
+// Updated: 2026-12-06
 //
 
 #include "SandboxLayer.hpp"
@@ -189,33 +189,34 @@ CE::Async::Task SandboxLayer::_LoadLogo() {
 	// Shipped from Apps/Sandbox/Content/Textures by CONTENT in this directory's CMakeLists.txt.
 	auto path = IO::VirtualPath::Compose(IO::Mount::Resources, "Textures/Logo.png");
 
-	// Read on the reader's threads. The coroutine stops here and goes on in the Drain that delivers the bytes, on this
-	// thread: so from here to the end the body may use `this`, as the completions used to.
-	auto bytes = co_await _fileReader.get().AsyncReadBytes(path, Async::JobPriority::Normal);
-	if (not bytes) [[unlikely]] {
-		CE_WARN("SandboxLayer::_LoadLogo: Cannot read the logo ({})", bytes.error());
+	// Read on the reader's threads, then decoded on a worker of the job system - one step after the other, the worker
+	// that finishes the read queueing the decode - and only the decoded image comes back: the body resumes once, in one
+	// Drain, where awaiting the read and the decode apart cost one each. The decode is a lambda on a worker, so it keeps
+	// off `this`: it gets the bytes as its argument and a copy of the path. A read that fails skips it.
+	const auto image = co_await _fileReader.get().DeferReadBytes(path, Async::JobPriority::Normal)
+		.Then(_jobSystem.get(), [path](const std::vector<std::byte>& bytes) {
+			return Core::Image::Decode(bytes, Types::ColorSpace::Srgb, path);
+		});
+
+	if (not image) [[unlikely]] {
+		CE_WARN("SandboxLayer::_LoadLogo: Cannot read the logo ({})", image.error());
 		co_return;
 	}
 
-	// Decoded on a worker: a 1024-pixel PNG takes a few milliseconds, which the frame does not have to give. Only the
-	// lambda runs there, so it alone must keep off `this`: it owns the bytes (moved in) and a copy of the path.
-	const std::optional<Core::Image> image = co_await _jobSystem.get().Run(Async::JobPriority::Normal,
-		[bytes = std::move(*bytes), path] { return Core::Image::Decode(bytes, Types::ColorSpace::Srgb, path); }
-	);
-
-	if (not image) [[unlikely]]
-		co_return; // Image::Decode has already said why.
+	const std::optional<Core::Image>& decoded = *image;
+	if  (not decoded) [[unlikely]]
+		co_return; // Image::Decode has already said why
 
 	// Sampled only: nothing renders into it, and saying so is what lets a backend skip render-target layouts. The whole
 	// mip chain, because the logo is drawn far smaller than its 1024 pixels.
 	_texture = _renderer.get().GetGraphicDevice().CreateTexture({
-		.width = image->width,
-		.height = image->height,
-		.mipLevelCount = RHI::GetFullMipLevelCount(image->width, image->height),
-		.format = image->format,
+		.width = decoded->width,
+		.height = decoded->height,
+		.mipLevelCount = RHI::GetFullMipLevelCount(decoded->width, decoded->height),
+		.format = decoded->format,
 		.usage = Types::TextureUsage::ShaderRead,
 		.debugName = "Logo.png",
-		.initialData = image->pixels
+		.initialData = decoded->pixels,
 	});
 }
 
