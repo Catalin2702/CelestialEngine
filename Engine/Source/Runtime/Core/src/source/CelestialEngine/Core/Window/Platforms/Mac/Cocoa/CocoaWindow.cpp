@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-16
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
 
 #include "CelestialEngine/Core/Window/Platforms/Mac/Cocoa/CocoaWindow.hpp"
@@ -21,6 +21,7 @@
 #include <objc/message.h>
 #include <objc/runtime.h>
 
+#include <array>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -88,6 +89,59 @@ bool LoadFullScreenFlag(NS::String* key) {
 	return reinterpret_cast<BOOL (*)(id, SEL, id)>(objc_msgSend)(defaults, sel_registerName("boolForKey:"), reinterpret_cast<id>(key));
 }
 
+/**
+ * @brief Whether a window frame still lies on one of the screens connected now
+ * @param frame The window frame, in screen coordinates
+ * @return bool True when the frame overlaps the visible area of at least one screen
+ */
+bool IsFrameOnAnyScreen(const CGRect& frame) {
+	auto* const screens = reinterpret_cast<id (*)(Class, SEL)>(objc_msgSend)(objc_getClass("NSScreen"), sel_registerName("screens"));
+	const auto count = reinterpret_cast<NS::UInteger (*)(id, SEL)>(objc_msgSend)(screens, sel_registerName("count"));
+	for (NS::UInteger index = 0; index < count; ++index) {
+		auto* const screen = reinterpret_cast<id (*)(id, SEL, NS::UInteger)>(objc_msgSend)(screens, sel_registerName("objectAtIndex:"), index);
+		if (const CGRect visibleFrame = reinterpret_cast<CGRect (*)(id, SEL)>(objc_msgSend)(screen, sel_registerName("visibleFrame")); CGRectIntersectsRect(frame, visibleFrame))
+			return true;
+	}
+	return false;
+}
+
+/**
+ * @brief Puts the window back where the frame autosave last saw it, on whichever screen that was
+ * @param window The window, its frame autosave name already set
+ * @param autosaveName The name given to setFrameAutosaveName (metal-cpp has no getter for it)
+ * @details setFrameAutosaveName applies the saved frame, but constrained to the screen the window is on at that moment:
+ *			the main one, since the window is created at the origin. A window closed on another display would come back
+ *			on the main one, with the right size and the wrong place. So the saved frame is read again and applied as
+ *			it is, as long as it still lies on a connected screen; otherwise the constrained one stays, which is what
+ *			brings a window back from a display that is gone
+ */
+void RestoreAutosavedFrame(const NS::Window* window, const NS::String* autosaveName) {
+	auto* const key = NS::String::string("NSWindow Frame ", NS::UTF8StringEncoding)->stringByAppendingString(autosaveName);
+	auto* const defaults = reinterpret_cast<id (*)(Class, SEL)>(objc_msgSend)(objc_getClass("NSUserDefaults"), sel_registerName("standardUserDefaults"));
+	const auto* const saved = reinterpret_cast<NS::String* (*)(id, SEL, id)>(objc_msgSend)(defaults, sel_registerName("stringForKey:"), reinterpret_cast<id>(key));
+	if (not saved)
+		return;
+
+	// "x y width height screenX screenY screenWidth screenHeight ": the window frame comes first. strtod rather than
+	// sscanf: it says where it stopped, so a value it cannot read leaves the frame alone instead of putting a 0 in it
+	std::array<f64, 4> values{};
+	const char* cursor = saved->utf8String();
+	for (f64& value: values) {
+		char* end = nullptr;
+		value = std::strtod(cursor, &end);
+		if (end == cursor) [[unlikely]]
+			return;
+		cursor = end;
+	}
+
+	const auto [x, y, width, height] = values;
+	if (width <= 0.0 or height <= 0.0) [[unlikely]]
+		return;
+
+	if (const CGRect frame = CGRectMake(x, y, width, height); IsFrameOnAnyScreen(frame))
+		window->setFrame(frame, false);
+}
+
 }
 
 CocoaWindow::CocoaWindow() = default;
@@ -97,7 +151,7 @@ CocoaWindow::~CocoaWindow() {
 }
 
 std::pair<u32, u32> CocoaWindow::GetWindowSize() const {
-	auto* const window = _Native();
+	const auto* const window = _Native();
 	if (not window) [[unlikely]]
 		return {0, 0};
 
@@ -106,7 +160,7 @@ std::pair<u32, u32> CocoaWindow::GetWindowSize() const {
 }
 
 std::string CocoaWindow::GetTitle() const {
-	auto* const window = _Native();
+	const auto* const window = _Native();
 	if (not window) [[unlikely]]
 		return "";
 
@@ -461,6 +515,7 @@ void CocoaWindow::_InitWindow() {
 
 	// Restore the saved window position BEFORE creating the Metal view
 	_window->setFrameAutosaveName(_window->title());
+	RestoreAutosavedFrame(_window.get(), _window->title());
 }
 
 void CocoaWindow::_Shutdown() {
