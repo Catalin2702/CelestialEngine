@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
 
 #include "CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalTexture.hpp"
