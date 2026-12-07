@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-24
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-06
+# Updated: 2026-12-07
 #
 
 # The Render Hardware Interface: devices, buffers, textures, pipelines, shaders, command encoders and swapchains, with
@@ -119,6 +119,16 @@ set(TEXTURE_HEADERS
 	>
 )
 
+set(UPLOAD_HEADERS
+	$<$<BOOL:${CE_RENDER_OPENGL}>:
+		src/include/CelestialEngine/RHI/Upload/Platforms/Common/OpenGl/OpenGlUploadQueue.hpp
+	>
+
+	$<$<BOOL:${CE_RENDER_METAL}>:
+		src/include/CelestialEngine/RHI/Upload/Platforms/Mac/Metal/MetalUploadQueue.hpp
+	>
+)
+
 # endregion
 
 # region Interfaces
@@ -162,6 +172,10 @@ set(SWAPCHAIN_INTERFACES
 set(TEXTURE_INTERFACES
 	src/interface/CelestialEngine/RHI/Texture/I_Sampler.hpp
 	src/interface/CelestialEngine/RHI/Texture/I_Texture.hpp
+)
+
+set(UPLOAD_INTERFACES
+	src/interface/CelestialEngine/RHI/Upload/I_UploadQueue.hpp
 )
 
 # endregion
@@ -256,6 +270,16 @@ set(TEXTURE_SOURCES
 	>
 )
 
+set(UPLOAD_SOURCES
+	$<$<BOOL:${CE_RENDER_OPENGL}>:
+		src/source/CelestialEngine/RHI/Upload/Platforms/Common/OpenGl/OpenGlUploadQueue.cpp
+	>
+
+	$<$<BOOL:${CE_RENDER_METAL}>:
+		src/source/CelestialEngine/RHI/Upload/Platforms/Mac/Metal/MetalUploadQueue.cpp
+	>
+)
+
 # endregion
 
 set(HEADERS
@@ -269,6 +293,7 @@ set(HEADERS
 	${SURFACE_HEADERS}
 	${SWAPCHAIN_HEADERS}
 	${TEXTURE_HEADERS}
+	${UPLOAD_HEADERS}
 )
 
 set(INTERFACES
@@ -280,6 +305,7 @@ set(INTERFACES
 	${SURFACE_INTERFACES}
 	${SWAPCHAIN_INTERFACES}
 	${TEXTURE_INTERFACES}
+	${UPLOAD_INTERFACES}
 )
 
 set(SOURCES
@@ -291,6 +317,7 @@ set(SOURCES
 	${SHADER_SOURCES}
 	${SWAPCHAIN_SOURCES}
 	${TEXTURE_SOURCES}
+	${UPLOAD_SOURCES}
 )
 
 add_library(CE_RHI SHARED
