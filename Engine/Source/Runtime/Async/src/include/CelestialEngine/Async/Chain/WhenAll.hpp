@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
 
 #pragma once
@@ -63,7 +63,7 @@ template <typename Result>
 		[chains = std::move(chains)](const std::stop_token& stopToken, typename Chain<Results>::Next next) mutable {
 			const auto chainSize = chains.size();
 			auto state = std::make_shared<Detail::WhenAllState<Result>>();
-			state->results.resize(chains);
+			state->results.resize(chainSize);
 			state->remaining.store(chainSize, std::memory_order_relaxed);
 			state->next = std::move(next);
 

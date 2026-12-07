@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
 
 #pragma once
@@ -174,8 +174,8 @@ public:
 	 */
 	template <typename Handler>
 	requires ExpectedResult<Result> and
-		std::invocable<Handler&, typename Result::type_error> and
-		std::same_as<std::invoke_result_t<Handler&, typename Result::type_error>, Result>
+		std::invocable<Handler&, typename Result::error_type> and
+		std::same_as<std::invoke_result_t<Handler&, typename Result::error_type>, Result>
 	[[nodiscard]] Chain Catch(JobSystem& jobSystem, Handler handler) && {
 		return Chain{
 			_mainThreadQueue, _priority,
