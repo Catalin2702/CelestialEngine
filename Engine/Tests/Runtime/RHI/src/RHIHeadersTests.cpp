@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
 
 // Every umbrella of the RHI, on its own and together: each one has to compile with nothing included before it - in
@@ -17,6 +17,7 @@
 #include <CelestialEngine/RHI/Surface/Surface.hpp>
 #include <CelestialEngine/RHI/Swapchain/Swapchain.hpp>
 #include <CelestialEngine/RHI/Texture/Texture.hpp>
+#include <CelestialEngine/RHI/Upload/Upload.hpp>
 
 #include <CelestialEngine/RHI/RHI.hpp>
 
@@ -36,16 +37,34 @@ TEST(RHIHeadersTest, Umbrellas_ExposeEveryPart) {
 	EXPECT_TRUE(std::is_class_v<CE::RHI::I_Surface>);
 	EXPECT_TRUE(std::is_class_v<CE::RHI::I_Swapchain>);
 	EXPECT_TRUE(std::is_class_v<CE::RHI::I_Texture>);
+	EXPECT_TRUE(std::is_class_v<CE::RHI::I_UploadQueue>);
 
 	// The backends' own types come along only when the backend is compiled in (CE_RENDER_BACKENDS)
 #if CE_RENDER_OPENGL
 	EXPECT_TRUE(std::is_class_v<CE::RHI::OpenGlGraphicDevice>);
 	EXPECT_TRUE(std::is_class_v<CE::RHI::OpenGlSwapchain>);
+	EXPECT_TRUE(std::is_class_v<CE::RHI::OpenGlUploadQueue>);
 #endif
 
 #if CE_RENDER_METAL
 	EXPECT_TRUE(std::is_class_v<CE::RHI::MetalGraphicDevice>);
 	EXPECT_TRUE(std::is_class_v<CE::RHI::MetalSwapchain>);
+	EXPECT_TRUE(std::is_class_v<CE::RHI::MetalUploadQueue>);
+#endif
+}
+
+/**
+ * @brief Test that every backend queue is an I_UploadQueue, which is what GetUploadQueue hands out
+ */
+TEST(RHIHeadersTest, BackendUploadQueues_DeriveFromI_UploadQueue) {
+	EXPECT_TRUE(std::has_virtual_destructor_v<CE::RHI::I_UploadQueue>);
+
+#if CE_RENDER_OPENGL
+	EXPECT_TRUE((std::is_base_of_v<CE::RHI::I_UploadQueue, CE::RHI::OpenGlUploadQueue>));
+#endif
+
+#if CE_RENDER_METAL
+	EXPECT_TRUE((std::is_base_of_v<CE::RHI::I_UploadQueue, CE::RHI::MetalUploadQueue>));
 #endif
 }
 

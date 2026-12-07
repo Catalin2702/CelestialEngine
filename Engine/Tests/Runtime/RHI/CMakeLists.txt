@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-24
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-06
+# Updated: 2026-12-07
 #
 
 enable_testing()
@@ -33,6 +33,16 @@ set(SOURCES
 	# Texture
 	src/RHI/Texture/SamplerDescriptorTests.cpp
 	src/RHI/Texture/TextureDescriptorTests.cpp
+
+	# Upload: the ticket everywhere, each backend's queue only where it is compiled. The Metal one runs on the real GPU
+	src/RHI/Upload/UploadTicketTests.cpp
+	$<$<BOOL:${CE_RENDER_OPENGL}>:
+		src/RHI/Upload/Platforms/Common/OpenGl/OpenGlUploadQueueTests.cpp
+	>
+
+	$<$<BOOL:${CE_RENDER_METAL}>:
+		src/RHI/Upload/Platforms/Mac/Metal/MetalUploadQueueTests.cpp
+	>
 )
 
 add_executable(CE_TestsRHI

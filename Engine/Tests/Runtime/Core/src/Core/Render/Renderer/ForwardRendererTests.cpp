@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
 
 #include <CelestialEngine/Core/Render/Render.hpp>
@@ -36,12 +36,15 @@ using RHI::I_Sampler;
 using RHI::I_ShaderModule;
 using RHI::I_Swapchain;
 using RHI::I_Texture;
+using RHI::I_UploadQueue;
 using RHI::I_VertexBuffer;
 using RHI::PipelineDescriptor;
 using RHI::RenderPassDescriptor;
 using RHI::SamplerDescriptor;
 using RHI::ShaderModuleDescriptor;
 using RHI::TextureDescriptor;
+using RHI::TextureUpload;
+using RHI::UploadTicket;
 using RHI::Viewport;
 
 namespace {
@@ -130,6 +133,9 @@ struct Recorder {
 	u32 acquires = 0;
 	u32 presents = 0;
 	u32 resizes = 0;
+
+	/// How many times the renderer sent the device's upload batch
+	u32 uploadSubmits = 0;
 
 	/// Set before the renderer is built, to drive the failure paths
 	bool failTextureCreation = false;
@@ -431,13 +437,52 @@ private:
 	size_t _passIndex;
 };
 
+class FakeUploadQueue final: public I_UploadQueue {
+public:
+	/**
+	 * @brief Records into the given recorder
+	 * @param recorder The recorder
+	 */
+	explicit FakeUploadQueue(Recorder& recorder): _recorder(&recorder) {}
+
+public:
+	/**
+	 * @brief Makes a fake texture with a ticket that is already complete
+	 * @param descriptor The texture's descriptor
+	 * @return TextureUpload The fake texture and the default ticket
+	 */
+	[[nodiscard]] TextureUpload UploadTexture(const TextureDescriptor& descriptor) override {
+		return {.texture = std::make_shared<FakeTexture>(descriptor), .ticket = {}};
+	}
+
+	/**
+	 * @brief Counts the batch
+	 */
+	void Submit() override { ++_recorder->uploadSubmits; }
+
+	/**
+	 * @brief Every ticket is complete: the fake copies nothing
+	 * @return bool True
+	 */
+	[[nodiscard]] bool IsComplete(UploadTicket) const override { return true; }
+
+	/**
+	 * @brief The fake backend's API
+	 * @return Types::GraphicsApi FakeApi
+	 */
+	[[nodiscard]] Types::GraphicsApi GetGraphicApi() const override { return FakeApi; }
+
+private:
+	Recorder* _recorder;
+};
+
 class FakeGraphicDevice final: public I_GraphicDevice {
 public:
 	/**
 	 * @brief Records into the given recorder
 	 * @param recorder The recorder
 	 */
-	explicit FakeGraphicDevice(Recorder& recorder): _recorder(&recorder) {}
+	explicit FakeGraphicDevice(Recorder& recorder): _recorder(&recorder), _uploadQueue(recorder) {}
 
 public:
 	/**
@@ -508,6 +553,12 @@ public:
 	}
 
 	/**
+	 * @brief The queue that counts the renderer's submits
+	 * @return I_UploadQueue& The fake queue
+	 */
+	[[nodiscard]] I_UploadQueue& GetUploadQueue() override { return _uploadQueue; }
+
+	/**
 	 * @brief Records a new pass and returns an encoder that records into it
 	 * @param descriptor The pass's descriptor
 	 * @return std::unique_ptr<I_CommandEncoder> The fake encoder
@@ -533,6 +584,7 @@ public:
 
 private:
 	Recorder* _recorder;
+	FakeUploadQueue _uploadQueue;
 };
 
 class FakeSwapchain final: public I_Swapchain {
@@ -821,6 +873,40 @@ TEST_F(ForwardRendererTest, BeginFrame_RefusesTheFrameWhenThePrepareFailed) {
 	EXPECT_EQ(recorder.prepares, 1u);
 	EXPECT_EQ(recorder.acquires, 0u);
 	EXPECT_EQ(recorder.presents, 0u);
+}
+
+/**
+ * @brief Test that every frame sends the upload batch once, at its start
+ * @details Once per frame is what makes it a batch: everything the layers and the coroutines asked for since the last
+ *			frame leaves together. At the start, so an upload made while the client updated reaches the GPU in the
+ *			frame it was made in, and not in EndFrame as well
+ */
+TEST_F(ForwardRendererTest, BeginFrame_SubmitsTheUploadsOncePerFrame) {
+	const auto renderer = MakeRenderer();
+
+	ASSERT_TRUE(renderer->BeginFrame());
+	EXPECT_EQ(recorder.uploadSubmits, 1u);
+
+	renderer->EndFrame();
+	EXPECT_EQ(recorder.uploadSubmits, 1u);
+
+	ASSERT_TRUE(renderer->BeginFrame());
+	renderer->EndFrame();
+	EXPECT_EQ(recorder.uploadSubmits, 2u);
+}
+
+/**
+ * @brief Test that the uploads are sent even when the frame is refused
+ * @details A minimised window draws nothing for as long as it stays minimised, and a load started before has to
+ *			finish anyway: a batch held back until the window comes back would hold every ticket in it too
+ */
+TEST_F(ForwardRendererTest, BeginFrame_SubmitsTheUploadsWhenThePrepareFailed) {
+	const auto renderer = MakeRenderer();
+	recorder.prepareSucceeds = false;
+
+	EXPECT_FALSE(renderer->BeginFrame());
+
+	EXPECT_EQ(recorder.uploadSubmits, 1u);
 }
 
 /**

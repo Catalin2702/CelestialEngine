@@ -20,7 +20,7 @@ and their events; the renderer on a fake device.
 | `src/Core/Input/` | The input state, driven by the hub's events rather than by polling the OS; `KeyShortcut`. |
 | `src/Core/Layers/` | A layer's lifecycle and `LayerStack` (layers before overlays, shared ownership, removal); key conversion to ImGui; the bridge to ImGui's Metal backend, only that its functions exist and link. |
 | `src/Core/Render/Camera/` | `FreeCameraController` (cursor capture, movement, release in `OnDetach`) and `MouseLook` (clamped pitch, level horizon). |
-| `src/Core/Render/Renderer/ForwardRendererTests.cpp` | `ForwardRenderer` on a fake device and swapchain: the scene target is the sRGB twin of the swapchain's format; a command's texture and sampler go to `BASE_COLOR_TEXTURE_SLOT`, and a command with no texture binds nothing. |
+| `src/Core/Render/Renderer/ForwardRendererTests.cpp` | `ForwardRenderer` on a fake device and swapchain: the scene target is the sRGB twin of the swapchain's format; a command's texture and sampler go to `BASE_COLOR_TEXTURE_SLOT`, and a command with no texture binds nothing; `BeginFrame` submits the upload queue once per frame (a `FakeUploadQueue`), also when the swapchain cannot prepare the frame. |
 | `src/Core/Render/Renderer/RenderStatsTests.cpp` | `RenderStats`' counters. |
 | `src/Core/Render/Texture/ImageTests.cpp` | `Image::Load` through the file system: a PNG on a temporary mount becomes RGBA8, top row first; the colour space picks the format (`RGBA8UnormSrgb` or `RGBA8Unorm`) and leaves the bytes alone; a file that is not an image, a missing file or an unknown mount give `nullopt`. `Image::Decode` on bytes in memory gives the same image as `Load`; empty bytes, or bytes that are not an image, give `nullopt`. |
 

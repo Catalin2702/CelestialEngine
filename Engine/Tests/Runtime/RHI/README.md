@@ -7,22 +7,26 @@ ctest --preset test-preset-clang-multi -C Debug -L RHI
 ./.exclude/build/clang/Out/Debug/Tests/CE_TestsRHI --gtest_filter='<Suite>.*'
 ```
 
-Only the parts that never touch the GPU. `CE_TestsRHI` links `CE_RHI` and not `CE_Core`: if the RHI depended on Core
+Mostly the parts that never touch the GPU; the Metal upload queue tests are the exception and run on the real GPU
+(skipped when the machine has no Metal device). `CE_TestsRHI` links `CE_RHI` and not `CE_Core`: if the RHI depended on Core
 again, the test would no longer link. It depends on `CE_Shaders`, so building it builds the shaders too.
 
 | File | What it covers |
 |------|----------------|
-| `src/RHIHeadersTests.cpp` | Every RHI umbrella compiles on its own, with no Core header. |
+| `src/RHIHeadersTests.cpp` | Every RHI umbrella compiles on its own, with no Core header; the `Upload` umbrella exposes `I_UploadQueue` and each backend's queue derives from it. |
 | `src/RHI/Buffer/BufferLayoutTests.cpp` | `BufferLayout`: each element's size (a matrix as a whole), offsets in declaration order, elements packed with no gaps, stride. |
 | `src/RHI/Command/` | `RenderPassDescriptor`'s defaults (colour on the back buffer, clear and store; depth cleared and discarded) and the composite pass's shape. `Viewport` to OpenGL flips the origin against the target height. |
 | `src/RHI/Pipeline/PipelineDescriptorTests.cpp` | `PipelineDescriptor`'s defaults (alpha blending, depth test with `Less`, back-face culling, target formats) and `SrcAlphaSaturated` refused as a destination factor. |
 | `src/RHI/Texture/TextureDescriptorTests.cpp` | The mip chain: `GetFullMipLevelCount` on the longer side; `IsValidMipLevelCount` accepts 1 to the full chain, and more than one level only with `initialData`. |
 | `src/RHI/Texture/SamplerDescriptorTests.cpp` | `SamplerDescriptor`'s defaults: linear filtering, blending between mips, clamp to edge. |
 | `src/RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversionTests.cpp` | Conversions to OpenGL: the minification filter folds in the `MipFilter`, magnification filter, addressing; an empty `SamplerDescriptor` becomes trilinear and clamped. |
+| `src/RHI/Upload/UploadTicketTests.cpp` | `UploadTicket`: 0 by default, ordered by its value, trivially copyable; an empty `TextureUpload` holds no texture. |
+| `src/RHI/Upload/Platforms/Common/OpenGl/OpenGlUploadQueueTests.cpp` | `OpenGlUploadQueue` without a GL context: every ticket complete, `Submit` a no-op, an upload without initial data refused before any GL call. |
+| `src/RHI/Upload/Platforms/Mac/Metal/MetalUploadQueueTests.cpp` | `MetalUploadQueue` on the real GPU: a ticket completes only after `Submit`, one value per batch and growing, an empty `Submit` keeps the timeline; the texels read back (square, non-square, the caller's span overwritten after the call), the mips computed from the copied level, a private texture matching the descriptor; refused uploads record nothing; the destructor submits and waits. |
 | `src/RHI/Shader/ShaderReflectionTests.cpp` | Reads the files the shader build generates (`CE_SHADERS_GENERATED_DIR`). The reflection has the constant blocks at the slots and sizes of `ShaderConstants.hpp`, the vertex inputs in `BufferLayout`'s order, the vertex outputs equal to the fragment inputs. The GLSL is 4.10 with no `binding`. The MSL has the entry points and the `buffer(1)`, `buffer(2)`, `texture(0)` indices. In `TexturedFragment`, `baseColorTexture` is the only sampled image, at `BASE_COLOR_TEXTURE_SLOT`, with `texture(0)` and `sampler(0)`. |
 
-**Not covered:** the concrete devices, swapchains and buffers (`OpenGlGraphicDevice`, `MetalGraphicDevice`, ...) and
-running the shaders on the GPU.
+**Not covered:** the concrete devices, swapchains and buffers (`OpenGlGraphicDevice`, `MetalGraphicDevice`, ...), an
+OpenGL upload with a real context, and running the shaders on the GPU.
 
 ---
 
