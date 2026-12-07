@@ -120,6 +120,8 @@ set(TEXTURE_HEADERS
 )
 
 set(UPLOAD_HEADERS
+	src/include/CelestialEngine/RHI/Upload/Upload.hpp
+
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
 		src/include/CelestialEngine/RHI/Upload/Platforms/Common/OpenGl/OpenGlUploadQueue.hpp
 	>
