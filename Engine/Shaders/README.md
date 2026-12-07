@@ -33,7 +33,7 @@ Exported cache variables: `CE_SHADERS_GENERATED_DIR`, `CE_SHADERS_REFLECTION_DIR
 ## Usage rules
 
 - Clip-space differences between backends are handled by the projection (`GetClipConvention`), never by the compiler.
-- Shaders are engine-only today: an application cannot ship its own yet (renderer roadmap, §6).
+- Shaders are engine-only today: an application cannot ship its own yet (renderer roadmap, chapter 8).
 
 ---
 
