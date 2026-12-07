@@ -4,18 +4,8 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
-
-/**
- * @file Render.hpp
- * @brief Umbrella header for the Render sub-module of Core
- * @details One include for the renderer that is built on the RHI: cameras, the renderer itself, image decoding. The
- *			RHI - devices, buffers, pipelines, swapchains - is a module of its own, included through CelestialEngine/RHI/RHI.hpp.
- *
- *			The camera has no umbrella of its own because Camera/Camera.hpp is already the camera class, so its headers
- *			are listed here directly, next to the controller and projection umbrellas
- */
 
 #pragma once
 

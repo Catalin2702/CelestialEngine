@@ -4,17 +4,8 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
-
-/**
- * @file ImGui.hpp
- * @brief Umbrella header for the ImGui layers of Core
- * @details One include for everything the ImGui overlay is built from: the layer interface and its per-backend
- *			implementations. Backend-specific headers come along too, each only where its backend is compiled in -
- *			CE_RENDER_* for the graphics ones, CE_WINDOW_* for the window ones, both chosen by CE_RENDER_BACKENDS -
- *			the same split CelestialEngine/Types/Render/Render.hpp makes
- */
 
 #pragma once
 

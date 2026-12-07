@@ -4,15 +4,8 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
-
-/**
- * @file Apple.hpp
- * @brief Umbrella header for the Apple module
- * @details One include for the Apple platform layer: the metal-cpp wrappers. Only meaningful on macOS, where the module
- *			is built at all. The ImGui bridge moved to Core (CelestialEngine/Core/Layers/ImGui/Platforms/Mac/Metal/ImGuiMetalBridge.h)
- */
 
 #pragma once
 

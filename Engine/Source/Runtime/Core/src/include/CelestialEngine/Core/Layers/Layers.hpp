@@ -4,15 +4,8 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
-
-/**
- * @file Layers.hpp
- * @brief Umbrella header for the Layers sub-module of Core
- * @details One include for the layer interface, the stack that orders the layers, the scene layer and the ImGui
- *			overlay. The ImGui backends come in through CelestialEngine/Core/Layers/ImGui/ImGui.hpp, with its own platform split
- */
 
 #pragma once
 

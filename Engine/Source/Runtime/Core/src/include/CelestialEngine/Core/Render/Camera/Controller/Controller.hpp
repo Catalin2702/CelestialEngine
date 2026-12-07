@@ -4,15 +4,8 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
-
-/**
- * @file Controller.hpp
- * @brief Umbrella header for the camera controllers
- * @details One include for the controller interface, the descriptors every controller is built from, the shared
- *			mouse-look component and the controllers implemented so far
- */
 
 #pragma once
 

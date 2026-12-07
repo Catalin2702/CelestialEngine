@@ -4,15 +4,8 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
-
-/**
- * @file Surface.hpp
- * @brief Umbrella header for the Surface part of the RHI
- * @details One include for the surfaces a window can expose to a swapchain. Interfaces only - a window implements them
- *			- with the Metal one limited to macOS like every other Mac header
- */
 
 #pragma once
 

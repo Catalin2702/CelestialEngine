@@ -4,16 +4,8 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-19
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
-
-/**
- * @file Render.hpp
- * @brief Umbrella header for the Render sub-module of Types
- * @details Pulls in every rendering type the module defines, so a translation unit that needs several of them
- *			names one header instead of eight. Backend conversions are not here: they live with the backend
- *			that uses them (RHI/Conversion)
- */
 
 #pragma once
 

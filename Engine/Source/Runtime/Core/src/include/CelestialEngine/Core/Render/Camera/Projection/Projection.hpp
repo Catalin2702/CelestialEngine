@@ -4,14 +4,8 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
-
-/**
- * @file Projection.hpp
- * @brief Umbrella header for the camera projections
- * @details One include for the projection interface, its descriptor and the projections implemented so far
- */
 
 #pragma once
 
