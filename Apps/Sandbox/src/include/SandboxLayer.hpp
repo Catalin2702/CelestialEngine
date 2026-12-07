@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
 
 #pragma once
@@ -42,9 +42,9 @@ public:
 	void OnDetach() override;
 
 	/**
-	 * @brief Nothing to simulate: the test geometry does not move
+	 * @brief Hands the logo to the draws once the GPU has finished uploading it
 	 */
-	void OnUpdate() override {}
+	void OnUpdate() override;
 	/**
 	 * @brief No UI of its own
 	 */
@@ -94,6 +94,8 @@ private:
 	std::shared_ptr<CE::RHI::I_VertexBuffer> _texturedVertexBuffer;
 	std::shared_ptr<CE::RHI::I_IndexBuffer> _texturedIndexBuffer;
 	std::shared_ptr<CE::RHI::I_Texture> _texture;
+	/// The logo while its texels are on their way: moved into _texture once its ticket is complete, and only then drawn
+	CE::RHI::TextureUpload _logoUpload;
 	std::shared_ptr<CE::RHI::I_Sampler> _sampler;
 };
 

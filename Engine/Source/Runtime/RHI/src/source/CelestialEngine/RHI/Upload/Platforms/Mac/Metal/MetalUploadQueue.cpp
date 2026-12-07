@@ -69,7 +69,7 @@ TextureUpload MetalUploadQueue::UploadTexture(const TextureDescriptor& descripto
 
 	// The same checks MetalTexture makes, made here because this texture never goes through that constructor
 	if (descriptor.width == 0 or descriptor.height == 0 or
-		descriptor.IsEmptyOrValidInitialData() or not descriptor.IsValidMipLevelCount()) [[unlikely]]
+		not descriptor.IsEmptyOrValidInitialData() or not descriptor.IsValidMipLevelCount()) [[unlikely]]
 	{
 		const auto error = std::format("MetalUploadQueue::UploadTexture: {} bytes and {} mip levels cannot make a {}x{} {} texture!",
 			descriptor.initialData.size(), descriptor.mipLevelCount, descriptor.width, descriptor.height, descriptor.format);
@@ -164,7 +164,7 @@ MTL::CommandBuffer* MetalUploadQueue::_GetBatchCommandBuffer() {
 
 	// Autoreleased by the queue, so retained: the batch stays open until the next Submit, well past the pool of the
 	// upload that opened it
-	_nativeBatchCommandBuffer = NS::TransferPtr(_nativeCommandQueue->commandBuffer());
+	_nativeBatchCommandBuffer = NS::RetainPtr(_nativeCommandQueue->commandBuffer());
 	if (not _nativeBatchCommandBuffer) [[unlikely]] {
 		constexpr auto error = "MetalUploadQueue::_GetBatchCommandBuffer: The queue handed back no command buffer!";
 		CE_CORE_ERROR(error);

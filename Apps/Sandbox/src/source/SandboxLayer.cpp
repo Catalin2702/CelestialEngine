@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
 
 #include "SandboxLayer.hpp"
@@ -14,6 +14,7 @@
 
 #include <optional>
 #include <string>
+#include <utility>
 
 
 namespace Sandbox {
@@ -45,7 +46,14 @@ void SandboxLayer::OnDetach() {
 	_texturedVertexBuffer.reset();
 	_texturedIndexBuffer.reset();
 	_texture.reset();
+	_logoUpload = {};
 	_sampler.reset();
+}
+void SandboxLayer::OnUpdate() {
+	// The texture exists from the frame it was asked for, its texels from the frame the GPU finished copying them. Until
+	// then it stays out of _texture, which is all OnRenderScene draws with
+	if (_logoUpload.texture and _renderer.get().GetGraphicDevice().GetUploadQueue().IsComplete(_logoUpload.ticket))
+		_texture = std::exchange(_logoUpload.texture, nullptr);
 }
 
 void SandboxLayer::OnRenderScene(CE::Core::I_Renderer& renderer) const {
@@ -209,7 +217,7 @@ CE::Async::Task SandboxLayer::_LoadLogo() {
 
 	// Sampled only: nothing renders into it, and saying so is what lets a backend skip render-target layouts. The whole
 	// mip chain, because the logo is drawn far smaller than its 1024 pixels
-	_texture = _renderer.get().GetGraphicDevice().CreateTexture({
+	_logoUpload = _renderer.get().GetGraphicDevice().GetUploadQueue().UploadTexture({
 		.width = decoded->width,
 		.height = decoded->height,
 		.mipLevelCount = RHI::GetFullMipLevelCount(decoded->width, decoded->height),
