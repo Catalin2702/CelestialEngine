@@ -49,6 +49,14 @@ public:
 	 */
 	MetalTexture(MTL::Device* nativeDevice, MTL::CommandQueue* nativeCommandQueue, const TextureDescriptor& descriptor);
 
+	/**
+	 * @brief Wraps a texture someone else allocated and fills: the upload queue, which needs it private
+	 * @param nativeTexture The texture; this object shares its ownership
+	 * @param descriptor What the texture was allocated with. Its initial data is not read: delivering it is the
+	 *			copy's job, not this object's
+	 */
+	MetalTexture(NS::SharedPtr<MTL::Texture> nativeTexture, const TextureDescriptor& descriptor);
+
 	MetalTexture(const MetalTexture&) = delete;
 	MetalTexture(MetalTexture&&) noexcept = default;
 

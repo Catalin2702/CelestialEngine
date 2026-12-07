@@ -13,8 +13,10 @@
 
 #include <Metal/Metal.hpp>
 
-#include <stdexcept>
+#include <cassert>
 #include <format>
+#include <stdexcept>
+#include <utility>
 
 namespace CE::RHI {
 
@@ -81,6 +83,16 @@ _format(descriptor.format), _usage(descriptor.usage) {
 		const std::string label{descriptor.debugName};
 		_nativeTexture->setLabel(NS::String::string(label.c_str(), NS::UTF8StringEncoding));
 	}
+}
+MetalTexture::MetalTexture(NS::SharedPtr<MTL::Texture> nativeTexture, const TextureDescriptor& descriptor):
+	_nativeTexture(std::move(nativeTexture)), _width(descriptor.width), _height(descriptor.height),
+	_mipLevelCount(descriptor.mipLevelCount), _format(descriptor.format), _usage(descriptor.usage)
+{
+	// Checked, not trusted: the getters answer from these fields, and a field that disagrees with the native texture
+	// would size a viewport or a copy wrongly in a way no GPU error reports
+	assert(_nativeTexture and "MetalTexture::MetalTexture: There is no texture to wrap!");
+	assert(_nativeTexture->width() == _width and _nativeTexture->height() == _height and "MetalTexture::MetalTexture: The descriptor's size is not the texture's!");
+	assert(_nativeTexture->mipmapLevelCount() == _mipLevelCount and "MetalTexture::MetalTexture: The descriptor's mip count is not the texture's!");
 }
 
 MetalTexture::~MetalTexture() = default;
