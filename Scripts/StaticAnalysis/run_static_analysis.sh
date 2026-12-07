@@ -1,4 +1,4 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 
 #
 # Module: CelestialEngine/Scripts/StaticAnalysis
@@ -6,13 +6,13 @@
 # Created by: Catalin Chirosca
 # Created: 2026-09-18
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-02
+# Updated: 2026-12-07
 #
 
 # Runs every static analyzer in turn (clang-tidy, which includes the Clang Static Analyzer, then cppcheck) and prints
 # one summary line per tool. Every option not listed below is forwarded to both scripts.
 
-source "${0:A:h}/common.sh"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/common.sh"
 
 SCRIPT_NAME="${0}"
 
@@ -53,29 +53,31 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-typeset -A RESULTS
+# One exit code per tool, at the same index as its name: bash 3.2 has no associative arrays
 TOOLS=()
+RESULTS=()
 FAILED=false
 
 if [ "${RUN_TIDY}" = true ]; then
 	TOOLS+=(clang-tidy)
 	"${STATIC_ANALYSIS_DIR}/clang_tidy.sh" --quiet "${FORWARDED[@]}"
-	RESULTS[clang-tidy]=$?
+	RESULTS+=($?)
 	echo ""
 fi
 
 if [ "${RUN_CPPCHECK}" = true ]; then
 	TOOLS+=(cppcheck)
 	"${STATIC_ANALYSIS_DIR}/cppcheck.sh" "${FORWARDED[@]}"
-	RESULTS[cppcheck]=$?
+	RESULTS+=($?)
 	echo ""
 fi
 
 echo "${BLUE}========================================${NC}"
 echo "${BLUE}Static analysis${NC}"
 echo "${BLUE}========================================${NC}"
-for tool in "${TOOLS[@]}"; do
-	if [ "${RESULTS[${tool}]}" -eq 0 ]; then
+for ((i = 0; i < ${#TOOLS[@]}; i++)); do
+	tool="${TOOLS[$i]}"
+	if [ "${RESULTS[$i]}" -eq 0 ]; then
 		printf "  %-12s ${GREEN}clean${NC}\n" "${tool}"
 	else
 		printf "  %-12s ${YELLOW}issues found${NC}\n" "${tool}"

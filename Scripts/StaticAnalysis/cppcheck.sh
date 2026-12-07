@@ -1,4 +1,4 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 
 #
 # Module: CelestialEngine/Scripts/StaticAnalysis
@@ -6,7 +6,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-09-18
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-07
 #
 
 # Runs cppcheck over the project's own C++ sources.
@@ -16,13 +16,13 @@
 # cannot parse them. Findings that are judged false positives go to cppcheck-suppressions.txt next to this script,
 # or inline as '// cppcheck-suppress <id>' on the line above.
 
-source "${0:A:h}/common.sh"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/common.sh"
 
 SCRIPT_NAME="${0}"
 
 TOOLCHAIN="clang"
 CONFIG="Debug"
-JOBS="$(sysctl -n hw.ncpu 2>/dev/null || nproc)"
+JOBS="$(ce_cpu_count)"
 HTML=false
 EXHAUSTIVE=false
 FILTER=""
@@ -68,7 +68,7 @@ done
 ce_validate_selection "${TOOLCHAIN}" "${CONFIG}" || exit 1
 
 CPPCHECK="$(command -v cppcheck)" || {
-	echo "${RED}Error: cppcheck not found. Install it with 'brew install cppcheck'.${NC}"
+	echo "${RED}Error: cppcheck not found. Install it ('brew install cppcheck' on macOS) or put it on the PATH.${NC}"
 	exit 1
 }
 
@@ -89,7 +89,7 @@ echo -n "Compile commands: "
 ce_make_compdb "${TOOLCHAIN}" "${CONFIG}" "${REPORT_DIR}" false || exit 1
 
 if [ -n "${FILTER}" ]; then
-	python3 - "${REPORT_DIR}/compile_commands.json" "${FILTER}" <<'EOF' || exit 1
+	"${PYTHON}" - "${REPORT_DIR}/compile_commands.json" "${FILTER}" <<'EOF' || exit 1
 import json, re, sys
 path, pattern = sys.argv[1], re.compile(sys.argv[2])
 entries = [e for e in json.load(open(path)) if pattern.search(e["file"])]
@@ -114,9 +114,9 @@ CPPCHECK_ARGS=(
 	--inline-suppr
 	--suppressions-list="${SUPPRESSIONS}"
 	# Third-party code is parsed for the types it declares but never reported.
-	--suppress="*:${PROJECT_DIR}/.exclude/build/*"
-	--suppress="*:${PROJECT_DIR}/Engine/ThirdParty/*"
-	--suppress="*:${PROJECT_DIR}/vcpkg_link/*"
+	--suppress="*:${PROJECT_DIR_NATIVE}/.exclude/build/*"
+	--suppress="*:${PROJECT_DIR_NATIVE}/Engine/ThirdParty/*"
+	--suppress="*:${PROJECT_DIR_NATIVE}/vcpkg_link/*"
 	--check-level="$([ "${EXHAUSTIVE}" = true ] && echo exhaustive || echo normal)"
 	--quiet
 	--xml
@@ -137,7 +137,7 @@ fi
 
 # The XML report is the complete one; report.txt is a readable, de-duplicated view of it (a header is analyzed once
 # per translation unit that includes it), and by_check.txt the per-check counts shown in the summary.
-python3 - "${XML_REPORT}" "${REPORT}" "${REPORT_DIR}/by_check.txt" "${PROJECT_DIR}" <<'EOF' || exit 1
+"${PYTHON}" - "${XML_REPORT}" "${REPORT}" "${REPORT_DIR}/by_check.txt" "${PROJECT_DIR_NATIVE}" <<'EOF' || exit 1
 import os, sys, xml.etree.ElementTree as ET
 from collections import Counter
 

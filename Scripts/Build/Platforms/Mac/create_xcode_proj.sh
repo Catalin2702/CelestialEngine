@@ -1,12 +1,12 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 
 #
-# Module: CelestialEngine/Scripts/Build
+# Module: CelestialEngine/Scripts/Build/Platforms/Mac
 # File: create_xcode_proj.sh
 # Created by: Catalin Chirosca
 # Created: 2026-04-18
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-07
 #
 
 # Script to create an XCode project for the Celestial Engine
@@ -16,21 +16,20 @@
 # generation in the preset (instead of a hand-written cmake command) means the IDE, this
 # script and Scripts/Build/build_all.sh all share one definition of the Xcode
 # build.
+#
+# Under Platforms/Mac because the Xcode generator only exists on macOS.
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+# Colors for output: $'...' turns the escapes into the real characters, so a plain echo prints them
+RED=$'\033[0;31m'
+GREEN=$'\033[0;32m'
+YELLOW=$'\033[1;33m'
+BLUE=$'\033[0;34m'
+NC=$'\033[0m' # No Color
 
-# Base directories
-SCRIPT_DIR="${0:A:h}"
-PROJECT_DIR="${SCRIPT_DIR}/../.."
-PROJECT_DIR="${PROJECT_DIR:A}" # Collapse the ../.. so the printed paths stay readable
+# Base directories: Scripts/Build/Platforms/Mac is four levels below the project
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+PROJECT_DIR="$(cd "${SCRIPT_DIR}/../../../.." && pwd -P)"
 
-# Captured here because inside a zsh function $0 is the function name, not the script
-# shellcheck disable=SC2034
 SCRIPT_NAME="${0}"
 
 CONFIGURE_PRESET="config-preset-xcode"

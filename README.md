@@ -77,9 +77,28 @@ Tests overview, commands and executables: [Engine/Tests](Engine/Tests/README.md)
 │   └── ThirdParty/         # One folder per library: its CMake wrapper (CE_Vendor_*), plus the git submodule for
 │                           #   ImGui (ImGui/imgui) and metal-cpp (MetalCpp/metal-cpp); submodules.txt pins them
 ├── Scripts/
-│   ├── Build/              # build_all.sh (every toolchain x configuration, with tests), create_xcode_proj.sh
-│   ├── Maintenance/        # bump_updated_dates.sh, update_submodules.sh
+│   ├── Build/              # build_all.sh (every toolchain x configuration, with tests); Platforms/Mac/create_xcode_proj.sh
+│   ├── Maintenance/        # bump_updated_dates.sh, update_submodules.sh, git-hooks/ (pre-commit)
 │   └── StaticAnalysis/     # clang-tidy, cppcheck
 └── .exclude/               # Everything generated, git-ignored: build/<preset> (outputs in Out/<config>), tmp/
 ```
+
+## 🐚 Scripts
+
+Every script under `Scripts/` is portable bash, written for bash 3.2 (the one macOS ships): the same files run on
+macOS, Linux and Git Bash on Windows, and need only git, perl, python and the tools they drive. The ones that can only
+work on a Mac (the Xcode project, the Sandbox's `sips` icon script) sit in a `Platforms/Mac/` folder. `.gitattributes`
+keeps them at LF line endings, which bash needs.
+
+## 🪝 Git hooks
+
+`Scripts/Maintenance/git-hooks/pre-commit` sets the banner's `Updated:` date to today in every staged file (and
+`Created:` in the new ones) before each commit, in the index as well as on disk, so a partially staged file keeps its
+unstaged hunks out of the commit. Git only runs it once the hooks folder is set, once per clone:
+
+```bash
+git config core.hooksPath Scripts/Maintenance/git-hooks
+```
+
+`git commit --no-verify` skips it for one commit.
 <br><br>

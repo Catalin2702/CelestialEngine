@@ -1,4 +1,4 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 
 #
 # Module: CelestialEngine/Scripts/Maintenance
@@ -6,7 +6,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-24
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-02
+# Updated: 2026-12-07
 #
 
 # Sets the 'Updated:' line of the file banner to today's date (YYYY-MM-DD) in every file git sees as changed.
@@ -27,9 +27,12 @@
 # Only the banner is touched: the first such line within the first BANNER_LINES lines of the file, and only when it
 # already holds a YYYY-MM-DD date. 'Updated by:' and 'Created by:' are never changed. Deleted and binary files are
 # skipped.
+#
+# Portable bash (3.2, the one macOS ships, up to Git Bash on Windows): no zsh, no bash 4 features (no associative
+# arrays, no mapfile). Needs git, grep and perl, which Git for Windows ships too.
 
 SCRIPT_NAME="${0}"
-PROJECT_DIR="${0:A:h:h:h}"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 
 RED=$'\033[0;31m'
 GREEN=$'\033[0;32m'
@@ -87,7 +90,9 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-if [[ ! "${TODAY}" =~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' ]]; then
+# In a variable, not inline: bash reads a quoted right-hand side of =~ as plain text, not as a regex
+DATE_REGEX='^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+if [[ ! "${TODAY}" =~ ${DATE_REGEX} ]]; then
 	echo "${RED}Error: '${TODAY}' is not a YYYY-MM-DD date.${NC}"
 	exit 1
 fi
@@ -102,46 +107,67 @@ if [ ${#FILES[@]} -eq 0 ] && [ "${IN_GIT}" = false ]; then
 	exit 1
 fi
 
-# Paths given on the command line, relative to the project like git's: an absolute path inside it loses its prefix.
-FILES=("${(@)FILES#${PROJECT_DIR}/}")
-FILES=("${(@)FILES#./}")
+# Appends to the array named by $1 every NUL-separated path read from stdin. NUL rather than newlines, so a path with
+# spaces (or a newline) stays whole; read -d '' is how bash 3.2 splits on it, having no mapfile
+read_nul_into() {
+	local path
+	while IFS= read -r -d '' path; do
+		[ -n "${path}" ] && eval "$1+=(\"\${path}\")"
+	done
+}
 
-# The new files, as a set. -M turns a delete + add of the same content into a rename (R), which --diff-filter=A leaves
-# out: a moved file keeps its 'Created:'. With --staged only the index counts; otherwise the work tree too, plus the
-# untracked files. Without a HEAD (no commit yet) every file is new.
-typeset -A IS_NEW
+# Succeeds when the first argument is one of the others
+contains() {
+	local wanted="$1" item
+	shift
+	for item in "$@"; do
+		[ "${item}" = "${wanted}" ] && return 0
+	done
+	return 1
+}
+
+# Paths given on the command line, relative to the project like git's: an absolute path inside it loses its prefix.
+if [ ${#FILES[@]} -gt 0 ]; then
+	relative=()
+	for file in "${FILES[@]}"; do
+		file="${file#"${PROJECT_DIR}"/}"
+		relative+=("${file#./}")
+	done
+	FILES=("${relative[@]}")
+fi
+
+# The new files. -M turns a delete + add of the same content into a rename (R), which --diff-filter=A leaves out: a
+# moved file keeps its 'Created:'. With --staged only the index counts; otherwise the work tree too, plus the untracked
+# files. Without a HEAD (no commit yet) every file is new.
+NEW_FILES=()
 NO_HEAD=false
 if [ "${IN_GIT}" = true ] && [ "${SET_CREATED}" = true ]; then
 	if git rev-parse --verify -q HEAD >/dev/null; then
 		if [ "${MODE}" = "staged" ]; then
-			new_files=("${(@0)$(git diff --cached -M --name-only -z --diff-filter=A)}")
+			read_nul_into NEW_FILES < <(git diff --cached -M --name-only -z --diff-filter=A)
 		else
-			new_files=(
-				"${(@0)$(git diff HEAD -M --name-only -z --diff-filter=A)}"
-				"${(@0)$(git ls-files --others --exclude-standard -z)}"
-			)
+			read_nul_into NEW_FILES < <(git diff HEAD -M --name-only -z --diff-filter=A)
+			read_nul_into NEW_FILES < <(git ls-files --others --exclude-standard -z)
 		fi
-		for new_file in "${(@)new_files:#}"; do
-			IS_NEW[${new_file}]=1
-		done
 	else
 		NO_HEAD=true
 	fi
 fi
 
 if [ ${#FILES[@]} -eq 0 ]; then
-	# -z and NUL splitting: paths with spaces stay whole. --diff-filter=d drops deletions, there is nothing to edit.
+	# --diff-filter=d drops deletions, there is nothing to edit.
+	candidates=()
 	if [ "${MODE}" = "staged" ]; then
-		FILES=("${(@0)$(git diff --cached --name-only -z --diff-filter=d)}")
+		read_nul_into candidates < <(git diff --cached --name-only -z --diff-filter=d)
 	else
-		FILES=(
-			"${(@0)$(git diff HEAD --name-only -z --diff-filter=d)}"
-			"${(@0)$(git ls-files --others --exclude-standard -z)}"
-		)
+		read_nul_into candidates < <(git diff HEAD --name-only -z --diff-filter=d)
+		read_nul_into candidates < <(git ls-files --others --exclude-standard -z)
 	fi
 
-	# Drop the empty elements the splits leave behind and any duplicate.
-	FILES=("${(@u)FILES:#}")
+	# A file both in the diff and untracked cannot happen, but the two lists are merged without duplicates anyway.
+	for file in "${candidates[@]}"; do
+		contains "${file}" "${FILES[@]}" || FILES+=("${file}")
+	done
 fi
 
 echo "${BLUE}========================================${NC}"
@@ -176,6 +202,8 @@ for file in "${FILES[@]}"; do
 	[ -f "${file}" ] || continue
 	grep -Iq . "${file}" 2>/dev/null || continue
 
+	# Word splitting on purpose: "<line> <date>" becomes a two-element array
+	# shellcheck disable=SC2207
 	updated=($(banner_date "${file}" Updated))
 	if [ ${#updated[@]} -eq 0 ]; then
 		NO_BANNER=$((NO_BANNER + 1))
@@ -184,35 +212,36 @@ for file in "${FILES[@]}"; do
 
 	# A new file gets 'Created:' too, when its banner has one that is not today yet.
 	created=()
-	if [ "${SET_CREATED}" = true ] && { [ "${NO_HEAD}" = true ] || [ -n "${IS_NEW[${file}]}" ]; }; then
+	if [ "${SET_CREATED}" = true ] && { [ "${NO_HEAD}" = true ] || contains "${file}" "${NEW_FILES[@]}"; }; then
+		# shellcheck disable=SC2207
 		created=($(banner_date "${file}" Created))
-		[ ${#created[@]} -gt 0 ] && [ "${created[2]}" = "${TODAY}" ] && created=()
+		[ ${#created[@]} -gt 0 ] && [ "${created[1]}" = "${TODAY}" ] && created=()
 	fi
 
-	if [ "${updated[2]}" = "${TODAY}" ] && [ ${#created[@]} -eq 0 ]; then
+	if [ "${updated[1]}" = "${TODAY}" ] && [ ${#created[@]} -eq 0 ]; then
 		CURRENT=$((CURRENT + 1))
 		continue
 	fi
 
-	changes=()
-	if [ "${updated[2]}" != "${TODAY}" ]; then
-		if [ "${DRY_RUN}" = false ] && ! write_date "${file}" Updated "${updated[1]}"; then
+	changes=""
+	if [ "${updated[1]}" != "${TODAY}" ]; then
+		if [ "${DRY_RUN}" = false ] && ! write_date "${file}" Updated "${updated[0]}"; then
 			echo "${RED}  failed   ${file}${NC}"
 			continue
 		fi
-		changes+=("updated ${updated[2]} -> ${TODAY}")
+		changes="updated ${updated[1]} -> ${TODAY}"
 		UPDATED=$((UPDATED + 1))
 	fi
 	if [ ${#created[@]} -gt 0 ]; then
-		if [ "${DRY_RUN}" = false ] && ! write_date "${file}" Created "${created[1]}"; then
+		if [ "${DRY_RUN}" = false ] && ! write_date "${file}" Created "${created[0]}"; then
 			echo "${RED}  failed   ${file}${NC}"
 			continue
 		fi
-		changes+=("created ${created[2]} -> ${TODAY}")
+		changes="${changes:+${changes}, }created ${created[1]} -> ${TODAY}"
 		CREATED=$((CREATED + 1))
 	fi
 
-	echo "${GREEN}  ${(j:, :)changes}${NC}  ${file}"
+	echo "${GREEN}  ${changes}${NC}  ${file}"
 done
 
 echo ""

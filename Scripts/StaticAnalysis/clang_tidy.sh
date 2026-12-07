@@ -1,4 +1,4 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 
 #
 # Module: CelestialEngine/Scripts/StaticAnalysis
@@ -6,7 +6,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-09-18
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-07
 #
 
 # Runs clang-tidy over the project's own sources, with the checks listed in the root .clang-tidy.
@@ -15,13 +15,13 @@
 # checks for null dereferences, leaks, use-after-move and the like. Headers are reported only when they belong to the
 # project (Engine/Source, Engine/Tests, Apps); vendored code and vcpkg dependencies are compiled but never reported.
 
-source "${0:A:h}/common.sh"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/common.sh"
 
 SCRIPT_NAME="${0}"
 
 TOOLCHAIN="clang"
 CONFIG="Debug"
-JOBS="$(sysctl -n hw.ncpu 2>/dev/null || nproc)"
+JOBS="$(ce_cpu_count)"
 FIX=false
 CHECKS=""
 FILTER=""
@@ -72,11 +72,11 @@ done
 ce_validate_selection "${TOOLCHAIN}" "${CONFIG}" || exit 1
 
 CLANG_TIDY="$(ce_find_llvm_tool clang-tidy)" || {
-	echo "${RED}Error: clang-tidy not found. Install it with 'brew install llvm'.${NC}"
+	echo "${RED}Error: clang-tidy not found. Install LLVM ('brew install llvm' on macOS) or put it on the PATH.${NC}"
 	exit 1
 }
 RUN_CLANG_TIDY="$(ce_find_llvm_tool run-clang-tidy)" || {
-	echo "${RED}Error: run-clang-tidy not found next to clang-tidy. Install it with 'brew install llvm'.${NC}"
+	echo "${RED}Error: run-clang-tidy not found next to clang-tidy. Install LLVM ('brew install llvm' on macOS).${NC}"
 	exit 1
 }
 # Only needed by --fix, which collects the fixes of every translation unit and applies them once, de-duplicated.
@@ -99,7 +99,7 @@ echo -n "Compile commands: "
 ce_make_compdb "${TOOLCHAIN}" "${CONFIG}" "${REPORT_DIR}" || exit 1
 
 # Only the project's own headers are worth a diagnostic; the regex is matched against absolute paths.
-HEADER_FILTER="${PROJECT_DIR}/(Engine/Source|Engine/Tests|Apps)/"
+HEADER_FILTER="${PROJECT_DIR_NATIVE}/(Engine/Source|Engine/Tests|Apps)/"
 
 TIDY_ARGS=(
 	-clang-tidy-binary "${CLANG_TIDY}"
@@ -114,7 +114,7 @@ TIDY_ARGS=(
 [ -n "${CHECKS}" ] && TIDY_ARGS+=("-checks=${CHECKS}")
 if [ "${FIX}" = true ]; then
 	if [ -z "${APPLY_REPLACEMENTS}" ]; then
-		echo "${RED}Error: --fix needs clang-apply-replacements. Install it with 'brew install llvm'.${NC}"
+		echo "${RED}Error: --fix needs clang-apply-replacements. Install LLVM ('brew install llvm' on macOS).${NC}"
 		exit 1
 	fi
 	TIDY_ARGS+=(-fix -clang-apply-replacements-binary "${APPLY_REPLACEMENTS}")
@@ -129,7 +129,7 @@ if [ "${QUIET}" = true ]; then
 	RC=$?
 else
 	"${RUN_CLANG_TIDY}" "${TIDY_ARGS[@]}" 2>&1 | tee "${REPORT}"
-	RC=${pipestatus[1]}
+	RC=${PIPESTATUS[0]}
 fi
 ELAPSED=$(( $(date +%s) - START ))
 
@@ -144,7 +144,7 @@ fi
 # The same header diagnostic is printed once per translation unit that includes it, so count unique locations. The
 # path-sensitive clang-analyzer checks ignore -header-filter and can end a path inside vendored code: only the
 # project's own files are counted.
-DIAGNOSTICS="$(grep -E "^${PROJECT_DIR}/(Engine/Source|Engine/Tests|Apps)/.+:[0-9]+:[0-9]+: (warning|error): " "${REPORT}" | sort -u)"
+DIAGNOSTICS="$(grep -E "^${PROJECT_DIR_NATIVE}/(Engine/Source|Engine/Tests|Apps)/.+:[0-9]+:[0-9]+: (warning|error): " "${REPORT}" | sort -u)"
 WARNINGS=$(echo -n "${DIAGNOSTICS}" | grep -c ': warning: ')
 ERRORS=$(echo -n "${DIAGNOSTICS}" | grep -c ': error: ')
 

@@ -1,4 +1,4 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 
 #
 # Module: CelestialEngine/Scripts/Build
@@ -6,7 +6,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-08-17
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-07
 #
 
 # Script to build (and optionally test) every toolchain x configuration combination.
@@ -16,21 +16,20 @@
 # IDE, or by --config here). One configure per toolchain then feeds all three
 # configurations, and the artifacts land in .exclude/build/<toolchain>/Out/<Config>/ so
 # nothing overwrites anything else.
+#
+# Portable bash (3.2, the one macOS ships, up to Git Bash on Windows): no zsh, no bash 4 features.
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+# Colors for output: $'...' turns the escapes into the real characters, so a plain echo prints them in any shell
+RED=$'\033[0;31m'
+GREEN=$'\033[0;32m'
+YELLOW=$'\033[1;33m'
+BLUE=$'\033[0;34m'
+NC=$'\033[0m' # No Color
 
-# Base directories
-SCRIPT_DIR="${0:A:h}"
-PROJECT_DIR="${SCRIPT_DIR}/../.."
-PROJECT_DIR="${PROJECT_DIR:A}" # Collapse the ../.. so the printed paths stay readable
+# Base directories, resolved to absolute paths so the printed ones stay readable
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+PROJECT_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd -P)"
 
-# Captured here because inside a zsh function $0 is the function name, not the script
-# shellcheck disable=SC2034
 SCRIPT_NAME="${0}"
 
 # Every toolchain known to CMakePresets.json. The preset names are derived from these:
@@ -207,7 +206,7 @@ STEPS_FAILED=0
 SUMMARY=()
 ABORTED=false
 
-# zsh resets SECONDS to 0 when the script starts, but capture it anyway so the total stays
+# SECONDS counts from the start of the script, but capture it anyway so the total stays
 # correct if this block ever moves
 SCRIPT_START_TIME=$SECONDS
 

@@ -1,6 +1,18 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-cd "$(dirname "$0")" || exit
+#
+# Module: CelestialEngine/Apps/Sandbox/Resources/Platforms/Mac
+# File: generate_icns.sh
+# Created by: Catalin Chirosca
+# Created: 2026-11-02
+# Updated by: Catalin Chirosca
+# Updated: 2026-12-07
+#
+
+# Resizes the Sandbox's icon into every size of Assets.xcassets/AppIcon.appiconset, light and dark. Under
+# Platforms/Mac because it uses sips, which only macOS has. The paths below are relative to Resources, two levels up.
+
+cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit
 
 echo "🔧 Generating icons for CelestialEngine..."
 

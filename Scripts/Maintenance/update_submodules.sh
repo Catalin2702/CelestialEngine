@@ -1,4 +1,4 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 
 #
 # Module: CelestialEngine/Scripts/Maintenance
@@ -6,7 +6,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-09-06
 # Updated by: Catalin Chirosca
-# Updated: 2026-11-26
+# Updated: 2026-12-07
 #
 
 # Brings every git submodule to the revision pinned in Engine/ThirdParty/submodules.txt.
@@ -17,23 +17,23 @@
 #
 # Moving a submodule changes the superproject's gitlink, which is a staged change like any other:
 # nothing is committed here, and --stage is offered for the "git add" half of it.
+#
+# Portable bash (3.2, the one macOS ships, up to Git Bash on Windows): no zsh, no bash 4 features, so the name-keyed
+# maps are pairs of indexed arrays looked up with map_get.
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+# Colors for output: $'...' turns the escapes into the real characters, so a plain echo prints them in any shell
+RED=$'\033[0;31m'
+GREEN=$'\033[0;32m'
+YELLOW=$'\033[1;33m'
+BLUE=$'\033[0;34m'
+NC=$'\033[0m' # No Color
 
-# Base directories
-SCRIPT_DIR="${0:A:h}"
-PROJECT_DIR="${SCRIPT_DIR}/../.."
-PROJECT_DIR="${PROJECT_DIR:A}" # Collapse the ../.. so the printed paths stay readable
+# Base directories, resolved to absolute paths so the printed ones stay readable
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+PROJECT_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd -P)"
 
 PIN_FILE="${PROJECT_DIR}/Engine/ThirdParty/submodules.txt"
 
-# Captured here because inside a zsh function $0 is the function name, not the script
-# shellcheck disable=SC2034
 SCRIPT_NAME="${0}"
 
 WANTED=()
@@ -110,11 +110,29 @@ if [ ! -f "${PIN_FILE}" ]; then
 	exit 1
 fi
 
-# .gitmodules is the authority on path and URL. Read it once into two name-keyed maps rather than
-# shelling out to git config per submodule.
-typeset -A SUBMODULE_PATHS
-typeset -A SUBMODULE_URLS
-typeset -A SECTION_LIBRARY
+# .gitmodules is the authority on path and URL. Read it once into name-keyed maps rather than shelling out to git
+# config per submodule. Each map is two indexed arrays, keys and values at the same index: bash 3.2 has no
+# associative arrays.
+PATH_KEYS=()       # library name (the pin file's) -> submodule path
+PATH_VALUES=()
+URL_KEYS=()        # .gitmodules section -> URL
+URL_VALUES=()
+LIBRARY_KEYS=()    # .gitmodules section -> library name
+LIBRARY_VALUES=()
+
+# map_get <keys array name> <values array name> <key>: prints the value stored for the key, or nothing.
+map_get() {
+	local keys_name="$1[@]" values_name="$2[@]"
+	local keys=("${!keys_name}") values=("${!values_name}")
+	local i
+	for ((i = 0; i < ${#keys[@]}; i++)); do
+		if [ "${keys[$i]}" = "$3" ]; then
+			echo "${values[$i]}"
+			return 0
+		fi
+	done
+	return 1
+}
 
 # The pin file's name for a submodule path: the folder under Engine/ThirdParty/ it belongs to, or the last segment for
 # a submodule anywhere else.
@@ -123,7 +141,7 @@ library_name() {
 	if [ "${rel}" != "$1" ]; then
 		echo "${rel%%/*}"
 	else
-		echo "${1:t}"
+		echo "${1##*/}"
 	fi
 }
 
@@ -137,13 +155,16 @@ while IFS= read -r line; do
 			# layouts so existing clones still find their .git/modules entry; the URL is matched to it through it.
 			section="${key#submodule.}"
 			section="${section%.path}"
-			SUBMODULE_PATHS[$(library_name "${value}")]="${value}"
-			SECTION_LIBRARY[${section}]="$(library_name "${value}")"
+			PATH_KEYS+=("$(library_name "${value}")")
+			PATH_VALUES+=("${value}")
+			LIBRARY_KEYS+=("${section}")
+			LIBRARY_VALUES+=("$(library_name "${value}")")
 			;;
 		submodule.*.url)
 			section="${key#submodule.}"
 			section="${section%.url}"
-			SUBMODULE_URLS[${section}]="${value}"
+			URL_KEYS+=("${section}")
+			URL_VALUES+=("${value}")
 			;;
 	esac
 done < <(git config -f .gitmodules --list 2>/dev/null | tr '=' ' ')
@@ -174,8 +195,9 @@ fi
 
 # A submodule present in .gitmodules but absent from the pin file is almost always an oversight:
 # it would silently keep whatever revision the gitlink happens to hold.
-for section in ${(k)SUBMODULE_URLS}; do
-	name="${SECTION_LIBRARY[${section}]:-${section:t}}"
+for section in "${URL_KEYS[@]}"; do
+	name="$(map_get LIBRARY_KEYS LIBRARY_VALUES "${section}")"
+	[ -z "${name}" ] && name="${section##*/}"
 	if [[ ! " ${NAMES[*]} " == *" ${name} "* ]]; then
 		echo "${YELLOW}Warning: ${name} is a submodule but is not pinned in $(basename "${PIN_FILE}")${NC}"
 	fi
@@ -187,14 +209,15 @@ STEPS_FAILED=0
 DRIFTED=0
 
 # Prints the tag (or short SHA) a checked-out submodule sits on, or "-" when it has no checkout.
-# Note: the variable is sub_path, not path - in zsh $path IS $PATH, and assigning it breaks the script.
+# Named sub_path rather than path: in zsh, which these scripts used to be, $path IS $PATH.
 describe_current() {
 	local sub_path="$1"
 	[ -d "${sub_path}/.git" ] || [ -f "${sub_path}/.git" ] || { echo "-"; return; }
 	git -C "${sub_path}" describe --tags --always --dirty 2>/dev/null || git -C "${sub_path}" rev-parse --short HEAD 2>/dev/null
 }
 
-index=1
+# Indexed from 0: NAMES and REFS are filled together, so the same index pairs a name with its ref
+index=0
 for name in "${NAMES[@]}"; do
 	ref="${REFS[$index]}"
 	index=$((index + 1))
@@ -203,7 +226,7 @@ for name in "${NAMES[@]}"; do
 		continue
 	fi
 
-	sub_path="${SUBMODULE_PATHS[${name}]}"
+	sub_path="$(map_get PATH_KEYS PATH_VALUES "${name}")"
 	if [ -z "${sub_path}" ]; then
 		echo "${RED}✗ ${name}: pinned to ${ref} but no such submodule in .gitmodules${NC}"
 		SUMMARY+=("${RED}✗${NC} ${name} - not in .gitmodules")
