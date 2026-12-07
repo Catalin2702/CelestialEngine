@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+
+#
+# Module: CelestialEngine/Scripts/Maintenance/git-hooks
+# File: pre-commit
+# Created by: Catalin Chirosca
+# Created: 2026-12-07
+# Updated by: Catalin Chirosca
+# Updated: 2026-12-07
+#
+
+# Git runs this before every commit, once the hooks folder is set (once per clone):
+#
+#   git config core.hooksPath Scripts/Maintenance/git-hooks
+#
+# It applies the banner rule to what is being committed: 'Updated:' set to today in every staged file, 'Created:' too
+# in the new ones (added, not renamed), exactly as bump_updated_dates.sh --staged does.
+#
+# The commit is made from the index, not from the work tree, so the dates are written in both:
+#   - the work tree, through bump_updated_dates.sh --staged, so the files on disk agree with the commit;
+#   - the index, by rewriting the staged copy of each file (only its banner lines) and putting it back with
+#     'git update-index'. A plain 'git add' would also stage the hunks left out on purpose in a partially staged file.
+#
+# Portable bash (3.2, the one macOS ships, up to the one Git for Windows runs hooks with), plus git and perl.
+# Skip it for one commit with 'git commit --no-verify'.
+
+PROJECT_DIR="$(git rev-parse --show-toplevel)" || exit 1
+TODAY="$(date +%Y-%m-%d)"
+
+# The banner is the first thing in a file: the same 15 lines bump_updated_dates.sh looks at.
+BANNER_LINES=15
+
+# NUL-separated, so a path with spaces stays whole; read -d '' is how bash 3.2 splits on it
+staged=()
+while IFS= read -r -d '' path; do
+	staged+=("${path}")
+done < <(git diff --cached --name-only -z --diff-filter=d)
+[ ${#staged[@]} -eq 0 ] && exit 0
+
+# -M: a renamed file is not new, and keeps its 'Created:'. Kept as one newline-framed string to look paths up in
+added=$'\n'
+while IFS= read -r -d '' path; do
+	added+="${path}"$'\n'
+done < <(git diff --cached -M --name-only -z --diff-filter=A)
+
+# Work tree first: the script's own rules (binary files, missing banners) decide what it touches
+"${PROJECT_DIR}/Scripts/Maintenance/bump_updated_dates.sh" --staged > /dev/null || exit 1
+
+# Then the index. The first '// Field: YYYY-MM-DD' or '# Field: YYYY-MM-DD' line of each field within the banner, as
+# in the script: 'Updated by:' and 'Created by:' never match, since no date follows the colon
+changed=()
+for file in "${staged[@]}"; do
+	# Binary files show as "-" in numstat: nothing to rewrite
+	[ "$(git diff --cached --numstat -- "${file}" | cut -f1)" = "-" ] && continue
+
+	fields="Updated"
+	[[ "${added}" == *$'\n'"${file}"$'\n'* ]] && fields="Updated Created"
+
+	# "<mode> <hash> <stage>\t<path>": the mode and the hash of the staged copy
+	entry="$(git ls-files -s -- "${file}")"
+	mode="${entry%% *}"
+	old_hash="${entry#* }"
+	old_hash="${old_hash%% *}"
+
+	new_hash="$(git cat-file blob "${old_hash}" | FIELDS="${fields}" DATE="${TODAY}" LIMIT="${BANNER_LINES}" perl -pe '
+		BEGIN { @fields = split / /, $ENV{FIELDS}; %done = () }
+		if ($. <= $ENV{LIMIT}) {
+			for my $field (@fields) {
+				next if $done{$field};
+				$done{$field} = 1 if s/^(\s*(?:\/\/|#)\s*$field:\s*)\d{4}-\d{2}-\d{2}/${1}$ENV{DATE}/;
+			}
+		}
+	' | git hash-object -w --stdin)" || exit 1
+
+	if [ "${new_hash}" != "${old_hash}" ]; then
+		git update-index --cacheinfo "${mode},${new_hash},${file}" || exit 1
+		changed+=("${file}")
+	fi
+done
+
+if [ ${#changed[@]} -gt 0 ]; then
+	echo "pre-commit: banner dates set to ${TODAY} in ${#changed[@]} file(s):"
+	printf '  %s\n' "${changed[@]}"
+fi
+
+exit 0

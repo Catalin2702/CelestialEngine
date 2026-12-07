@@ -1,0 +1,4 @@
+# Shell scripts and git hooks keep LF line endings on every platform: bash reads a CRLF line as a command ending in a
+# carriage return, so a Windows checkout that converted them (core.autocrlf) would break every script and block commits
+*.sh                                    text eol=lf
+Scripts/Maintenance/git-hooks/*         text eol=lf
