@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
 
 #pragma once
@@ -39,6 +39,8 @@ class I_Texture;
 
 struct SamplerDescriptor;
 class I_Sampler;
+
+class I_UploadQueue;
 
 class I_GraphicDevice {
 public:
@@ -95,12 +97,22 @@ public:
 	 */
 	[[nodiscard]] virtual std::shared_ptr<I_Sampler> CreateSampler(const SamplerDescriptor& descriptor) = 0;
 
+public:
 	/**
 	 * @brief Opens a render pass
 	 * @param descriptor The targets, load and store actions
 	 * @return std::unique_ptr<I_CommandEncoder> The encoder that records the pass
 	 */
 	[[nodiscard]] virtual std::unique_ptr<I_CommandEncoder> BeginRenderPass(const RenderPassDescriptor& descriptor) = 0;
+
+public:
+	/**
+	 * @brief The queue textures are uploaded through without waiting for the copy
+	 * @return I_UploadQueue& The device's queue: owned by the device, alive as long as it is
+	 * @details A reference, not a factory: one queue per device, so every upload lands on the same timeline and one
+	 *			Submit per frame sends them all
+	 */
+	[[nodiscard]] virtual I_UploadQueue& GetUploadQueue() = 0;
 
 public:
 	/**

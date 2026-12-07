@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
 
 #include "CelestialEngine/RHI/Buffer/Platforms/Mac/Metal/MetalBuffer.hpp"
@@ -63,6 +63,8 @@ MetalGraphicDevice::MetalGraphicDevice() {
 
 	// Throws on its own if the bundled Main.metallib is missing or unreadable
 	_shaderLibrary = MetalShaderLibrary(_nativeDevice.get());
+
+	_uploadQueue = MetalUploadQueue(_nativeDevice.get());
 }
 
 MetalGraphicDevice::~MetalGraphicDevice() {

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
 
 #pragma once
@@ -14,6 +14,7 @@
 
 #include "CelestialEngine/RHI/Device/I_GraphicDevice.hpp"
 #include "CelestialEngine/RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversion.hpp"
+#include "CelestialEngine/RHI/Upload/Platforms/Common/OpenGl/OpenGlUploadQueue.hpp"
 #include "CelestialEngine/Define/DynamicLinker.hpp"
 
 #include <array>
@@ -70,12 +71,20 @@ public:
 	 */
 	[[nodiscard]] std::shared_ptr<I_Sampler> CreateSampler(const SamplerDescriptor& descriptor) override;
 
+public:
 	/**
 	 * @brief Opens a render pass
 	 * @param descriptor The targets, load and store actions
 	 * @return std::unique_ptr<I_CommandEncoder> The encoder that records the pass
 	 */
 	[[nodiscard]] std::unique_ptr<I_CommandEncoder> BeginRenderPass(const RenderPassDescriptor& descriptor) override;
+
+public:
+	/**
+	 * @brief The queue textures are uploaded through: the CPU fallback, which copies at once
+	 * @return I_UploadQueue& The device's OpenGlUploadQueue
+	 */
+	[[nodiscard]] I_UploadQueue& GetUploadQueue() override { return _uploadQueue; }
 
 public:
 	/**
@@ -88,6 +97,8 @@ private:
 	std::array<u32, OPENGL_UNIFORM_BUFFER_BINDINGS> _uniformBuffers{};
 
 	u32 _frameBuffer = 0;
+
+	OpenGlUploadQueue _uploadQueue;
 };
 
 }

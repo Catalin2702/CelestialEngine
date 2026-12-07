@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
 
 #pragma once
@@ -16,6 +16,7 @@
 #include "CelestialEngine/RHI/Shader/Platforms/Mac/Metal/MetalShaderLibrary.hpp"
 #include "CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalSampler.hpp"
 #include "CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalTexture.hpp"
+#include "CelestialEngine/RHI/Upload/Platforms/Mac/Metal/MetalUploadQueue.hpp"
 #include "CelestialEngine/Define/DynamicLinker.hpp"
 #include "CelestialEngine/Types/Types.hpp"
 
@@ -147,6 +148,7 @@ public:
 	 */
 	[[nodiscard]] std::shared_ptr<I_Sampler> CreateSampler(const SamplerDescriptor& descriptor) override;
 
+public:
 	/**
 	 * @brief Builds the Metal render pass descriptor and opens an encoder on it
 	 * @return A MetalCommandEncoder, or null when the pass has nothing to draw into
@@ -155,6 +157,20 @@ public:
 	 *			like. That is normal under memory pressure, not an error to escalate
 	 */
 	[[nodiscard]] std::unique_ptr<I_CommandEncoder> BeginRenderPass(const RenderPassDescriptor& descriptor) override;
+
+public:
+	/**
+	 * @brief The queue textures are uploaded through: a staging buffer and a blit, on a command queue of its own
+	 * @return I_UploadQueue& The device's MetalUploadQueue
+	 */
+	[[nodiscard]] I_UploadQueue& GetUploadQueue() override { return _uploadQueue; }
+
+public:
+	/**
+	 * @brief Clip space runs from 0 at the near plane to 1 at the far one here; the projection matrix has to be built
+	 *			for that range, and this is the only object that can say so without naming the API somewhere else
+	 */
+	[[nodiscard]] Types::ClipConvention GetClipConvention() const override { return Types::ClipConvention::ZeroToOne; }
 
 public:
 	/**
@@ -206,13 +222,6 @@ public:
 
 public:
 	/**
-	 * @brief Clip space runs from 0 at the near plane to 1 at the far one here; the projection matrix has to be built
-	 *			for that range, and this is the only object that can say so without naming the API somewhere else
-	 */
-	[[nodiscard]] Types::ClipConvention GetClipConvention() const override { return Types::ClipConvention::ZeroToOne; }
-
-public:
-	/**
 	 * @brief The Metal device
 	 * @return MTL::Device* The device; owned by this object
 	 */
@@ -232,6 +241,9 @@ private:
 	NS::SharedPtr<MTL::Device> _nativeDevice;
 	NS::SharedPtr<MTL::CommandQueue> _nativeCommandQueue;
 	MetalShaderLibrary _shaderLibrary;
+
+	/// After the device it borrows, so it is destroyed - and has waited for its last batch - while the device is alive
+	MetalUploadQueue _uploadQueue;
 
 	CA::MetalDrawable* _nativeFrameDrawable = nullptr; ///< Borrowed for the current frame; see SetFrameTarget
 
