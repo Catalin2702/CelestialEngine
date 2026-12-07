@@ -4,19 +4,12 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-07
 //
 
-#include "CelestialEngine/RHI/Buffer/I_Buffer.hpp"
-#include "CelestialEngine/RHI/Command/Command.hpp"
-#include "CelestialEngine/RHI/Device/I_GraphicDevice.hpp"
-#include "CelestialEngine/RHI/Pipeline/PipelineDescriptor.hpp"
 #include "CelestialEngine/Core/Render/Renderer/ForwardRenderer.hpp"
 #include "CelestialEngine/Core/Render/Renderer/DrawCommand.hpp"
-#include "CelestialEngine/RHI/Shader/ShaderModuleDescriptor.hpp"
-#include "CelestialEngine/RHI/Swapchain/I_Swapchain.hpp"
-#include "CelestialEngine/RHI/Texture/I_Sampler.hpp"
-#include "CelestialEngine/RHI/Texture/I_Texture.hpp"
+#include "CelestialEngine/RHI/RHI.hpp"
 #include "CelestialEngine/Tools/Tools.hpp"
 
 #include <cassert>
@@ -34,7 +27,7 @@ ForwardRenderer::ForwardRenderer(std::unique_ptr<RHI::I_GraphicDevice> graphicDe
 
 	// The swapchain's layout with the sRGB curve: the scene is shaded in linear light, and an 8-bit target that stored
 	// linear values as they are would spend most of its 256 levels on highlights the eye barely tells apart, and band
-	// in the darks. Stored through the curve, the levels go where the eye needs them; the hardware decodes on read and
+	// in the dark. Stored through the curve, the levels go where the eye needs them; the hardware decodes on read and
 	// encodes on write, and blending happens in between, on linear values. The composite encodes once more, for the
 	// swapchain, which stays plain. It is still the one format to change for HDR (RGBA16Float has no twin and is kept)
 	_sceneColorFormat = Types::WithSrgb(_swapchain->GetColorFormat());
@@ -57,6 +50,10 @@ bool ForwardRenderer::BeginFrame() {
 	assert(not _inFrame and "ForwardRenderer::BeginFrame: A frame is already open; every BeginFrame needs its EndFrame.");
 	if (_inFrame) [[unlikely]]
 		return false;
+
+	// Every upload asked for since the last frame leaves in one batch - before anything below can skip the frame, so a
+	// minimised window still finishes its loads
+	_graphicDevice->GetUploadQueue().Submit();
 
 	// The geometry, and only the geometry. The back buffer is taken at the far end of the frame, in EndFrame, because
 	// nothing before the composite draws into it: the scene pass and the ImGui overlay both target _sceneColor. Taking
