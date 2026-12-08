@@ -59,6 +59,7 @@ add_subdirectory(Source/Runtime/Utility)
 
 # Programs: build-time tools, linked into no application
 add_subdirectory(Source/Programs/ShaderCompiler)
+add_subdirectory(Source/Programs/TextureCompiler)
 
 # Shaders
 add_subdirectory(Shaders)
