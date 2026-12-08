@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-08
 //
 
 #include "SandboxLayer.hpp"
@@ -195,36 +195,37 @@ CE::Async::Task SandboxLayer::_LoadLogo() {
 	using namespace CE;
 
 	// Shipped from Apps/Sandbox/Content/Textures by CONTENT in this directory's CMakeLists.txt
-	auto path = IO::VirtualPath::Compose(IO::Mount::Resources, "Textures/Logo.png");
+	auto path = IO::VirtualPath::Compose(IO::Mount::Resources, "Textures/Logo.ktx2");
 
-	// Read on the reader's threads, then decoded on a worker of the job system - one step after the other, the worker
-	// that finishes the read queueing the decode - and only the decoded image comes back: the body resumes once, in one
-	// Drain, where awaiting the read and the decode apart cost one each. The decode is a lambda on a worker, so it keeps
-	// off `this`: it gets the bytes as its argument and a copy of the path. A read that fails skips it
-	const auto image = co_await _fileReader.get().DeferReadBytes(path, Async::JobPriority::Normal)
+	// Read on the reader's threads, then parsed on a worker of the job system - one step after the other, the worker
+	// that finishes the read queueing the parse - and only the texture comes back: the body resumes once, in one Drain.
+	// The parse is a lambda on a worker, so it keeps off `this`: it gets the bytes as its argument and a copy of the
+	// path. A read that fails skips it
+	const auto file = co_await _fileReader.get().DeferReadBytes(path, Async::JobPriority::Normal)
 		.Then(_jobSystem.get(), [path](const std::vector<std::byte>& bytes) {
-			return Core::Image::Decode(bytes, Types::ColorSpace::Srgb, path);
+			return Core::BakedTexture::Parse(bytes, path);
 		});
 
-	if (not image) [[unlikely]] {
-		CE_WARN("SandboxLayer::_LoadLogo: Cannot read the logo ({})", image.error());
+	if (not file) [[unlikely]] {
+		CE_WARN("SandboxLayer::_LoadLogo: Cannot read the logo ({})", file.error());
 		co_return;
 	}
 
-	const std::optional<Core::Image>& decoded = *image;
-	if  (not decoded) [[unlikely]]
-		co_return; // Image::Decode has already said why
+	const std::optional<Core::BakedTexture>& bakedTexture = *file;
+	if  (not bakedTexture) [[unlikely]]
+		co_return; // BakedTexture::Parse has already said why
 
-	// Sampled only: nothing renders into it, and saying so is what lets a backend skip render-target layouts. The whole
-	// mip chain, because the logo is drawn far smaller than its 1024 pixels
+	// Sampled only: nothing renders into it, and saying so is what lets a backend skip render-target layouts. Every
+	// level comes from the file, so the GPU only copies: nothing is computed at load time
 	_logoUpload = _renderer.get().GetGraphicDevice().GetUploadQueue().UploadTexture({
-		.width = decoded->width,
-		.height = decoded->height,
-		.mipLevelCount = RHI::GetFullMipLevelCount(decoded->width, decoded->height),
-		.format = decoded->format,
+		.width = bakedTexture->width,
+		.height = bakedTexture->height,
+		.mipLevelCount = RHI::GetFullMipLevelCount(bakedTexture->width, bakedTexture->height),
+		.mipSource = RHI::MipSource::IntitialData,
+		.format = bakedTexture->format,
 		.usage = Types::TextureUsage::ShaderRead,
-		.debugName = "Logo.png",
-		.initialData = decoded->pixels,
+		.debugName = "Logo.ktx2",
+		.initialData = bakedTexture->levels,
 	});
 }
 

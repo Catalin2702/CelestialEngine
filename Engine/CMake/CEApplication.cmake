@@ -195,6 +195,10 @@ function(ce_configure_application target)
 
 			list(APPEND _ce_baked_textures "${_ce_baked}")
 		endforeach ()
+
+		target_sources(${target} PRIVATE
+			${_ce_baked_textures}
+		)
 	endif ()
 
 	# The shaders of every compiled-in graphics backend (CE_RENDER_BACKENDS), and the targets that produce them. Selected
@@ -264,7 +268,7 @@ function(ce_configure_application target)
 			get_filename_component(_ce_subdir "${_ce_baked_relative}" DIRECTORY)
 
 			set_source_files_properties("${_ce_baked}" PROPERTIES
-				MACOS_PACKAGE_LOCATION "Resources/Content/${_ce_subdir}"
+				MACOSX_PACKAGE_LOCATION "Resources/Content/${_ce_subdir}"
 				HEADER_FILE_ONLY TRUE
 			)
 		endforeach ()
