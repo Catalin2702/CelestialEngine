@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-02-15
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-07
+# Updated: 2026-12-08
 #
 
 cmake_minimum_required(VERSION 4.1)
@@ -35,6 +35,7 @@ endif ()
 add_subdirectory(ThirdParty/Glm)
 add_subdirectory(ThirdParty/Glslang)
 add_subdirectory(ThirdParty/ImGui)
+add_subdirectory(ThirdParty/Ktx)
 add_subdirectory(ThirdParty/SpdLog)
 add_subdirectory(ThirdParty/SpirvCross)
 add_subdirectory(ThirdParty/Stb)
