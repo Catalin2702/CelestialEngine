@@ -123,7 +123,7 @@ function (ce_read_texture_settings settings_file bake_var color_space_var)
 					message(FATAL_ERROR "${settings_file}: \"bake\" must be true or false")
 				endif ()
 
-				set(ce_bake "${_ce_value}")
+				set(_ce_bake "${_ce_value}")
 
 			elseif (_ce_key STREQUAL "colorSpace")
 				if (NOT _ce_value_type STREQUAL "STRING" OR NOT _ce_value MATCHES "^(srgb|linear)$")
@@ -159,7 +159,7 @@ function (ce_sort_application_content dir files_var textures_var color_spaces_va
 	set(_ce_textures "")
 	set(_ce_color_spaces "")
 
-	foreach (_ce_file IN LISTS _ce_all_files)
+	foreach (_ce_file IN LISTS _ce_files)
 		string(TOLOWER "${_ce_file}" _ce_lower_file)
 
 		if (_ce_file MATCHES "\\.texture\\.json$")
@@ -292,7 +292,7 @@ function (ce_configure_application target)
 		if (NOT IS_DIRECTORY "${ARG_CONTENT}")
 			message(FATAL_ERROR "ce_configure_application(${target}): CONTENT '${ARG_CONTENT}' is not a directory")
 		endif ()
-		ce_collect_application_content("${ARG_CONTENT}" _ce_content_files)
+		ce_sort_application_content("${ARG_CONTENT}" _ce_content_files _ce_texture_files _ce_texture_color_spaces)
 	endif ()
 
 	# The images: one CE_TextureCompiler run each, into a folder of this directory's build tree laid out like the
