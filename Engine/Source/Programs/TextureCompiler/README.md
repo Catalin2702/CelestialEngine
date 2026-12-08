@@ -2,9 +2,13 @@
 
 The texture compiler. It runs during the build and is linked into no application.
 
-An application lists its source images with `ce_configure_application(... TEXTURES <dir>)`. The build runs the program
-once per image and writes a KTX 2.0 file to `<build>/<app dir>/<target>Textures/Textures/<path>.ktx2`, which is shipped
-as `Resources/Content/Textures/<path>.ktx2` (`resources://Textures/<path>.ktx2`), in place of the image.
+Every image (PNG, JPEG, TGA, BMP, in any case) in an application's `ce_configure_application(... CONTENT <dir>)` is
+baked: the build runs the program once per image and writes a KTX 2.0 file to `<build>/<app dir>/<target>BakedContent/<path>.ktx2`,
+shipped at the image's own path with the extension changed - `Models/Rock/Albedo.png` becomes
+`resources://Models/Rock/Albedo.ktx2` - in place of the image. An `<image>.texture.json` next to the image chooses how:
+`{ "bake": false }` ships the image as it is, `{ "colorSpace": "linear" }` passes `--color-space linear` (both members
+optional; defaults: baked, `srgb`; schema in `Engine/CMake/schemas/texture-settings.schema.json`). The settings file is
+never shipped, and editing it re-runs the configure step and re-bakes that texture.
 `Core::BakedTexture::Parse` reads it back at run time.
 
 ```bash

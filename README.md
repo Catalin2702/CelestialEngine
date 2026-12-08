@@ -11,8 +11,8 @@ and high-performance scripting systems.
 * **Virtual File System (`CE_IO`):** `engine://`, `resources://` (read-only, files shipped with the app) and `config://`, `cache://` (read-write, per application) paths; errors through `std::expected`, atomic writes; asynchronous reads with `IO::AsyncFileReader`, on threads of its own.
 * **Asynchronous work (`CE_Async`):** a `JobSystem` with priorities and fixed workers, RAII cancellation with `JobHandle` (`std::stop_source`), and a `MainThreadQueue` that brings results back to the main thread twice a `Tick` (at its start and after the present); C++20 coroutines on top (`Task`, `TaskScope`, `co_await jobs.Run(...)`, awaitable file reads), and promise-style continuations (`Chain` with `Then` / `Catch` over `std::expected`, `WhenAll`) whose steps go from worker to worker, so the Sandbox loads its logo - read, parse on a worker, create the texture - with one `co_await` and one trip to the main thread.
 * **Shaders written once:** Vulkan-style GLSL sources (`Engine/Shaders`), compiled during the build by `CE_ShaderCompiler` (glslang → SPIR-V → SPIRV-Cross) into MSL for Metal (then `.metallib`) and GLSL 4.10 for OpenGL, with one reflection file per shader that the tests check against the C++ constants.
-* **Application content:** `ce_configure_application(... CONTENT <dir>)` copies the app's files into `Resources/Content`, read through `resources://`.
-* **Textures baked at build time:** `ce_configure_application(... TEXTURES <dir>)` runs `CE_TextureCompiler` on every image (PNG, JPEG, TGA, BMP) and ships a KTX 2.0 file with the whole mip chain, computed in linear light and in parallel; `Core::BakedTexture` reads it and the RHI uploads every level as it is (`MipSource::InitialData`), so nothing is decoded or computed when the texture is loaded.
+* **Application content:** `ce_configure_application(... CONTENT <dir>)` ships the app's files into `Resources/Content`, read through `resources://`.
+* **Textures baked at build time:** every image of `CONTENT` (PNG, JPEG, TGA, BMP) goes through `CE_TextureCompiler` where it sits - `Models/Rock/Albedo.png` becomes `resources://Models/Rock/Albedo.ktx2` - and ships as a KTX 2.0 file with the whole mip chain, computed in linear light and in parallel. An optional `<image>.texture.json` next to the image (`{ "bake": false }`, `{ "colorSpace": "linear" }`) changes how, checked strictly at configure time; `Core::BakedTexture` reads it and the RHI uploads every level as it is (`MipSource::InitialData`), so nothing is decoded or computed when the texture is loaded.
 
 ## 🧩 Modules
 Every module has its own README: what it holds, its usage rules and its dependencies. Each test folder's README says
@@ -61,10 +61,11 @@ Tests overview, commands and executables: [Engine/Tests](Engine/Tests/README.md)
 ├── CMakePresets.json       # Shared presets, one per toolchain (CMakeUserPresets.json: local variants)
 ├── Apps/
 │   └── Sandbox/            # The engine's test bed: add_executable() + one ce_configure_application() call
-│       ├── Content/        # Its own files, shipped in Resources/Content (resources://)
-│       └── Textures/       # Its source images, baked to Resources/Content/Textures/*.ktx2 (TEXTURES)
+│       └── Content/        # Its own files, shipped in Resources/Content (resources://); images baked to .ktx2 in place,
+│                           #   <image>.texture.json beside an image for its settings
 ├── Engine/
 │   ├── CMake/              # Build machinery: CE_Config, output layout, ce_configure_application, backend selection
+│   │   ├── schemas/        # JSON Schemas of the engine's settings files (texture-settings.schema.json), for the IDE
 │   │   └── templates/      # Default Info.plist and entitlements of every application
 │   ├── Source/
 │   │   ├── Runtime/        # The modules every application links: Async, Core, Define, Events, IO, Native, RHI, Tools, Types,
@@ -105,4 +106,26 @@ git config core.hooksPath Scripts/Maintenance/git-hooks
 ```
 
 `git commit --no-verify` skips it for one commit.
+
+## 🧰 IDE setup: texture settings schema
+
+Each image of an application's `CONTENT` may have a settings file next to it, `<image>.texture.json` (e.g.
+`Logo.png.texture.json`): a JSON object with two optional members, `"bake"` (`true` / `false`, default `true`) and
+`"colorSpace"` (`"srgb"` / `"linear"`, default `"srgb"`). The configure step reads it strictly - an unknown member, a
+wrong type or a wrong value stops it - but only when CMake runs. To get the same checks, and completion, while typing,
+map the schema in `Engine/CMake/schemas/texture-settings.schema.json` to `*.texture.json` once per clone:
+
+- **CLion / other JetBrains IDEs:** *Settings > Languages & Frameworks > Schemas and DTDs > JSON Schema Mappings*, `+`,
+  schema file `Engine/CMake/schemas/texture-settings.schema.json`, draft 2020-12, file path pattern `*.texture.json`.
+  The mapping lives in `.idea/`, which is not committed, so every clone sets it up again.
+- **VS Code:** in the workspace's `.vscode/settings.json`:
+  ```json
+  "json.schemas": [
+  	{ "fileMatch": ["*.texture.json"], "url": "./Engine/CMake/schemas/texture-settings.schema.json" }
+  ]
+  ```
+
+Do not write a `"$schema"` member in the settings files to link it instead: the configure step does not know that
+member and refuses the file. The schema and `ce_read_texture_settings` (`Engine/CMake/CEApplication.cmake`) describe
+the same rules: a new setting goes into both.
 <br><br>
