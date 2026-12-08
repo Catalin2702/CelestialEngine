@@ -1,0 +1,4 @@
+line_max_words = 100000
+
+[included_cmakes]
+glob_rules = ["Engine/CMake/*.cmake"]
