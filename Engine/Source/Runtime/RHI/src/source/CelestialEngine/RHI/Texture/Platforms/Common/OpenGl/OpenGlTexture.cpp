@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-08
 //
 
 #include "CelestialEngine/RHI/Texture/Platforms/Common/OpenGl/OpenGlTexture.hpp"
@@ -49,9 +49,18 @@ _format(descriptor.format), _usage(descriptor.usage) {
 
 	// Rows arrive tightly packed. GL assumes 4-byte aligned rows by default, which a three-texel R8 row is not; the
 	// default is put back afterwards because the unpack state is global and the ImGui backend uploads after us
-	const void* const pixels = descriptor.initialData.empty() ? nullptr : descriptor.initialData.data();
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-	glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, static_cast<GLsizei>(_width), static_cast<GLsizei>(_height), 0, format, type, pixels);
+
+	// One glTexImage2D per level the data brings - level 0 alone, or the whole chain of a baked texture - each read
+	// where the levels above it end. Without data, level 0 is allocated and left undefined: a render target
+	const bool hasInitialData = not descriptor.initialData.empty();
+	for (u32 level = 0; level < descriptor.GetInitialDataLevelCount(); ++level) {
+		const void* const pixels = hasInitialData ? descriptor.initialData.data() + GetMipChainByteSize(_width, _height, _format, level) : nullptr;
+		glTexImage2D(GL_TEXTURE_2D, static_cast<GLint>(level), internalFormat, static_cast<GLsizei>(GetMipLevelExtent(_width, level)),
+			static_cast<GLsizei>(GetMipLevelExtent(_height, level)), 0, format, type, pixels
+		);
+	}
+
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 
 	// The levels the texture has, and no more: GL's default MAX_LEVEL is 1000, and a mipmapped filter on a texture
@@ -61,7 +70,7 @@ _format(descriptor.format), _usage(descriptor.usage) {
 
 	// After MAX_LEVEL, which is where glGenerateMipmap stops: every level below 0 is a box-filtered half of the one
 	// above it, computed by the driver
-	if (_mipLevelCount > 1)
+	if (descriptor.NeedsMipGeneration())
 		glGenerateMipmap(GL_TEXTURE_2D);
 
 	// No filtering, no wrapping: see the class comment

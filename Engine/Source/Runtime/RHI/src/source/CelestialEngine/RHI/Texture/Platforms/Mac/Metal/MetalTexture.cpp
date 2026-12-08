@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-08
 //
 
 #include "CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalTexture.hpp"
@@ -69,13 +69,20 @@ _format(descriptor.format), _usage(descriptor.usage) {
 
 	// Before the texture is handed out, so no command buffer can be reading it while it is written: the one moment a
 	// CPU write needs no synchronisation with the frames in flight
+	// Every level the data brings, each from where the levels above it end
 	if (hasInitialData) {
-		const auto bytesPerRow = static_cast<NS::UInteger>(_width) * Types::GetBytesPerPixel(_format);
-		_nativeTexture->replaceRegion(MTL::Region::Make2D(0, 0, _width, _height), 0, descriptor.initialData.data(), bytesPerRow);
+		for (u32 level = 0; level < descriptor.GetInitialDataLevelCount(); ++level) {
+			const u32 levelWidth = GetMipLevelExtent(_width, level);
+			const u32 levelHeight = GetMipLevelExtent(_height, level);
+			const auto bytesPerRow = static_cast<NS::UInteger>(levelWidth) * Types::GetBytesPerPixel(_format);
+			const std::byte* const levelData = descriptor.initialData.data() + GetMipChainByteSize(_width, _height, _format, level);
+
+			_nativeTexture->replaceRegion(MTL::Region::Make2D(0, 0, levelWidth, levelHeight), level, levelData, bytesPerRow);
+		}
 	}
 
 	// Level 0 is in place, so the rest of the chain can be computed from it
-	if (_mipLevelCount > 1)
+	if (descriptor.NeedsMipGeneration())
 		_GenerateMipmaps(nativeCommandQueue);
 
 	if (not descriptor.debugName.empty()) {

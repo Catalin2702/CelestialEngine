@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-08
 //
 
 #pragma once
@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <cstddef>
 #include <span>
 #include <utility>
 #include <string_view>
@@ -35,6 +36,46 @@ namespace CE::RHI {
 }
 
 /**
+ * @brief One side of a mip level: the full-size side halved once per level, rounded down, never below 1
+ * @details 5 -> 2 -> 1 -> 1. A side of 0 stays 0, so a zero-sized texture keeps measuring zero bytes at every level.
+ *			The shift is guarded because shifting a u32 by 32 or more is undefined behaviour, not 0
+ */
+[[nodiscard]] constexpr u32 GetMipLevelExtent(const u32 extent, const u32 level) {
+	if (extent == 0)
+		return 0;
+
+	const bool condition = level < 32u; // Clion raise an error the condition is in the std::max function
+
+	return std::max(condition ? extent >> level : 0u, 1u);
+}
+
+/**
+ * @brief The bytes of the first levels of a mip chain, tightly packed one after the other
+ * @param width The width of level 0
+ * @param height The height of level 0
+ * @param format The format of every level
+ * @param levelCount How many levels, from level 0
+ * @return size_t Their total size. With levelCount = n it is also where level n starts in data laid out level 0 first,
+ *		   which is how the backends find each level inside TextureDescriptor::initialData
+ */
+[[nodiscard]] inline size_t GetMipChainByteSize(const u32 width, const u32 height, const Types::PixelFormat format, const u32 levelCount) {
+	size_t size = 0;
+	for (u32 level = 0; level < levelCount; ++level) {
+		size += static_cast<size_t>(GetMipLevelExtent(width, level)) * GetMipLevelExtent(height, level) * Types::GetBytesPerPixel(format);
+	}
+	return size;
+}
+
+/**
+ * @enum MipSource
+ * @brief Where the levels below the full-size one come from, in a texture that has more than one
+ */
+enum class MipSource: u8 {
+	Generate, ///< initialData is level 0 alone, and the GPU computes the others from it when the texture is created
+	IntitialData, ///< initialData is every level, level 0 first, each tightly packed right after the one above it
+};
+
+/**
  * @struct TextureDescriptor
  * @brief Everything a texture has to be told before it is allocated
  * @details Deliberately short. There is no array length and no sampler here: a field invented ahead of its first use
@@ -45,9 +86,12 @@ struct CE_RHI_API TextureDescriptor {
 	u32 width = 0;
 	u32 height = 0;
 
-	/// 1 for a texture that is only its full-size image. More than 1 asks for a mip chain the GPU builds from the
-	/// initial data at creation, so it needs initial data; GetFullMipLevelCount(width, height) is the whole chain
+	/// 1 for a texture that is only its full-size image. More than 1 asks for a mip chain, which needs initial data:
+	/// the levels themselves, or the image the GPU builds them from (mipSource). GetFullMipLevelCount(width, height)
+	/// is the whole chain
 	u32 mipLevelCount = 1;
+	/// Read only when mipLevelCount > 1. Generate unless the levels were computed beforehand - a baked texture
+	MipSource mipSource = MipSource::Generate;
 
 	Types::PixelFormat format = Types::PixelFormat::RGBA8Unorm;
 	/// Both flags by default: a render target nobody can read is only useful as a depth buffer, and that case says so
@@ -57,15 +101,30 @@ struct CE_RHI_API TextureDescriptor {
 	std::string_view debugName;
 
 	/// The texels the texture starts with: rows top to bottom, tightly packed, width * GetBytesPerPixel(format) bytes
-	/// each. Empty for a texture the GPU fills - a render target. Borrowed for the duration of the call only: the
-	/// backend has copied it by the time CreateTexture returns
+	/// each - level 0 alone, or every level one after the other (mipSource). Empty for a texture the GPU fills - a
+	/// render target. Borrowed for the duration of the call only: the backend has copied it by the time
+	/// CreateTexture returns
 	std::span<const std::byte> initialData{};
+
+	/**
+	 * @brief How many levels the initial data holds when there is any: every level, or level 0 alone
+	 */
+	[[nodiscard]] u32 GetInitialDataLevelCount() const {
+		return mipSource == MipSource::IntitialData ? mipLevelCount : 1;
+	}
 
 	/**
 	 * @brief True when there is no initial data, or exactly enough of it for the whole texture - nothing in between
 	 */
 	[[nodiscard]] bool IsEmptyOrValidInitialData() const {
-		return initialData.empty() or initialData.size() == static_cast<size_t>(width) * height * Types::GetBytesPerPixel(format);
+		return initialData.empty() or initialData.size() == GetMipChainByteSize(width, height, format, GetInitialDataLevelCount());
+	}
+
+	/**
+	 * @brief True when the backend has levels to compute itself: a chain whose levels the initial data does not bring
+	 */
+	[[nodiscard]] bool NeedsMipGeneration() const {
+		return mipLevelCount > 1 and mipSource == MipSource::Generate;
 	}
 
 	/**
