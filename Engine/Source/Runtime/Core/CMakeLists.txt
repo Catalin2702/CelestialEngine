@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-02-15
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-06
+# Updated: 2026-12-08
 #
 
 # Backend-specific files are grouped by what they belong to, and each group is compiled only when it is selected:
@@ -14,6 +14,7 @@
 # See Engine/CMake/CERenderBackends.cmake
 
 # region Headers
+
 set(CORE_HEADERS
 	src/include/CelestialEngine/Core/Core.hpp
 	src/include/CelestialEngine/Core/Version.hpp
@@ -102,6 +103,7 @@ set(RENDER_HEADERS
 
 
 	# Texture
+	src/include/CelestialEngine/Core/Render/Texture/BakedTexture.hpp
 	src/include/CelestialEngine/Core/Render/Texture/Image.hpp
 )
 
@@ -250,6 +252,7 @@ set(RENDER_SOURCES
 
 
 	# Texture
+	src/source/CelestialEngine/Core/Render/Texture/BakedTexture.cpp
 	src/source/CelestialEngine/Core/Render/Texture/Image.cpp
 )
 
