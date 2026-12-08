@@ -37,7 +37,7 @@ constexpr auto Usage = "usage: CE_TextureCompiler --input <image.png> --output <
  * @brief Reports a failure the way compilers do, so IDEs and build logs show it as an error line
  */
 int Fail(const fs::path& file, const std::string_view message) {
-	std::cerr << file.string() << ": error " << message << "\n";
+	std::cerr << file.string() << ": error: " << message << "\n";
 	return EXIT_FAILURE;
 }
 

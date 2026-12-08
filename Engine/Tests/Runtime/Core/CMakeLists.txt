@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-03
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-06
+# Updated: 2026-12-08
 #
 
 set(CORE_SOURCES
@@ -61,6 +61,7 @@ set(RENDER_SOURCES
 	src/Core/Render/Renderer/RenderStatsTests.cpp
 
 	# Texture
+	src/Core/Render/Texture/BakedTextureTests.cpp
 	src/Core/Render/Texture/ImageTests.cpp
 )
 

@@ -12,7 +12,8 @@ sources (`src/<Module>/<Area>/Platforms/<OS>/<API>/`).
 Engine/Tests/
 ├── CMake/                 # Tests of the engine's CMake code (cmake -P scripts)
 ├── Programs/
-│   └── ShaderCompiler/    # Tests of CE_ShaderCompiler
+│   ├── ShaderCompiler/    # Tests of CE_ShaderCompiler
+│   └── TextureCompiler/   # Tests of CE_TextureCompiler
 └── Runtime/
     └── <Module>/          # One CE_Tests<Module> executable per module
 ```
@@ -33,6 +34,7 @@ What each folder covers is in its own README:
 | [`Runtime/Utility`](Runtime/Utility/README.md) | [`CE_Utility`](../Source/Runtime/Utility/README.md) |
 | [`CMake`](CMake/README.md) | the engine's CMake |
 | [`Programs/ShaderCompiler`](Programs/ShaderCompiler/README.md) | [`CE_ShaderCompiler`](../Source/Programs/ShaderCompiler/README.md) |
+| [`Programs/TextureCompiler`](Programs/TextureCompiler/README.md) | [`CE_TextureCompiler`](../Source/Programs/TextureCompiler/README.md) |
 
 ## Running the tests
 
@@ -68,6 +70,7 @@ ctest -C Debug -L Types    --output-on-failure
 ctest -C Debug -L Utility  --output-on-failure
 ctest -C Debug -L CMake    --output-on-failure   # the engine's CMake functions
 ctest -C Debug -L ShaderCompiler --output-on-failure
+ctest -C Debug -L TextureCompiler --output-on-failure
 ```
 
 ### A single test case
@@ -94,6 +97,7 @@ The executables live in the build folder, in `Out/<config>/Tests/`, and accept G
 | `CE_TestsUtility`  | `UtilityTests`| `Engine;Utility`   |
 | `cmake -P`         | `CMakeRuntimeTests`, `CMakeApplicationTests` | `Engine;CMake` |
 | `CE_ShaderCompiler`| `ShaderCompilerTests` | `Engine;ShaderCompiler` |
+| `CE_TextureCompiler`| `TextureCompilerTests` | `Engine;TextureCompiler` |
 
 ## What is tested (and what is not)
 

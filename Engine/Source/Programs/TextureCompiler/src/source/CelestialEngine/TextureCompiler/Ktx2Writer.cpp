@@ -50,8 +50,8 @@ std::expected<void, std::string> WriteKtx2(const std::filesystem::path& path, st
 
 	ktxTextureCreateInfo createInfo{};
 	createInfo.vkFormat = colorSpace == ColorSpace::Srgb ? VkFormatR8G8B8A8Srgb : VkFormatR8G8B8A8Unorm;
-	createInfo.baseWidth = levels.front().width,
-	createInfo.baseHeight = levels.front().height,
+	createInfo.baseWidth = levels.front().width;
+	createInfo.baseHeight = levels.front().height;
 	createInfo.baseDepth = 1;
 	createInfo.numDimensions = 2;
 	createInfo.numLevels = static_cast<ktx_uint32_t>(levels.size());
@@ -78,7 +78,7 @@ std::expected<void, std::string> WriteKtx2(const std::filesystem::path& path, st
 	// "rd": x grows to the right, y downwards - the first row is the top, as in the engine. Viewers read it to show the
 	// image the right way up; the writer key says which tool made the file
 	if (AddMetadata(texture.get(), KTX_ORIENTATION_KEY, "rd") != KTX_SUCCESS or AddMetadata(texture.get(), KTX_WRITER_KEY, "CE_TextureCompiler") != KTX_SUCCESS)
-		return std::unexpected("cannot add the medatada");
+		return std::unexpected("cannot add the metadata");
 
 	std::error_code errorCode;
 	std::filesystem::create_directories(path.parent_path(), errorCode);

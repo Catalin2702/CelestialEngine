@@ -149,13 +149,13 @@ std::expected<std::vector<MipLevel>, std::string> BuildMipChain(const MipLevel& 
 				}
 			}
 		};
-		// The calling thread takes level too, so threadCount = 1 starts no thread at all
+		// The calling thread takes levels too, so threadCount = 1 starts no thread at all
 		const u32 threads = ThreadCount(threadCount, levelCount - 1);
 		std::vector<std::jthread> helpers;
 		helpers.reserve(threads - 1);
 
 		for (u32 i = 1; i < threads; ++i) {
-			// A thread the system refuses is not an error: its levels go th the threads already running
+			// A thread the system refuses is not an error: its levels go to the threads already running
 			try {
 				helpers.emplace_back(work);
 			}

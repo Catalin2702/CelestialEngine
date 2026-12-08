@@ -9,7 +9,7 @@ ctest --preset test-preset-clang-multi -C Debug -L CMake -V   # -V shows each fi
 | Folder | CTest test | What it covers |
 |--------|------------|----------------|
 | `Runtime/` | `CMakeRuntimeTests` | The CMake that configures the engine. `RenderBackendsTests`: `CE_RENDER_BACKENDS` resolved into backends, default, derived window backends and vcpkg features (case, commas, duplicates, `All` and `Native` expanded in place); unknown names, an empty selection and unimplemented backends refused, each with its reason. |
-| `Applications/` | `CMakeApplicationTests` | The CMake applications and programs are built with. `ApplicationContentTests`: `ce_collect_application_content` on a fake folder (nested files, order, `.DS_Store` and `.git/` left out). |
+| `Applications/` | `CMakeApplicationTests` | The CMake applications and programs are built with. `ApplicationContentTests`: `ce_collect_application_content` on a fake folder (nested files, order, `.DS_Store` and `.git/` left out). `ApplicationTexturesTests`: `ce_collect_application_textures` keeps PNG, JPEG, TGA and BMP in any case and in subfolders, and leaves out other files and hidden files and folders. |
 | `Support/` | - | Not tests: `RunCMakeTests.cmake` runs the suites, `Expect.cmake` holds the shared checks. |
 
 ## Adding a test

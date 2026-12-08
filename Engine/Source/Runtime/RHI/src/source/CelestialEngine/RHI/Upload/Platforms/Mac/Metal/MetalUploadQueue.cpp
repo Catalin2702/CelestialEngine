@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-08
 //
 
 #include "CelestialEngine/RHI/Upload/Platforms/Mac/Metal/MetalUploadQueue.hpp"
@@ -105,9 +105,10 @@ TextureUpload MetalUploadQueue::UploadTexture(const TextureDescriptor& descripto
 		nativeTexture->setLabel(NS::String::string(label.c_str(), NS::UTF8StringEncoding));
 	}
 
-	// The staging buffer: memory both sides reach, which the blit reads from. newBuffer copies the texels before it
-	// returns, so the caller's span is free again from here on. Released at the end of this function by us, but not
-	// destroyed: the command buffer keeps every resource it references alive until it completes
+	// The staging buffer: memory both sides reach, which the blit reads from - every level the descriptor brings, in
+	// one buffer. newBuffer copies the texels before it returns, so the caller's span is free again from here on.
+	// Released at the end of this function by us, but not destroyed: the command buffer keeps every resource it
+	// references alive until it completes
 	const auto stagingBuffer = NS::TransferPtr(_nativeDevice->newBuffer(descriptor.initialData.data(), descriptor.initialData.size(), MTL::ResourceStorageModeShared));
 	if (not stagingBuffer) [[unlikely]] {
 		const auto error = std::format("MetalUploadQueue::UploadTexture: Could not allocate {} bytes of staging!", descriptor.initialData.size());
@@ -117,15 +118,23 @@ TextureUpload MetalUploadQueue::UploadTexture(const TextureDescriptor& descripto
 
 	MTL::CommandBuffer* const commandBuffer = _GetBatchCommandBuffer();
 
-	const auto bytesPerRow = static_cast<NS::UInteger>(descriptor.width) * Types::GetBytesPerPixel(descriptor.format);
+	// One copy per level, all in one pass: each reads the buffer from where the levels above it end, and writes its own
+	// level, so none of them waits for another
 	MTL::BlitCommandEncoder* const copyEncoder = commandBuffer->blitCommandEncoder();
-	copyEncoder->copyFromBuffer(stagingBuffer.get(), 0, bytesPerRow, bytesPerRow * descriptor.height,
-		MTL::Size::Make(descriptor.width, descriptor.height, 1), nativeTexture.get(), 0, 0, MTL::Origin::Make(0, 0, 0));
+	for (u32 level = 0; level < descriptor.GetInitialDataLevelCount(); ++level) {
+		const u32 levelWidth = GetMipLevelExtent(descriptor.width, level);
+		const u32 levelHeight = GetMipLevelExtent(descriptor.height, level);
+		const auto bytesPerRow = static_cast<NS::UInteger>(levelWidth) * Types::GetBytesPerPixel(descriptor.format);
+		const auto sourceOffset = static_cast<NS::UInteger>(GetMipChainByteSize(descriptor.width, descriptor.height, descriptor.format, level));
+
+		copyEncoder->copyFromBuffer(stagingBuffer.get(), sourceOffset, bytesPerRow, bytesPerRow * levelHeight,
+			MTL::Size::Make(levelWidth, levelHeight, 1), nativeTexture.get(), 0, level, MTL::Origin::Make(0, 0, 0));
+	}
 	copyEncoder->endEncoding();
 
 	// A pass of its own: Metal orders two passes that touch the same texture, so the mips are computed from the level
-	// the copy has finished writing, not from the one it is still writing
-	if (descriptor.mipLevelCount > 1) {
+	// the copy has finished writing, not from the one it is still writing. A baked chain has nothing left to compute
+	if (descriptor.NeedsMipGeneration()) {
 		MTL::BlitCommandEncoder* const mipEncoder = commandBuffer->blitCommandEncoder();
 		mipEncoder->generateMipmaps(nativeTexture.get());
 		mipEncoder->endEncoding();

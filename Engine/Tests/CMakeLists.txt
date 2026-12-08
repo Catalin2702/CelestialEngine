@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-07
+# Updated: 2026-12-08
 #
 
 cmake_minimum_required(VERSION 4.1)
@@ -38,6 +38,7 @@ endif ()
 # Not modules: the engine's CMake functions, and the programs the build runs
 add_subdirectory(CMake)
 add_subdirectory(Programs/ShaderCompiler)
+add_subdirectory(Programs/TextureCompiler)
 
 # Runs every engine test (each one carries the "Engine" label next to its module's)
 add_custom_target(RunEngineTests

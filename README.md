@@ -9,9 +9,10 @@ and high-performance scripting systems.
 * **Modern C++ Core:** memory managed through smart pointers and custom allocators.
 * **RHI (`CE_RHI`):** a module of its own with device, buffers, pipelines, shaders, swapchain and an upload queue (textures filled without waiting for the copy: staging buffer and blit on a Metal queue of its own, a CPU fallback on OpenGL) for OpenGL and Metal; the renderer in `CE_Core` uses it through interfaces only, and the windows offer it an `RHI::I_Surface`.
 * **Virtual File System (`CE_IO`):** `engine://`, `resources://` (read-only, files shipped with the app) and `config://`, `cache://` (read-write, per application) paths; errors through `std::expected`, atomic writes; asynchronous reads with `IO::AsyncFileReader`, on threads of its own.
-* **Asynchronous work (`CE_Async`):** a `JobSystem` with priorities and fixed workers, RAII cancellation with `JobHandle` (`std::stop_source`), and a `MainThreadQueue` that brings results back to the main thread twice a `Tick` (at its start and after the present); C++20 coroutines on top (`Task`, `TaskScope`, `co_await jobs.Run(...)`, awaitable file reads), and promise-style continuations (`Chain` with `Then` / `Catch` over `std::expected`, `WhenAll`) whose steps go from worker to worker, so the Sandbox loads its logo - read, decode on a worker, create the texture - with one `co_await` and one trip to the main thread.
+* **Asynchronous work (`CE_Async`):** a `JobSystem` with priorities and fixed workers, RAII cancellation with `JobHandle` (`std::stop_source`), and a `MainThreadQueue` that brings results back to the main thread twice a `Tick` (at its start and after the present); C++20 coroutines on top (`Task`, `TaskScope`, `co_await jobs.Run(...)`, awaitable file reads), and promise-style continuations (`Chain` with `Then` / `Catch` over `std::expected`, `WhenAll`) whose steps go from worker to worker, so the Sandbox loads its logo - read, parse on a worker, create the texture - with one `co_await` and one trip to the main thread.
 * **Shaders written once:** Vulkan-style GLSL sources (`Engine/Shaders`), compiled during the build by `CE_ShaderCompiler` (glslang → SPIR-V → SPIRV-Cross) into MSL for Metal (then `.metallib`) and GLSL 4.10 for OpenGL, with one reflection file per shader that the tests check against the C++ constants.
 * **Application content:** `ce_configure_application(... CONTENT <dir>)` copies the app's files into `Resources/Content`, read through `resources://`.
+* **Textures baked at build time:** `ce_configure_application(... TEXTURES <dir>)` runs `CE_TextureCompiler` on every image (PNG, JPEG, TGA, BMP) and ships a KTX 2.0 file with the whole mip chain, computed in linear light and in parallel; `Core::BakedTexture` reads it and the RHI uploads every level as it is (`MipSource::InitialData`), so nothing is decoded or computed when the texture is loaded.
 
 ## 🧩 Modules
 Every module has its own README: what it holds, its usage rules and its dependencies. Each test folder's README says
@@ -44,6 +45,7 @@ Build-time tools, linked into no application.
 | Program | What it does | Tests |
 |---------|--------------|-------|
 | [`CE_ShaderCompiler`](Engine/Source/Programs/ShaderCompiler/README.md) | compiles the shaders: GLSL → SPIR-V → MSL / GLSL 4.10, plus reflection | [tests](Engine/Tests/Programs/ShaderCompiler/README.md) |
+| [`CE_TextureCompiler`](Engine/Source/Programs/TextureCompiler/README.md) | bakes an application's images into KTX 2.0 textures with their whole mip chain | [tests](Engine/Tests/Programs/TextureCompiler/README.md) |
 
 Tests overview, commands and executables: [Engine/Tests](Engine/Tests/README.md) (CMake tests: [Engine/Tests/CMake](Engine/Tests/CMake/README.md)).
 
@@ -51,7 +53,7 @@ Tests overview, commands and executables: [Engine/Tests](Engine/Tests/README.md)
 * **Language:** C++23
 * **Graphics API:** OpenGL, Metal
 * **Build System:** CMake.
-* **Third Party:** metal-cpp, spdlog, glfw3, glad, glm, Dear ImGui, stb, glslang, SPIRV-Cross, GoogleTest
+* **Third Party:** metal-cpp, spdlog, glfw3, glad, glm, Dear ImGui, stb, glslang, SPIRV-Cross, libktx, GoogleTest
 
 ## 📂 Project Structure
 ```text
@@ -59,7 +61,8 @@ Tests overview, commands and executables: [Engine/Tests](Engine/Tests/README.md)
 ├── CMakePresets.json       # Shared presets, one per toolchain (CMakeUserPresets.json: local variants)
 ├── Apps/
 │   └── Sandbox/            # The engine's test bed: add_executable() + one ce_configure_application() call
-│       └── Content/        # Its own files, shipped in Resources/Content (resources://)
+│       ├── Content/        # Its own files, shipped in Resources/Content (resources://)
+│       └── Textures/       # Its source images, baked to Resources/Content/Textures/*.ktx2 (TEXTURES)
 ├── Engine/
 │   ├── CMake/              # Build machinery: CE_Config, output layout, ce_configure_application, backend selection
 │   │   └── templates/      # Default Info.plist and entitlements of every application
@@ -71,9 +74,10 @@ Tests overview, commands and executables: [Engine/Tests](Engine/Tests/README.md)
 │   │   │                   #   CelestialEngine/EntryPoint.cpp (src/source/): main(), added to each app by
 │   │   │                   #   ce_configure_application - do NOT define your own
 │   │   └── Programs/       # Build-time tools, linked into no application
-│   │       └── ShaderCompiler/  # CE_ShaderCompiler: GLSL -> SPIR-V -> MSL / GLSL 4.10 + reflection
+│   │       ├── ShaderCompiler/  # CE_ShaderCompiler: GLSL -> SPIR-V -> MSL / GLSL 4.10 + reflection
+│   │       └── TextureCompiler/ # CE_TextureCompiler: image -> KTX 2.0 with the whole mip chain
 │   ├── Shaders/            # The shaders, written once (src/source/*.vert, *.frag); outputs in <build>/.../Generated
-│   ├── Tests/              # GoogleTest suites (Runtime/<Module>), plus CMake and shader compiler tests (CE_BUILD_TESTS)
+│   ├── Tests/              # GoogleTest suites (Runtime/<Module>), plus CMake, shader and texture compiler tests (CE_BUILD_TESTS)
 │   └── ThirdParty/         # One folder per library: its CMake wrapper (CE_Vendor_*), plus the git submodule for
 │                           #   ImGui (ImGui/imgui) and metal-cpp (MetalCpp/metal-cpp); submodules.txt pins them
 ├── Scripts/

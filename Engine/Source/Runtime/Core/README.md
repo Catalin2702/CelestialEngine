@@ -16,7 +16,7 @@ Umbrella: `<CelestialEngine/Core/Core.hpp>`, plus one per sub-module (`Core/Rend
 | `Hub/` | The event hubs: they turn GLFW's and Cocoa's events into `CE_Events` (with the key code tables). |
 | `Input/` | `Input`, `InputState`, `KeyShortcut`: the input state, updated by the hub's events. |
 | `Layers/` | `I_Layer`, `LayerStack`, `SceneLayer` (the camera), the ImGui layer and its helpers (`ImGuiKeyFromKeyboard`, ...), the bridge to ImGui's Metal backend. |
-| `Render/` | Cameras (rig, projections, controllers such as `FreeCameraController` and `MouseLook`), `I_Renderer` / `ForwardRenderer`, `DrawCommand`, `RenderStats`, `Image` (`Load` from the file system, `Decode` from bytes in memory; the colour space is always explicit). |
+| `Render/` | Cameras (rig, projections, controllers such as `FreeCameraController` and `MouseLook`), `I_Renderer` / `ForwardRenderer`, `DrawCommand`, `RenderStats`, `Image` (`Load` from the file system, `Decode` from bytes in memory; the colour space is always explicit), `BakedTexture` (`Parse`: a KTX 2.0 file written by `CE_TextureCompiler`, every level level 0 first, ready for `MipSource::InitialData`; anything else is refused and logged). |
 
 ## How an application uses it
 

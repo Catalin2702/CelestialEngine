@@ -194,7 +194,7 @@ void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) 
 CE::Async::Task SandboxLayer::_LoadLogo() {
 	using namespace CE;
 
-	// Shipped from Apps/Sandbox/Content/Textures by CONTENT in this directory's CMakeLists.txt
+	// Shipped from Apps/Sandbox/Textures by CONTENT in this directory's CMakeLists.txt
 	auto path = IO::VirtualPath::Compose(IO::Mount::Resources, "Textures/Logo.ktx2");
 
 	// Read on the reader's threads, then parsed on a worker of the job system - one step after the other, the worker
@@ -220,8 +220,8 @@ CE::Async::Task SandboxLayer::_LoadLogo() {
 	_logoUpload = _renderer.get().GetGraphicDevice().GetUploadQueue().UploadTexture({
 		.width = bakedTexture->width,
 		.height = bakedTexture->height,
-		.mipLevelCount = RHI::GetFullMipLevelCount(bakedTexture->width, bakedTexture->height),
-		.mipSource = RHI::MipSource::IntitialData,
+		.mipLevelCount = bakedTexture->mipLevelCount,
+		.mipSource = RHI::MipSource::InitialData,
 		.format = bakedTexture->format,
 		.usage = Types::TextureUsage::ShaderRead,
 		.debugName = "Logo.ktx2",

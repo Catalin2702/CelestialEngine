@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-08
 //
 
 #include <CelestialEngine/RHI/Texture/I_Texture.hpp>
@@ -13,6 +13,8 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
+#include <cstddef>
 #include <limits>
 #include <stdexcept>
 
@@ -72,6 +74,25 @@ TEST_F(OpenGlUploadQueueTest, UploadTexture_WithoutInitialData_Throws) {
 	TextureDescriptor descriptor{};
 	descriptor.width = 4;
 	descriptor.height = 4;
+
+	EXPECT_THROW(static_cast<void>(queue.UploadTexture(descriptor)), std::runtime_error);
+}
+
+/**
+ * @brief Test that a baked chain whose data holds level 0 alone is refused before it reaches GL
+ * @details The texture's own check, run before glGenTextures: a size that does not match the levels the descriptor
+ *			says it brings must never reach glTexImage2D, which would read past the end of the span
+ */
+TEST_F(OpenGlUploadQueueTest, UploadTexture_BakedChainOfTheWrongSize_Throws) {
+	OpenGlUploadQueue queue;
+	constexpr std::array<std::byte, 64> levelZero{}; // 4x4 RGBA8: level 0 alone
+
+	TextureDescriptor descriptor{};
+	descriptor.width = 4;
+	descriptor.height = 4;
+	descriptor.mipLevelCount = 3;
+	descriptor.mipSource = CE::RHI::MipSource::InitialData;
+	descriptor.initialData = levelZero;
 
 	EXPECT_THROW(static_cast<void>(queue.UploadTexture(descriptor)), std::runtime_error);
 }

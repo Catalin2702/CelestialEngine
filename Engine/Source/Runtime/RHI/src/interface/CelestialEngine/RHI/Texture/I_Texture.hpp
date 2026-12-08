@@ -70,7 +70,7 @@ namespace CE::RHI {
  */
 enum class MipSource: u8 {
 	Generate, ///< initialData is level 0 alone, and the GPU computes the others from it when the texture is created
-	IntitialData, ///< initialData is every level, level 0 first, each tightly packed right after the one above it
+	InitialData, ///< initialData is every level, level 0 first, each tightly packed right after the one above it
 };
 
 /**
@@ -108,7 +108,7 @@ struct CE_RHI_API TextureDescriptor {
 	 * @brief How many levels the initial data holds when there is any: every level, or level 0 alone
 	 */
 	[[nodiscard]] u32 GetInitialDataLevelCount() const {
-		return mipSource == MipSource::IntitialData ? mipLevelCount : 1;
+		return mipSource == MipSource::InitialData ? mipLevelCount : 1;
 	}
 
 	/**

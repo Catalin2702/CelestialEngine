@@ -69,6 +69,29 @@ TextureDescriptor MakeDescriptor(const u32 width, const u32 height, const std::s
 }
 
 /**
+ * @brief The whole chain of a 4x4 RGBA8 texture, level 0 first: MakeTexels(4), then a 2x2 and a 1x1 of values no box
+ *		  filter of level 0 could produce
+ * @details A level the GPU had computed instead of copied would hold averages of level 0, never these bytes
+ */
+std::vector<std::byte> MakeBakedChain() {
+	auto chain = MakeTexels(4);
+	for (int i = 0; i < 2 * 2 * 4; ++i)
+		chain.push_back(static_cast<std::byte>(200 + i));
+	for (const int value : {7, 77, 177, 250})
+		chain.push_back(static_cast<std::byte>(value));
+	return chain;
+}
+
+/**
+ * @brief The descriptor of MakeBakedChain: 4x4, three levels, all of them in the data
+ */
+TextureDescriptor MakeBakedDescriptor(const std::span<const std::byte> chain) {
+	auto descriptor = MakeDescriptor(4, 4, chain, 3);
+	descriptor.mipSource = RHI::MipSource::InitialData;
+	return descriptor;
+}
+
+/**
  * @brief Test fixture for the Metal upload queue, on the machine's real GPU
  * @details Skipped where Metal has no device - a virtual machine, a CI runner without a GPU. Everything else is the
  *			real path: a private texture, a staging buffer, a blit on the queue's own command queue, a shared event
@@ -292,6 +315,47 @@ TEST_F(MetalUploadQueueTest, UploadTexture_WithMips_BuildsTheChainFromTheTexels)
 		EXPECT_LE(value, 135) << "channel " << channel;
 	}
 	EXPECT_EQ(std::to_integer<int>(level1[3]), 255);
+}
+
+/**
+ * @brief Test that a baked chain lands level by level, each where it belongs and as it was given
+ * @details The offsets are the point: level 1 starts 64 bytes into the staging buffer, level 2 at 80. A wrong offset, a
+ *			wrong row size or a generateMipmaps left running would each change at least one of these bytes
+ */
+TEST_F(MetalUploadQueueTest, UploadTexture_BakedChain_KeepsEveryLevel) {
+	const auto chain = MakeBakedChain();
+
+	const auto upload = queue->UploadTexture(MakeBakedDescriptor(chain));
+	queue->Submit();
+	ASSERT_TRUE(WaitFor(upload.ticket));
+
+	const std::span<const std::byte> expected{chain};
+	EXPECT_EQ(ReadBack(*upload.texture, 0), std::vector(expected.begin(), expected.begin() + 64));
+	EXPECT_EQ(ReadBack(*upload.texture, 1), std::vector(expected.begin() + 64, expected.begin() + 80));
+	EXPECT_EQ(ReadBack(*upload.texture, 2), std::vector(expected.begin() + 80, expected.end()));
+}
+
+/**
+ * @brief Test that a baked chain whose data holds level 0 alone is refused
+ */
+TEST_F(MetalUploadQueueTest, UploadTexture_BakedChainOfTheWrongSize_Throws) {
+	const auto texels = MakeTexels(4);
+
+	EXPECT_THROW(static_cast<void>(queue->UploadTexture(MakeBakedDescriptor(texels))), std::runtime_error);
+}
+
+/**
+ * @brief Test that MetalTexture's own path - CreateTexture, no upload queue - writes a baked chain level by level too
+ * @details It needs no command queue for that: nothing is generated. The read back runs on a queue of the fixture's
+ */
+TEST_F(MetalUploadQueueTest, MetalTexture_BakedChain_KeepsEveryLevelWithoutACommandQueue) {
+	const auto chain = MakeBakedChain();
+	const MetalTexture texture(device.get(), nullptr, MakeBakedDescriptor(chain));
+
+	const std::span<const std::byte> expected{chain};
+	EXPECT_EQ(ReadBack(texture, 0), std::vector(expected.begin(), expected.begin() + 64));
+	EXPECT_EQ(ReadBack(texture, 1), std::vector(expected.begin() + 64, expected.begin() + 80));
+	EXPECT_EQ(ReadBack(texture, 2), std::vector(expected.begin() + 80, expected.end()));
 }
 
 /**
