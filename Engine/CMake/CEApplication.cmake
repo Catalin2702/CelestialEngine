@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-06
+# Updated: 2026-12-08
 #
 
 # ce_configure_application(<target>
@@ -15,6 +15,7 @@
 #     [INFO_PLIST <template.plist.in>]   default: templates/Info.plist.in next to this file
 #     [ENTITLEMENTS <file.plist>]        default: templates/Entitlements.plist next to this file
 #     [CONTENT <dir>]                    the application's own files, shipped in Resources/Content (resources://)
+#     [TEXTURES <dir>]                   source images, baked into Resources/Content/Textures/<name>.ktx2
 #     [NO_ENTRY_POINT]                   the application defines its own main(); EntryPoint.cpp is not added
 # )
 #
@@ -40,6 +41,9 @@
 #   - CONTENT: copies every file of <dir> (subfolders kept, hidden files such as .DS_Store skipped) into
 #     Resources/Content, which FileSystem mounts as resources:// - bundle resources on macOS, a copy next to the
 #     executable elsewhere;
+#   - TEXTURES: bakes every image of <dir> (PNG, JPEG, TGA, BMP; subfolders kept) with CE_TextureCompiler into a KTX 2.0
+#     texture with its whole mip chain, shipped as Resources/Content/Textures/<path>.ktx2 - resources://Textures/... -
+#     in place of the image. Colour images: every texture is baked as sRGB;
 #   - defines CE_APPLICATION_NAME (the OUTPUT_NAME) for the executable's sources: EntryPoint.cpp hands it to the file
 #     system, which keeps this application's user data (config://) in a folder of that name; and
 #     CE_APPLICATION_DISPLAY_NAME (the BUNDLE_NAME), which EntryPoint.cpp makes the window's title;
@@ -81,10 +85,33 @@ function(ce_collect_application_content dir out_var)
 	set(${out_var} "${_ce_kept}" PARENT_SCOPE)
 endfunction()
 
+# ce_collect_application_textures(<dir> <out_var>)
+#
+# Lists the source images of an application's TEXTURES folder, as paths relative to it, sorted: the files
+# ce_collect_application_content would ship, kept only when their extension is one the texture compiler decodes. Any
+# other file is reported and left out - a texture folder that also holds a .psd or a .txt still configures. A function
+# of its own so the rule can be tested without configuring an application (Engine/Tests/CMake/Applications)
+function(ce_collect_application_textures dir out_var)
+	ce_collect_application_content("${dir}" _ce_texture_candidates)
+
+	set(_ce_images "")
+
+	foreach (_ce_file IN LISTS _ce_texture_candidates)
+		string(TOLOWER "${_ce_file}" _ce_lower_file)
+		if (_ce_lower_file MATCHES "\\.(png|jpe?g|tga|bmp)$")
+			list(APPEND _ce_images "${_ce_file}")
+		else ()
+			message(WARNING "TEXTURES: '${_ce_file}' is not an image the texture compiler reads (PNG, JPEG, TGA, BMP): left out")
+		endif ()
+	endforeach ()
+
+	set(${out_var} "${_ce_images}" PARENT_SCOPE)
+endfunction()
+
 function(ce_configure_application target)
 	cmake_parse_arguments(PARSE_ARGV 1 ARG
 		"NO_ENTRY_POINT"
-		"OUTPUT_NAME;BUNDLE_NAME;BUNDLE_ID;ASSET_CATALOG;INFO_PLIST;ENTITLEMENTS;CONTENT"
+		"OUTPUT_NAME;BUNDLE_NAME;BUNDLE_ID;ASSET_CATALOG;INFO_PLIST;ENTITLEMENTS;CONTENT;TEXTURES"
 		""
 	)
 
@@ -127,7 +154,7 @@ function(ce_configure_application target)
 		set(ARG_ENTITLEMENTS "${CE_APPLICATION_TEMPLATES_DIR}/Entitlements.plist")
 	endif ()
 
-	foreach (_ce_path_arg IN ITEMS ASSET_CATALOG INFO_PLIST ENTITLEMENTS CONTENT)
+	foreach (_ce_path_arg IN ITEMS ASSET_CATALOG INFO_PLIST ENTITLEMENTS CONTENT TEXTURES)
 		if (ARG_${_ce_path_arg})
 			get_filename_component(ARG_${_ce_path_arg} "${ARG_${_ce_path_arg}}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 		endif ()
@@ -140,6 +167,34 @@ function(ce_configure_application target)
 			message(FATAL_ERROR "ce_configure_application(${target}): CONTENT '${ARG_CONTENT}' is not a directory")
 		endif ()
 		ce_collect_application_content("${ARG_CONTENT}" _ce_content_files)
+	endif ()
+
+	# The application's textures: one CE_TextureCompiler run per image, into this directory's build folder. The baked
+	# files are sources of the target - which makes the target the one owner of their commands, as Xcode wants - and
+	# are shipped like the content, under Textures/ with their extension changed: "UI/Logo.png" -> "Textures/UI/Logo.ktx2"
+	set(_ce_baked_textures "")
+	if (ARG_TEXTURES)
+		if (NOT IS_DIRECTORY "${ARG_TEXTURES}")
+			message(FATAL_ERROR "ce_configure_application(${target}): TEXTURES '${ARG_TEXTURES}' is not a directory")
+		endif ()
+		ce_collect_application_textures("${ARG_TEXTURES}" _ce_texture_files)
+
+		foreach (_ce_texture IN LISTS _ce_texture_files)
+			string(REGEX REPLACE "\\.[^./]+$" ".ktx2" _ce_baked_name "${_ce_texture}")
+			set(_ce_baked "${CMAKE_CURRENT_BINARY_DIR}/${target}Textures/Textures/${_ce_baked_name}")
+
+			# The target's name, not a path: CMake runs the configuration being built and waits for it. Depending on it
+			# re-bakes every texture when the compiler changes, as the shaders are recompiled with theirs
+			add_custom_command(
+				OUTPUT "${_ce_baked}"
+				COMMAND CE_TextureCompiler --input "${ARG_TEXTURES}/${_ce_texture}" --output "${_ce_baked}" --color-space srgb
+				DEPENDS "${ARG_TEXTURES}/${_ce_texture}" CE_TextureCompiler
+				COMMENT "Baking ${_ce_texture}"
+				VERBATIM
+			)
+
+			list(APPEND _ce_baked_textures "${_ce_baked}")
+		endforeach ()
 	endif ()
 
 	# The shaders of every compiled-in graphics backend (CE_RENDER_BACKENDS), and the targets that produce them. Selected
@@ -202,6 +257,17 @@ function(ce_configure_application target)
 				"${ARG_CONTENT}/${_ce_file}"
 			)
 		endforeach ()
+
+		# The baked textures the same way, at the subfolder of Resources/Content they were baked into
+		foreach (_ce_baked IN LISTS _ce_baked_textures)
+			file(RELATIVE_PATH _ce_baked_relative "${CMAKE_CURRENT_BINARY_DIR}/${target}Textures" "${_ce_baked}")
+			get_filename_component(_ce_subdir "${_ce_baked_relative}" DIRECTORY)
+
+			set_source_files_properties("${_ce_baked}" PROPERTIES
+				MACOS_PACKAGE_LOCATION "Resources/Content/${_ce_subdir}"
+				HEADER_FILE_ONLY TRUE
+			)
+		endforeach ()
 	endif ()
 
 	add_dependencies(${target} ${_ce_shader_targets})
@@ -212,6 +278,13 @@ function(ce_configure_application target)
 	set_property(TARGET ${target} APPEND PROPERTY
 		LINK_DEPENDS ${_ce_shader_resources}
 	)
+
+	# And for the textures: a re-baked texture has to be sealed too
+	if (_ce_baked_textures)
+		set_property(TARGET ${target} APPEND PROPERTY
+			LINK_DEPENDS ${_ce_baked_textures}
+		)
+	endif ()
 
 	# Same for the content: an edited file must reach the bundle and be sealed by a new signature
 	foreach (_ce_file IN LISTS _ce_content_files)
@@ -251,6 +324,17 @@ function(ce_configure_application target)
 					"${ARG_CONTENT}/${_ce_file}"
 					"$<TARGET_FILE_DIR:${target}>/Resources/Content/${_ce_file}"
 				COMMENT "Copying ${_ce_file} to Resources/Content"
+			)
+		endforeach ()
+
+		# So do the baked textures, under Resources/Content/Textures
+		foreach (_ce_baked IN LISTS _ce_baked_textures)
+			file(RELATIVE_PATH _ce_baked_relative "${CMAKE_CURRENT_BINARY_DIR}/${target}Textures" "${_ce_baked}")
+			add_custom_command(TARGET ${target} POST_BUILD
+				COMMAND ${CMAKE_COMMAND} -E copy_if_different
+				"${_ce_baked}"
+				"$<TARGET_FILE_DIR:${target}>/Resources/Content/${_ce_baked_relative}"
+				COMMENT "Copying ${_ce_baked_relative} to Resources/Content"
 			)
 		endforeach ()
 	endif ()
