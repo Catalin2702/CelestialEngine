@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-12-08
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-08
+# Updated: 2026-12-09
 #
 
 cmake_minimum_required(VERSION 4.1)
@@ -31,8 +31,8 @@ set(SOURCES
 # endregion
 
 # The shader compiler's sibling: a program of the engine with its own main(), run during the build to turn an
-# application's source images into the textures it ships (ce_configure_application's TEXTURES). The same rule holds:
-# no engine dylib, so CE_Vars for the integer types and nothing else of Types
+# application's images into the textures it ships (the images of ce_configure_application's CONTENT). The same rule
+# holds: no engine dylib, so CE_Vars for the integer types and nothing else of Types
 add_executable(CE_TextureCompiler
 	${HEADERS}
 	${SOURCES}

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-08
+// Updated: 2026-12-09
 //
 
 #include "SandboxLayer.hpp"
@@ -194,7 +194,7 @@ void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) 
 CE::Async::Task SandboxLayer::_LoadLogo() {
 	using namespace CE;
 
-	// Shipped from Apps/Sandbox/Textures by CONTENT in this directory's CMakeLists.txt
+	// Baked from Apps/Sandbox/Content/Textures/Logo.png by CONTENT in this directory's CMakeLists.txt
 	auto path = IO::VirtualPath::Compose(IO::Mount::Resources, "Textures/Logo.ktx2");
 
 	// Read on the reader's threads, then parsed on a worker of the job system - one step after the other, the worker
