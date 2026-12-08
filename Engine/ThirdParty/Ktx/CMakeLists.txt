@@ -27,4 +27,4 @@ target_link_libraries(CE_Vendor_Ktx INTERFACE
 
 # Baking textures belongs to the build: only the texture compiler may link it. The engine reads the files it writes
 # with a reader of its own (Core::BakedTexture), which needs a few hundred lines, not the whole library and its encoders
-ce_restrict_link(CE_VendorKtx ALLOWED CE_TextureCompiler)
+ce_restrict_link(CE_Vendor_Ktx ALLOWED CE_TextureCompiler)

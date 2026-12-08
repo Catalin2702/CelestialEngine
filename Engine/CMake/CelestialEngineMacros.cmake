@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-02-15
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-06
+# Updated: 2026-12-08
 #
 
 # The engine's build entry point: CE_Config and CE_Internal, the output layout (Out/, Modules/), the module
@@ -170,8 +170,9 @@ endif ()
 # Restricts who may link LIBRARY directly: only the targets listed after ALLOWED. Everybody else has to reach it through
 # one of them, transitively. Used where linking a library through the "wrong" door is a bug that no compiler reports:
 # glm must arrive through CE_Types, which carries its configuration (GLM_FORCE_*, see Engine/ThirdParty/Glm), and ImGui only
-# belongs to the modules that draw or feed the UI. LIBRARY may be any name that can appear in a link list, an imported
-# target (glm::glm) included.
+# belongs to the modules that draw or feed the UI. LIBRARY must be a target that already exists when this is called -
+# one of ours (CE_Vendor_Glm) or an imported one (glm::glm) - so call it right after the library is defined: a misspelt
+# name fails the configure here, where it would otherwise restrict a library nobody links and check nothing.
 #
 # The check itself runs once, deferred to the end of the top-level CMakeLists.txt, when every target exists: it reads the
 # LINK_LIBRARIES and INTERFACE_LINK_LIBRARIES of every target of the project and fails the configure step, naming the
@@ -182,6 +183,13 @@ function(ce_restrict_link LIBRARY)
 	cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "ALLOWED")
 	if (ARG_UNPARSED_ARGUMENTS OR NOT ARG_ALLOWED)
 		message(FATAL_ERROR "ce_restrict_link(${LIBRARY}): usage is ce_restrict_link(<library> ALLOWED <target>...)")
+	endif ()
+
+	# The ALLOWED targets are not checked the same way: they may legitimately be absent from a configuration (a
+	# backend left out by CE_RENDER_BACKENDS) or be defined later in the configure step
+	if (NOT TARGET "${LIBRARY}")
+		message(FATAL_ERROR "ce_restrict_link(${LIBRARY}): '${LIBRARY}' is not a target. Check the name, and call "
+			"ce_restrict_link after the library is defined (add_library, or the find_package that imports it)")
 	endif ()
 
 	set_property(GLOBAL APPEND PROPERTY CE_RESTRICTED_LINKS "${LIBRARY}")
