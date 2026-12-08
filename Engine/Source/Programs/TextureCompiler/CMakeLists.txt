@@ -46,6 +46,10 @@ target_include_directories(CE_TextureCompiler PRIVATE
 	src/include
 )
 
+# The levels of a mip chain are computed on std::jthread (CE_Async is a dylib, which a build-time program cannot load).
+# Part of libc on macOS, -pthread elsewhere: Threads::Threads is the portable way to ask for either
+find_package(Threads REQUIRED)
+
 # stb decodes the source image and computes the smaller levels, libktx writes the file. Both static or header-only, so
 # the executable is self-contained
 target_link_libraries(CE_TextureCompiler PRIVATE
@@ -53,6 +57,7 @@ target_link_libraries(CE_TextureCompiler PRIVATE
 	CE_Vars
 	CE_Vendor_Ktx
 	CE_Vendor_Stb
+	Threads::Threads
 )
 
 
