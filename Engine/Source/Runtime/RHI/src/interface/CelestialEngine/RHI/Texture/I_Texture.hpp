@@ -44,9 +44,7 @@ namespace CE::RHI {
 	if (extent == 0)
 		return 0;
 
-	const bool condition = level < 32u; // Clion raise an error the condition is in the std::max function
-
-	return std::max(condition ? extent >> level : 0u, 1u);
+	return level < 32u ? std::max(extent >> level, 1u) : 1u;
 }
 
 /**
