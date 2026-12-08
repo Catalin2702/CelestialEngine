@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-04
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-08
 //
 
 #pragma once
@@ -385,7 +385,7 @@ public:
 	void Dispatch(Args... args) {
 		_isDispatching = true;
 		const auto count = _callbacks.size();
-		for (size_t i = 0; i < count; ++i) {
+		for (std::size_t i = 0; i < count; ++i) {
 			_callbacks[i].delegate(args...);
 		}
 		_isDispatching = false;

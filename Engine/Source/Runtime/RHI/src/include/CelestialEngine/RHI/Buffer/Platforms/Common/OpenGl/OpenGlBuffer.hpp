@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-08
 //
 
 #pragma once
@@ -40,7 +40,7 @@ public:
 	 * @param vertices The vertex data
 	 * @param count How many floats it holds
 	 */
-	OpenGlVertexBuffer(const f32* vertices, size_t count);
+	OpenGlVertexBuffer(const f32* vertices, std::size_t count);
 
 	/**
 	 * @brief Creates the buffer and uploads the vertices
@@ -48,14 +48,14 @@ public:
 	 * @param count How many floats it holds
 	 * @param layout How the attributes are laid out
 	 */
-	OpenGlVertexBuffer(const f32* vertices, size_t count, const BufferLayout& layout);
+	OpenGlVertexBuffer(const f32* vertices, std::size_t count, const BufferLayout& layout);
 	/**
 	 * @brief Creates the buffer and uploads the vertices, taking the layout over
 	 * @param vertices The vertex data
 	 * @param count How many floats it holds
 	 * @param layout How the attributes are laid out
 	 */
-	OpenGlVertexBuffer(const f32* vertices, size_t count, BufferLayout&& layout);
+	OpenGlVertexBuffer(const f32* vertices, std::size_t count, BufferLayout&& layout);
 
 	OpenGlVertexBuffer() = default;
 	OpenGlVertexBuffer(const OpenGlVertexBuffer&) = delete;
@@ -125,7 +125,7 @@ public:
 	 * @param indices The index data
 	 * @param count How many indices it holds
 	 */
-	OpenGlIndexBuffer(const u32* indices, size_t count);
+	OpenGlIndexBuffer(const u32* indices, std::size_t count);
 
 	OpenGlIndexBuffer() = default;
 	OpenGlIndexBuffer(const OpenGlIndexBuffer&) = delete;
@@ -160,13 +160,13 @@ public:
 	void UnbindBuffer() const;
 	/**
 	 * @brief How many indices the buffer holds
-	 * @return size_t The index count
+	 * @return std::size_t The index count
 	 */
-	[[nodiscard]] size_t GetCount() const override { return _count; }
+	[[nodiscard]] std::size_t GetCount() const override { return _count; }
 
 private:
 	u32 _renderID = 0;
-	size_t _count = 0;
+	std::size_t _count = 0;
 };
 #pragma endregion
 

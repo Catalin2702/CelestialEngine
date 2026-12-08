@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-04
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-08
 //
 
 #pragma once
@@ -149,7 +149,7 @@ private:
 	bool _ended = false;
 
 	MTL::Buffer* _nativeIndexBuffer = nullptr; ///< Borrowed; owned by the MetalIndexBuffer the caller keeps alive
-	size_t _indexCount = 0; ///< Indices in that buffer, to bounds-check the draws in Debug
+	std::size_t _indexCount = 0; ///< Indices in that buffer, to bounds-check the draws in Debug
 };
 
 }

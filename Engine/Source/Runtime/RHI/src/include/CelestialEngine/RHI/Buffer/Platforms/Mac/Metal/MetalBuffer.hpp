@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-08
 //
 
 #pragma once
@@ -52,7 +52,7 @@ public:
 	 * @details Throws std::runtime_error when the device refuses the allocation, or when count is 0: a zero-sized
 	 *			MTL::Buffer is not allowed and would be a null return with no error attached
 	 */
-	MetalVertexBuffer(MTL::Device* nativeDevice, const f32* vertices, size_t count, BufferLayout layout);
+	MetalVertexBuffer(MTL::Device* nativeDevice, const f32* vertices, std::size_t count, BufferLayout layout);
 	/**
 	 * @brief Creates the buffer and copies the vertices into it, taking the layout over
 	 * @param nativeDevice The device the buffer is created on
@@ -60,7 +60,7 @@ public:
 	 * @param count How many floats it holds
 	 * @param layout How the attributes are laid out
 	 */
-	MetalVertexBuffer(MTL::Device* nativeDevice, const f32* vertices, size_t count, BufferLayout&& layout);
+	MetalVertexBuffer(MTL::Device* nativeDevice, const f32* vertices, std::size_t count, BufferLayout&& layout);
 
 	MetalVertexBuffer(const MetalVertexBuffer&) = delete;
 	MetalVertexBuffer(MetalVertexBuffer&&) noexcept = default;
@@ -115,12 +115,12 @@ public:
 	/**
 	 * @brief Gets the size of the allocation, in bytes
 	 */
-	[[nodiscard]] size_t GetSizeInBytes() const { return _sizeInBytes; }
+	[[nodiscard]] std::size_t GetSizeInBytes() const { return _sizeInBytes; }
 
 private:
 	BufferLayout _vertexBufferLayout;
 	NS::SharedPtr<MTL::Buffer> _nativeBuffer;
-	size_t _sizeInBytes = 0;
+	std::size_t _sizeInBytes = 0;
 };
 
 #pragma endregion
@@ -146,7 +146,7 @@ public:
 	 * @param count How many indices are in that array
 	 * @details Throws std::runtime_error on a failed allocation or a zero count, as MetalVertexBuffer does
 	 */
-	MetalIndexBuffer(MTL::Device* nativeDevice, const u32* indices, size_t count);
+	MetalIndexBuffer(MTL::Device* nativeDevice, const u32* indices, std::size_t count);
 
 	MetalIndexBuffer(const MetalIndexBuffer&) = delete;
 	MetalIndexBuffer(MetalIndexBuffer&&) noexcept = default;
@@ -158,9 +158,9 @@ public:
 public:
 	/**
 	 * @brief How many indices the buffer holds
-	 * @return size_t The index count
+	 * @return std::size_t The index count
 	 */
-	[[nodiscard]] size_t GetCount() const override { return _count; }
+	[[nodiscard]] std::size_t GetCount() const override { return _count; }
 
 	/**
 	 * @brief Gets the underlying Metal buffer, for MetalCommandEncoder to hand to the draw call
@@ -169,7 +169,7 @@ public:
 
 private:
 	NS::SharedPtr<MTL::Buffer> _nativeBuffer;
-	size_t _count = 0;
+	std::size_t _count = 0;
 };
 
 #pragma endregion

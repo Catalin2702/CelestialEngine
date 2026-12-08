@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-08
 //
 
 #pragma once
@@ -49,7 +49,7 @@ namespace CE::RHI {
  */
 struct MetalConstantAllocation {
 	MTL::Buffer* buffer = nullptr; ///< Borrowed; owned by the device's ring
-	size_t offset = 0; ///< In bytes, a multiple of MetalGraphicDevice::CONSTANT_OFFSET_ALIGNMENT
+	std::size_t offset = 0; ///< In bytes, a multiple of MetalGraphicDevice::CONSTANT_OFFSET_ALIGNMENT
 };
 
 /**
@@ -73,14 +73,14 @@ public:
 	 * @details 256 KB is about a thousand blocks at one aligned block each. A frame that needs more falls back to
 	 *			inline bytes instead of failing, so this is a ceiling on performance, not on correctness
 	 */
-	static constexpr size_t FRAME_CONSTANTS_CAPACITY = 256 * 1024;
+	static constexpr std::size_t FRAME_CONSTANTS_CAPACITY = 256 * 1024;
 
 	/**
 	 * @brief The alignment Metal asks of an offset into a buffer bound to the constant address space
 	 * @details 256 bytes on macOS, against 4 on iOS. Every block costs at least this much of the slice, which is
 	 *			why a 64-byte matrix takes 256: the rest is padding Metal requires, not waste we chose
 	 */
-	static constexpr size_t CONSTANT_OFFSET_ALIGNMENT = 256;
+	static constexpr std::size_t CONSTANT_OFFSET_ALIGNMENT = 256;
 
 public:
 	/**
@@ -259,7 +259,7 @@ private:
 	/// The ring: one slice per frame in flight, so the frame being encoded never writes the slice the GPU is reading
 	std::array<NS::SharedPtr<MTL::Buffer>, MAX_FRAMES_IN_FLIGHT> _frameConstantBuffers;
 	u32 _frameIndex = 0; ///< The slice the open frame writes into
-	size_t _frameConstantOffset = 0; ///< First free byte of that slice
+	std::size_t _frameConstantOffset = 0; ///< First free byte of that slice
 };
 
 }

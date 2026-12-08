@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-08
 //
 
 #include "CelestialEngine/RHI/Buffer/Platforms/Mac/Metal/MetalBuffer.hpp"
@@ -32,7 +32,7 @@ constexpr u32 U32_SIZE = sizeof(u32);
  * @param what What the buffer is for, in the error messages
  * @return NS::SharedPtr<MTL::Buffer> The buffer; throws when it cannot be created
  */
-NS::SharedPtr<MTL::Buffer> MakeSharedBuffer(MTL::Device* nativeDevice, const void* data, const size_t sizeInBytes, std::string_view what) {
+NS::SharedPtr<MTL::Buffer> MakeSharedBuffer(MTL::Device* nativeDevice, const void* data, const std::size_t sizeInBytes, std::string_view what) {
 	if (not nativeDevice) [[unlikely]] {
 		const auto error = std::format("MakeSharedBuffer: The {} was given no device to allocate on!", what);
 		CE_CORE_ERROR(error);
@@ -59,12 +59,12 @@ NS::SharedPtr<MTL::Buffer> MakeSharedBuffer(MTL::Device* nativeDevice, const voi
 
 #pragma region MetalVertexBuffer
 
-MetalVertexBuffer::MetalVertexBuffer(MTL::Device* nativeDevice, const f32* vertices, const size_t count, BufferLayout layout):
+MetalVertexBuffer::MetalVertexBuffer(MTL::Device* nativeDevice, const f32* vertices, const std::size_t count, BufferLayout layout):
 	_vertexBufferLayout(std::move(layout)), _sizeInBytes(count * F32_SIZE) {
 	_nativeBuffer = MakeSharedBuffer(nativeDevice, vertices, _sizeInBytes, "MetalVertexBuffer");
 }
 
-MetalVertexBuffer::MetalVertexBuffer(MTL::Device* nativeDevice, const f32* vertices, const size_t count, BufferLayout&& layout):
+MetalVertexBuffer::MetalVertexBuffer(MTL::Device* nativeDevice, const f32* vertices, const std::size_t count, BufferLayout&& layout):
 	_vertexBufferLayout(std::move(layout)), _sizeInBytes(count * F32_SIZE) {
 	_nativeBuffer = MakeSharedBuffer(nativeDevice, vertices, _sizeInBytes, "MetalVertexBuffer");
 }
@@ -81,7 +81,7 @@ u32 MetalVertexBuffer::BindLayout(const u32 firstAttributeIndex) const {
 
 #pragma region MetalIndexBuffer
 
-MetalIndexBuffer::MetalIndexBuffer(MTL::Device* nativeDevice, const u32* indices, const size_t count): _count(count) {
+MetalIndexBuffer::MetalIndexBuffer(MTL::Device* nativeDevice, const u32* indices, const std::size_t count): _count(count) {
 	_nativeBuffer = MakeSharedBuffer(nativeDevice, indices, count * U32_SIZE, "MetalIndexBuffer");
 }
 

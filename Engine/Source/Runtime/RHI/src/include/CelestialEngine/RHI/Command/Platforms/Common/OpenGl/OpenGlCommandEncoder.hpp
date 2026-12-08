@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-08
 //
 
 #pragma once
@@ -173,7 +173,7 @@ private:
 	/// Height of the render area the pass was opened on, kept to flip the origin of every viewport set on it
 	u32 _targetHeight = 0;
 
-	size_t _indexCount = 0; ///< Indices held by the bound element buffer, to bounds-check the draws in Debug
+	std::size_t _indexCount = 0; ///< Indices held by the bound element buffer, to bounds-check the draws in Debug
 
 	u32 _boundSamplerSlots = 0; ///< One bit per texture unit a sampler was bound to, unbound again at End()
 

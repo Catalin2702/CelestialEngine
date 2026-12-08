@@ -53,13 +53,13 @@ namespace CE::RHI {
  * @param height The height of level 0
  * @param format The format of every level
  * @param levelCount How many levels, from level 0
- * @return size_t Their total size. With levelCount = n it is also where level n starts in data laid out level 0 first,
+ * @return std::size_t Their total size. With levelCount = n it is also where level n starts in data laid out level 0 first,
  *		   which is how the backends find each level inside TextureDescriptor::initialData
  */
-[[nodiscard]] inline size_t GetMipChainByteSize(const u32 width, const u32 height, const Types::PixelFormat format, const u32 levelCount) {
-	size_t size = 0;
+[[nodiscard]] inline std::size_t GetMipChainByteSize(const u32 width, const u32 height, const Types::PixelFormat format, const u32 levelCount) {
+	std::size_t size = 0;
 	for (u32 level = 0; level < levelCount; ++level) {
-		size += static_cast<size_t>(GetMipLevelExtent(width, level)) * GetMipLevelExtent(height, level) * Types::GetBytesPerPixel(format);
+		size += static_cast<std::size_t>(GetMipLevelExtent(width, level)) * GetMipLevelExtent(height, level) * Types::GetBytesPerPixel(format);
 	}
 	return size;
 }

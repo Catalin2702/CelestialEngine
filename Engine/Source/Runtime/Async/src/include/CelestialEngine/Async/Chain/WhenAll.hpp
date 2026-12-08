@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-08
 //
 
 #pragma once
@@ -67,7 +67,7 @@ template <typename Result>
 			state->remaining.store(chainSize, std::memory_order_relaxed);
 			state->next = std::move(next);
 
-			for (size_t index = 0; index < chainSize; ++index) {
+			for (std::size_t index = 0; index < chainSize; ++index) {
 				chains[index]._launch(stopToken, [state, index](Result result) {
 					state->results[index].emplace(std::move(result));
 

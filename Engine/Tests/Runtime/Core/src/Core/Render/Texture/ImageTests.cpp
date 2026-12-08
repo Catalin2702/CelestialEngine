@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-27
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-08
 //
 
 #include <CelestialEngine/Core/Render/Texture/Image.hpp>
@@ -100,7 +100,7 @@ TEST_F(ImageTest, Load_DecodesAPngIntoRgba8) {
 	ASSERT_EQ(image->pixels.size(), 2u * 1u * 4u);
 
 	constexpr std::array<unsigned char, 8> expected{255, 0, 0, 255, 0, 255, 0, 255};
-	for (size_t i = 0; i < expected.size(); ++i)
+	for (std::size_t i = 0; i < expected.size(); ++i)
 		EXPECT_EQ(std::to_integer<unsigned char>(image->pixels[i]), expected[i]) << "byte " << i;
 }
 

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-08
 //
 
 #include "CelestialEngine/RHI/Pipeline/Platforms/Common/OpenGl/OpenGlPipelineState.hpp"
@@ -69,7 +69,7 @@ u32 ResolveStage(const std::shared_ptr<I_ShaderModule>& module, const Types::Sha
 	if (logLength > 0) {
 		std::vector<char> buffer(logLength);
 		glGetProgramInfoLog(programID, logLength, &logLength, buffer.data());
-		infoLog.assign(buffer.data(), static_cast<size_t>(logLength));
+		infoLog.assign(buffer.data(), static_cast<std::size_t>(logLength));
 	}
 
 	glDeleteProgram(programID);

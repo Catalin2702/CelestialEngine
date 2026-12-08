@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-08
 //
 
 #include <CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalTexture.hpp>
@@ -42,8 +42,8 @@ constexpr auto Timeout = std::chrono::seconds(5);
  * @details Different in every texel and in every channel, so a copy that swaps rows, channels or offsets shows up
  */
 std::vector<std::byte> MakeTexels(const u32 size) {
-	std::vector<std::byte> texels(static_cast<size_t>(size) * size * 4);
-	for (size_t i = 0; i < static_cast<size_t>(size) * size; ++i) {
+	std::vector<std::byte> texels(static_cast<std::size_t>(size) * size * 4);
+	for (std::size_t i = 0; i < static_cast<std::size_t>(size) * size; ++i) {
 		texels[(i * 4) + 0] = static_cast<std::byte>(i);
 		texels[(i * 4) + 1] = static_cast<std::byte>(i + 1);
 		texels[(i * 4) + 2] = static_cast<std::byte>(i + 2);
@@ -239,8 +239,8 @@ TEST_F(MetalUploadQueueTest, UploadTexture_CopiesTheTexels) {
  * @details A copy that took the height for the width, or the wrong bytes per row, would shear or wrap the rows
  */
 TEST_F(MetalUploadQueueTest, UploadTexture_NonSquare_KeepsTheRows) {
-	std::vector<std::byte> texels(static_cast<size_t>(8) * 2 * 4);
-	for (size_t i = 0; i < texels.size(); ++i)
+	std::vector<std::byte> texels(static_cast<std::size_t>(8) * 2 * 4);
+	for (std::size_t i = 0; i < texels.size(); ++i)
 		texels[i] = static_cast<std::byte>(i);
 
 	const auto upload = queue->UploadTexture(MakeDescriptor(8, 2, texels));
@@ -286,7 +286,7 @@ TEST_F(MetalUploadQueueTest, UploadTexture_WithMips_BuildsTheChainFromTheTexels)
 	const auto level1 = ReadBack(*upload.texture, 1);
 	ASSERT_EQ(level1.size(), 4u);
 
-	for (size_t channel = 0; channel < 3; ++channel) {
+	for (std::size_t channel = 0; channel < 3; ++channel) {
 		const auto value = std::to_integer<int>(level1[channel]);
 		EXPECT_GE(value, 120) << "channel " << channel;
 		EXPECT_LE(value, 135) << "channel " << channel;

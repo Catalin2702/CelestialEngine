@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-23
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-08
 //
 
 #include "CelestialEngine/Core/Render/Texture/Image.hpp"
@@ -51,7 +51,7 @@ std::optional<Image> Image::Load(const std::string_view path, const Types::Color
 
 std::optional<Image> Image::Decode(const std::span<const std::byte> bytes, const Types::ColorSpace colorSpace, const std::string_view name) {
 	// stb measures its input with an int
-	if (bytes.size() > static_cast<size_t>(std::numeric_limits<i32>::max())) [[unlikely]] {
+	if (bytes.size() > static_cast<std::size_t>(std::numeric_limits<i32>::max())) [[unlikely]] {
 		CE_CORE_ERROR("Image::Decode: '{}' is {} bytes, more than the decoder can read!", name, bytes.size());
 		return std::nullopt;
 	}
@@ -82,7 +82,7 @@ std::optional<Image> Image::Decode(const std::span<const std::byte> bytes, const
 	};
 
 	const auto* imageBytes = reinterpret_cast<const std::byte*>(pixels.get());
-	const auto size = static_cast<size_t>(width) * static_cast<size_t>(height) * RequestedChannels;
+	const auto size = static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * RequestedChannels;
 	image.pixels.assign(imageBytes, imageBytes + size);
 
 	return image;

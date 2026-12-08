@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-08
 //
 
 #pragma once
@@ -148,9 +148,9 @@ public:
 public:
 	/**
 	 * @brief How many indices the buffer holds
-	 * @return size_t The index count
+	 * @return std::size_t The index count
 	 */
-	[[nodiscard]] virtual size_t GetCount() const = 0;
+	[[nodiscard]] virtual std::size_t GetCount() const = 0;
 	/**
 	 * @brief Which graphics API this index buffer belongs to
 	 * @return Types::GraphicsApi Its backend

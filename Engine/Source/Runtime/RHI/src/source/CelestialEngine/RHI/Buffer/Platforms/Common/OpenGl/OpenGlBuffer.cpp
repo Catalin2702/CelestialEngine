@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-07-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-08
 //
 
 #include "CelestialEngine/RHI/Buffer/Platforms/Common/OpenGl/OpenGlBuffer.hpp"
@@ -55,17 +55,17 @@ const void* OpenGlBufferOffset(const u32 offset) {
 
 
 #pragma region OpenGlVertexBuffer
-OpenGlVertexBuffer::OpenGlVertexBuffer(const f32* vertices, const size_t count) {
+OpenGlVertexBuffer::OpenGlVertexBuffer(const f32* vertices, const std::size_t count) {
 	glGenBuffers(1, &this->_renderID);
 	glBindBuffer(GL_ARRAY_BUFFER, this->_renderID);
 	glBufferData(GL_ARRAY_BUFFER, static_cast<long>(FLOAT_SIZE * count), vertices, GL_STATIC_DRAW);
 }
 
-OpenGlVertexBuffer::OpenGlVertexBuffer(const f32* vertices, const size_t count, const BufferLayout& layout): OpenGlVertexBuffer(vertices, count) {
+OpenGlVertexBuffer::OpenGlVertexBuffer(const f32* vertices, const std::size_t count, const BufferLayout& layout): OpenGlVertexBuffer(vertices, count) {
 	_vertexBufferLayout = layout;
 }
 
-OpenGlVertexBuffer::OpenGlVertexBuffer(const f32* vertices, const size_t count, BufferLayout&& layout): OpenGlVertexBuffer(vertices, count) {
+OpenGlVertexBuffer::OpenGlVertexBuffer(const f32* vertices, const std::size_t count, BufferLayout&& layout): OpenGlVertexBuffer(vertices, count) {
 	_vertexBufferLayout = std::move(layout);
 }
 
@@ -139,7 +139,7 @@ void OpenGlVertexBuffer::SetLayout(BufferLayout&& layout) {
 #pragma endregion
 
 #pragma region OpenGlIndexBuffer
-OpenGlIndexBuffer::OpenGlIndexBuffer(const u32* indices, const size_t count): _count(count) {
+OpenGlIndexBuffer::OpenGlIndexBuffer(const u32* indices, const std::size_t count): _count(count) {
 	glGenBuffers(1, &this->_renderID);
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, this->_renderID);
 	glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<long>(UINT32_SIZE * this->_count), indices, GL_STATIC_DRAW);

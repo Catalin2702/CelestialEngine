@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-08
 //
 
 #include <CelestialEngine/Core/Render/Render.hpp>
@@ -325,14 +325,14 @@ public:
 	 * @brief Keeps the count
 	 * @param count The index count
 	 */
-	explicit FakeIndexBuffer(const size_t count): _count(count) {}
+	explicit FakeIndexBuffer(const std::size_t count): _count(count) {}
 
 public:
 	/**
 	 * @brief The index count
-	 * @return size_t The count
+	 * @return std::size_t The count
 	 */
-	[[nodiscard]] size_t GetCount() const override { return _count; }
+	[[nodiscard]] std::size_t GetCount() const override { return _count; }
 	/**
 	 * @brief The fake backend's API
 	 * @return Types::GraphicsApi FakeApi
@@ -340,7 +340,7 @@ public:
 	[[nodiscard]] Types::GraphicsApi GetGraphicApi() const override { return FakeApi; }
 
 private:
-	size_t _count;
+	std::size_t _count;
 };
 
 /// Writes into the pass its device opened. The index rather than a reference, because the recorder's vector grows
@@ -351,7 +351,7 @@ public:
 	 * @param recorder The recorder
 	 * @param passIndex The pass this encoder records
 	 */
-	FakeCommandEncoder(Recorder& recorder, const size_t passIndex): _recorder(&recorder), _passIndex(passIndex) {}
+	FakeCommandEncoder(Recorder& recorder, const std::size_t passIndex): _recorder(&recorder), _passIndex(passIndex) {}
 
 public:
 	/**
@@ -434,7 +434,7 @@ public:
 
 private:
 	Recorder* _recorder;
-	size_t _passIndex;
+	std::size_t _passIndex;
 };
 
 class FakeUploadQueue final: public I_UploadQueue {

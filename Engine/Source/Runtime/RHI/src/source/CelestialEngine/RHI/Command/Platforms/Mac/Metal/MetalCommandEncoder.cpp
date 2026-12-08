@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-04
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-08
 //
 
 #include "CelestialEngine/RHI/Command/Platforms/Mac/Metal/MetalCommandEncoder.hpp"
@@ -58,7 +58,7 @@ void MetalCommandEncoder::DrawIndexed(const u32 indexCount, const u32 firstIndex
 	assert(not _ended and "MetMetalCommandEncoder::DrawIndexed: The pass has already been ended!");
 	assert(_topology != Types::PrimitiveTopology::None and "MetalCommandEncoder::DrawIndexed: No pipeline was set, so there is no primitive topology to draw with!");
 	assert(_nativeIndexBuffer != nullptr and "MetalCommandEncoder::DrawIndexed: No index buffer was set!");
-	assert(static_cast<size_t>(firstIndex) + indexCount <= _indexCount and "MetalCommandEncoder::DrawIndexed: Thw draw reads past the end of the index buffer!");
+	assert(static_cast<std::size_t>(firstIndex) + indexCount <= _indexCount and "MetalCommandEncoder::DrawIndexed: Thw draw reads past the end of the index buffer!");
 
 	if (indexCount == 0) [[unlikely]]
 		return;

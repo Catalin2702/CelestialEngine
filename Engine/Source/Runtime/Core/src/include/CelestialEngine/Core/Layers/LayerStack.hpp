@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-19
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-08
 //
 
 #pragma once
@@ -102,9 +102,9 @@ public:
 
 	/**
 	 * @brief Gets the number of layers in the stack
-	 * @return size_t The number of layers currently in the stack
+	 * @return std::size_t The number of layers currently in the stack
 	 */
-	[[nodiscard]] size_t Size() const { return _layers.size(); }
+	[[nodiscard]] std::size_t Size() const { return _layers.size(); }
 
 	/**
 	 * @brief Gets an iterator to the beginning of the layer stack
