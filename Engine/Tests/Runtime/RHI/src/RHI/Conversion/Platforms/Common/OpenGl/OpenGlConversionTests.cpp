@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-09
 //
 
 #include <CelestialEngine/RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversion.hpp>
@@ -111,4 +111,21 @@ TEST_F(OpenGlTypesTest, ToOpenGlMinFilter_FoldsTheMipFilterIn) {
 	EXPECT_EQ(ToOpenGlMinFilter(FilterMode::Linear, MipFilter::Nearest), static_cast<u32>(GL_LINEAR_MIPMAP_NEAREST));
 	EXPECT_EQ(ToOpenGlMinFilter(FilterMode::Nearest, MipFilter::Linear), static_cast<u32>(GL_NEAREST_MIPMAP_LINEAR));
 	EXPECT_EQ(ToOpenGlMinFilter(FilterMode::Linear, MipFilter::Linear), static_cast<u32>(GL_LINEAR_MIPMAP_LINEAR));
+}
+
+/**
+ * @brief Test that the block formats map to the GL compressed internal formats: S3TC DXT5 for BC3, BPTC for BC7
+ * @details glad, generated for the core profile, has no name for the S3TC values, so they are written as the extension
+ *			defines them. Format and type stay 0: glCompressedTexImage2D takes neither
+ */
+TEST_F(OpenGlTypesTest, ToOpenGl_MapsBlockFormatsToTheCompressedInternalFormats) {
+	EXPECT_EQ(ToOpenGl(PixelFormat::BC3RGBAUnorm).internalFormat, 0x83F3); // GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
+	EXPECT_EQ(ToOpenGl(PixelFormat::BC3RGBAUnormSrgb).internalFormat, 0x8C4F); // GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT
+	EXPECT_EQ(ToOpenGl(PixelFormat::BC7RGBAUnorm).internalFormat, GL_COMPRESSED_RGBA_BPTC_UNORM);
+	EXPECT_EQ(ToOpenGl(PixelFormat::BC7RGBAUnormSrgb).internalFormat, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM);
+
+	for (const auto format: {PixelFormat::BC3RGBAUnorm, PixelFormat::BC7RGBAUnormSrgb}) {
+		EXPECT_EQ(ToOpenGl(format).format, 0u);
+		EXPECT_EQ(ToOpenGl(format).type, 0u);
+	}
 }

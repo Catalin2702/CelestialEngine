@@ -4,11 +4,12 @@
 # Created by: Catalin Chirosca
 # Created: 2026-12-08
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-08
+# Updated: 2026-12-09
 #
 
 # CE_TextureCompiler run as the build runs it, as a script (cmake -P), on small inputs of its own: a 5x3 PNG with
-# alpha, baked as colour and as data, a file that is not an image, a command line without an output. A 5x3 image
+# alpha, baked as UASTC (the default) and raw, as colour and as data, a file that is not an image, a command line
+# without an output or with an unknown encoding. A 5x3 image
 # checks the chain of a texture that is neither square nor a power of two (5x3 -> 2x1 -> 1x1: three levels). The header
 # is read back byte by byte - the fields Core::BakedTexture relies on - so a change in what the tool writes fails here
 # before it fails at run time. Every case runs even when an earlier one fails; the failures are reported together.
@@ -48,9 +49,9 @@ function(read_hex file offset length out_var)
 	set(${out_var} "${hex}" PARENT_SCOPE)
 endfunction()
 
-# Checks the header of a baked 5x3 texture; <format_hex> is the VkFormat field it must hold. Sets <prefix>_problem to
-# what is wrong, or to nothing
-function(check_header prefix file format_hex)
+# Checks the header of a baked 5x3 texture; <format_hex> is the VkFormat field it must hold, <supercompression_hex> the
+# supercompression scheme. Sets <prefix>_problem to what is wrong, or to nothing
+function(check_header prefix file format_hex supercompression_hex)
 	set(problem "")
 
 	read_hex("${file}" 0 12 identifier)
@@ -72,8 +73,8 @@ function(check_header prefix file format_hex)
 	if (NOT levels STREQUAL "03000000")
 		string(APPEND problem " levelCount ${levels}, expected 3 (5x3, 2x1, 1x1);")
 	endif ()
-	if (NOT supercompression STREQUAL "00000000")
-		string(APPEND problem " supercompression ${supercompression}, expected none;")
+	if (NOT supercompression STREQUAL supercompression_hex)
+		string(APPEND problem " supercompression ${supercompression}, expected ${supercompression_hex};")
 	endif ()
 
 	set(${prefix}_problem "${problem}" PARENT_SCOPE)
@@ -82,34 +83,36 @@ endfunction()
 file(REMOVE_RECURSE "${WORK_DIR}")
 file(MAKE_DIRECTORY "${WORK_DIR}")
 
-# ValidSrgb: colour by default - exit code 0, VK_FORMAT_R8G8B8A8_SRGB (43), every level. The output folder does not
-# exist yet: the tool creates it, as the build expects
-run_compiler(srgb --input "${DATA_DIR}/Valid.png" --output "${WORK_DIR}/Nested/Valid.ktx2")
-if (NOT srgb_exit EQUAL 0)
-	fail(ValidSrgb "exit code ${srgb_exit}, expected 0\n${srgb_output}")
-elseif (NOT EXISTS "${WORK_DIR}/Nested/Valid.ktx2")
-	fail(ValidSrgb "Nested/Valid.ktx2 was not written")
-else ()
-	check_header(srgb "${WORK_DIR}/Nested/Valid.ktx2" "2b000000")
-	if (srgb_problem)
-		fail(ValidSrgb "${srgb_problem}")
+# Bakes Valid.png with the given options into <output> and checks its header; case <name> passes or fails
+function(check_bake name output format_hex supercompression_hex)
+	run_compiler(bake --input "${DATA_DIR}/Valid.png" --output "${output}" ${ARGN})
+	if (NOT bake_exit EQUAL 0)
+		fail(${name} "exit code ${bake_exit}, expected 0\n${bake_output}")
+	elseif (NOT EXISTS "${output}")
+		fail(${name} "${output} was not written")
 	else ()
-		message(STATUS "[       OK ] ValidSrgb")
+		check_header(bake "${output}" "${format_hex}" "${supercompression_hex}")
+		if (bake_problem)
+			fail(${name} "${bake_problem}")
+		else ()
+			message(STATUS "[       OK ] ${name}")
+		endif ()
 	endif ()
-endif ()
+	set(failures "${failures}" PARENT_SCOPE)
+endfunction()
 
-# ValidLinear: data - VK_FORMAT_R8G8B8A8_UNORM (37), the same chain
-run_compiler(linear --input "${DATA_DIR}/Valid.png" --output "${WORK_DIR}/Linear.ktx2" --color-space linear)
-if (NOT linear_exit EQUAL 0)
-	fail(ValidLinear "exit code ${linear_exit}, expected 0\n${linear_output}")
-else ()
-	check_header(linear "${WORK_DIR}/Linear.ktx2" "25000000")
-	if (linear_problem)
-		fail(ValidLinear "${linear_problem}")
-	else ()
-		message(STATUS "[       OK ] ValidLinear")
-	endif ()
-endif ()
+# UastcSrgb: the defaults - colour, UASTC. VK_FORMAT_UNDEFINED (0) until transcoded, the colour space in the data format
+# descriptor; zstd (2), every level. The output folder does not exist yet: the tool creates it, as the build expects
+check_bake(UastcSrgb "${WORK_DIR}/Nested/Valid.ktx2" "00000000" "02000000")
+
+# UastcLinear: data - the header is the same, only the descriptor's transfer function differs
+check_bake(UastcLinear "${WORK_DIR}/UastcLinear.ktx2" "00000000" "02000000" --color-space linear)
+
+# RawSrgb: --encoding raw - VK_FORMAT_R8G8B8A8_SRGB (43), no supercompression
+check_bake(RawSrgb "${WORK_DIR}/RawSrgb.ktx2" "2b000000" "00000000" --encoding raw)
+
+# RawLinear: VK_FORMAT_R8G8B8A8_UNORM (37), the same chain
+check_bake(RawLinear "${WORK_DIR}/RawLinear.ktx2" "25000000" "00000000" --encoding raw --color-space linear)
 
 # BrokenImage: a non-zero exit code, a "<file>: error:" line naming the input, and no output left behind for the build
 # to mistake for a texture
@@ -132,6 +135,16 @@ elseif (NOT usage_output MATCHES "usage: CE_TextureCompiler")
 	fail(MissingOutput "the usage was not printed\n${usage_output}")
 else ()
 	message(STATUS "[       OK ] MissingOutput")
+endif ()
+
+# UnknownEncoding: an encoding the tool does not have is refused with the usage, not taken as the default
+run_compiler(encoding --input "${DATA_DIR}/Valid.png" --output "${WORK_DIR}/Bc7.ktx2" --encoding bc7)
+if (encoding_exit EQUAL 0)
+	fail(UnknownEncoding "exit code 0, expected a failure")
+elseif (NOT encoding_output MATCHES "usage: CE_TextureCompiler")
+	fail(UnknownEncoding "the usage was not printed\n${encoding_output}")
+else ()
+	message(STATUS "[       OK ] UnknownEncoding")
 endif ()
 
 file(REMOVE_RECURSE "${WORK_DIR}")

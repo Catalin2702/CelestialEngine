@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-08
+// Updated: 2026-12-09
 //
 
 #include <CelestialEngine/RHI/Texture/I_Texture.hpp>
@@ -13,13 +13,17 @@
 
 #include <array>
 #include <cstddef>
+#include <span>
 
 using CE::RHI::GetFullMipLevelCount;
+using CE::RHI::GetImageByteSize;
 using CE::RHI::GetMipChainByteSize;
 using CE::RHI::GetMipLevelExtent;
+using CE::RHI::GetRowByteSize;
 using CE::RHI::MipSource;
 using CE::RHI::TextureDescriptor;
 using CE::Types::PixelFormat;
+using CE::Types::TextureUsage;
 
 namespace {
 
@@ -34,6 +38,24 @@ class TextureDescriptorTest: public ::testing::Test {};
 constexpr std::array<std::byte, 4 * 4 * 4> Texels{};
 /// The whole chain of the same texture: 4x4, 2x2 and 1x1 RGBA8 one after the other, 64 + 16 + 4 bytes
 constexpr std::array<std::byte, 84> ChainTexels{};
+/// The whole chain of a 4x4 BC7 texture: one block a level, 4x4, 2x2 and 1x1 alike
+constexpr std::array<std::byte, 3 * 16> Bc7ChainBlocks{};
+
+/**
+ * @brief A 4x4 BC7 descriptor, sampled only, with its three levels baked in the data
+ * @details The one shape a block-compressed texture is valid in; each test changes the one field it is about
+ */
+TextureDescriptor MakeBakedBc7() {
+	TextureDescriptor descriptor{};
+	descriptor.width = 4;
+	descriptor.height = 4;
+	descriptor.mipLevelCount = 3;
+	descriptor.mipSource = MipSource::InitialData;
+	descriptor.format = PixelFormat::BC7RGBAUnorm;
+	descriptor.usage = TextureUsage::ShaderRead;
+	descriptor.initialData = Bc7ChainBlocks;
+	return descriptor;
+}
 
 /**
  * @brief A 4x4 RGBA8 descriptor with the given level count, with or without the texels
@@ -261,4 +283,92 @@ TEST_F(TextureDescriptorTest, MipLevelCount_BakedChainWithoutData_IsInvalid) {
 	descriptor.mipSource = MipSource::InitialData;
 
 	EXPECT_FALSE(descriptor.IsValidMipLevelCount());
+}
+
+// ============================================================================
+// Block-Compressed Tests
+// ============================================================================
+
+/**
+ * @brief Test that a row is counted in blocks, the last one whole even when the image ends inside it
+ * @details 5 texels of BC7 are two blocks across, 32 bytes: the bytes Metal's bytesPerRow must be given
+ */
+TEST_F(TextureDescriptorTest, GetRowByteSize_RoundsUpToWholeBlocks) {
+	EXPECT_EQ(GetRowByteSize(4, PixelFormat::BC7RGBAUnorm), 16u);
+	EXPECT_EQ(GetRowByteSize(5, PixelFormat::BC7RGBAUnorm), 32u);
+	EXPECT_EQ(GetRowByteSize(1, PixelFormat::BC3RGBAUnormSrgb), 16u);
+	EXPECT_EQ(GetRowByteSize(5, PixelFormat::RGBA8Unorm), 20u);
+}
+
+/**
+ * @brief Test that an image is counted in rows of blocks: a 5x3 BC7 image is 2x1 blocks, 32 bytes
+ */
+TEST_F(TextureDescriptorTest, GetImageByteSize_CountsRowsOfBlocks) {
+	EXPECT_EQ(GetImageByteSize(5, 3, PixelFormat::BC7RGBAUnorm), 32u);
+	EXPECT_EQ(GetImageByteSize(8, 8, PixelFormat::BC7RGBAUnorm), 64u);
+	EXPECT_EQ(GetImageByteSize(5, 3, PixelFormat::RGBA8Unorm), 60u);
+}
+
+/**
+ * @brief Test that the levels smaller than a block still take a whole one: 8x8 BC7 is 64 + 16 + 16 + 16 bytes
+ * @details The 2x2 and 1x1 levels are one block each, mostly padding. A chain sized with GetBytesPerPixel would
+ *			measure 0 bytes, and with texels as bytes it would come short of the last levels
+ */
+TEST_F(TextureDescriptorTest, GetMipChainByteSize_BlockFormatTakesAWholeBlockPerSmallLevel) {
+	EXPECT_EQ(GetMipChainByteSize(8, 8, PixelFormat::BC7RGBAUnorm, 1), 64u);
+	EXPECT_EQ(GetMipChainByteSize(8, 8, PixelFormat::BC7RGBAUnorm, 2), 80u);
+	EXPECT_EQ(GetMipChainByteSize(8, 8, PixelFormat::BC7RGBAUnorm, 4), 112u);
+	EXPECT_EQ(GetMipChainByteSize(4, 4, PixelFormat::BC3RGBAUnorm, 3), 48u);
+}
+
+/**
+ * @brief Test that a plain format passes the block check whatever it asks: the check is about blocks only
+ */
+TEST_F(TextureDescriptorTest, IsValidBlockCompressedUse_PlainFormatIsAlwaysValid) {
+	EXPECT_TRUE(Make4x4(3, true).IsValidBlockCompressedUse());
+	EXPECT_TRUE(Make4x4(1, false).IsValidBlockCompressedUse());
+}
+
+/**
+ * @brief Test that a sampled block texture with every level in its data is valid, and has the right data size
+ */
+TEST_F(TextureDescriptorTest, IsValidBlockCompressedUse_BakedSampledChainIsValid) {
+	const auto descriptor = MakeBakedBc7();
+
+	EXPECT_TRUE(descriptor.IsValidBlockCompressedUse());
+	EXPECT_TRUE(descriptor.IsEmptyOrValidInitialData());
+	EXPECT_TRUE(descriptor.IsValidMipLevelCount());
+}
+
+/**
+ * @brief Test that a block texture without data is refused: no GPU writes blocks, so nothing could ever fill it
+ */
+TEST_F(TextureDescriptorTest, IsValidBlockCompressedUse_WithoutDataIsInvalid) {
+	auto descriptor = MakeBakedBc7();
+	descriptor.mipLevelCount = 1;
+	descriptor.initialData = {};
+
+	EXPECT_FALSE(descriptor.IsValidBlockCompressedUse());
+}
+
+/**
+ * @brief Test that a block texture whose levels the GPU would compute is refused: computing one means encoding it
+ */
+TEST_F(TextureDescriptorTest, IsValidBlockCompressedUse_GeneratedChainIsInvalid) {
+	auto descriptor = MakeBakedBc7();
+	descriptor.mipSource = MipSource::Generate;
+	descriptor.initialData = std::span(Bc7ChainBlocks).first(16);
+
+	EXPECT_TRUE(descriptor.IsEmptyOrValidInitialData());
+	EXPECT_FALSE(descriptor.IsValidBlockCompressedUse());
+}
+
+/**
+ * @brief Test that a block render target is refused, the descriptor's default usage included
+ */
+TEST_F(TextureDescriptorTest, IsValidBlockCompressedUse_RenderTargetIsInvalid) {
+	auto descriptor = MakeBakedBc7();
+	descriptor.usage = TextureDescriptor{}.usage;
+
+	EXPECT_FALSE(descriptor.IsValidBlockCompressedUse());
 }

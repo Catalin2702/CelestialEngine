@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-03
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-08
+# Updated: 2026-12-09
 #
 
 set(CORE_SOURCES
@@ -77,6 +77,42 @@ add_executable(CE_TestsCore
 
 set_target_properties(CE_TestsCore PROPERTIES
 	LINKER_LANGUAGE CXX
+)
+
+# BakedTextureTests reads real files, baked by CE_TextureCompiler from data/BakedTexture/Gradient.png (8x8, with alpha)
+# the way the build bakes an application's CONTENT: UASTC in both colour spaces, and raw. Files the tool writes, not
+# bytes put together by hand: libktx checks the whole format, data format descriptor included. Sources of the target,
+# so building the tests bakes them, and baked again whenever the tool or the image changes
+set(BAKED_TEXTURE_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/data/BakedTexture/Gradient.png)
+set(BAKED_TEXTURE_DIR ${CMAKE_CURRENT_BINARY_DIR}/BakedTextures)
+set(BAKED_TEXTURE_FILES "")
+
+foreach (variant IN ITEMS "UastcSrgb uastc srgb" "UastcLinear uastc linear" "RawSrgb raw srgb" "RawLinear raw linear")
+	separate_arguments(variant)
+	list(GET variant 0 name)
+	list(GET variant 1 encoding)
+	list(GET variant 2 colorSpace)
+
+	add_custom_command(
+		OUTPUT ${BAKED_TEXTURE_DIR}/${name}.ktx2
+		COMMAND $<TARGET_FILE:CE_TextureCompiler>
+			--input ${BAKED_TEXTURE_SOURCE}
+			--output ${BAKED_TEXTURE_DIR}/${name}.ktx2
+			--encoding ${encoding}
+			--color-space ${colorSpace}
+		DEPENDS CE_TextureCompiler ${BAKED_TEXTURE_SOURCE}
+		COMMENT "Baking ${name}.ktx2 for CE_TestsCore"
+		VERBATIM
+	)
+	list(APPEND BAKED_TEXTURE_FILES ${BAKED_TEXTURE_DIR}/${name}.ktx2)
+endforeach ()
+
+target_sources(CE_TestsCore PRIVATE
+	${BAKED_TEXTURE_FILES}
+)
+
+target_compile_definitions(CE_TestsCore PRIVATE
+	CE_TEST_BAKED_TEXTURE_DIR="${BAKED_TEXTURE_DIR}"
 )
 
 # For the helpers shared by several test files (TestEventHub.hpp)

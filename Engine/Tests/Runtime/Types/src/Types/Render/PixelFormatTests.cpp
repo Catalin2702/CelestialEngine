@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-05
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-09
 //
 
 #include <CelestialEngine/Types/Render/PixelFormat.hpp>
@@ -123,16 +123,20 @@ TEST_F(PixelFormatTest, GetBytesPerPixel_NoneIsZero) {
 // ============================================================================
 
 /**
- * @brief Test that only the two 8-bit sRGB formats are reported as sRGB
- * @details Float formats store linear light as it is and need no curve; the plain 8-bit formats are what the sRGB ones
- *			are twins of, and must not be mistaken for them - OpenGL turns encoding on from this answer
+ * @brief Test that only the sRGB formats are reported as sRGB: the two 8-bit ones and the two block-compressed ones
+ * @details Float formats store linear light as it is and need no curve; the plain formats are what the sRGB ones are
+ *			twins of, and must not be mistaken for them - OpenGL turns encoding on from this answer
  */
 TEST_F(PixelFormatTest, IsSrgb_TrueOnlyForTheSrgbFormats) {
 	EXPECT_TRUE(IsSrgb(PixelFormat::RGBA8UnormSrgb));
 	EXPECT_TRUE(IsSrgb(PixelFormat::BGRA8UnormSrgb));
+	EXPECT_TRUE(IsSrgb(PixelFormat::BC3RGBAUnormSrgb));
+	EXPECT_TRUE(IsSrgb(PixelFormat::BC7RGBAUnormSrgb));
 
 	EXPECT_FALSE(IsSrgb(PixelFormat::RGBA8Unorm));
 	EXPECT_FALSE(IsSrgb(PixelFormat::BGRA8Unorm));
+	EXPECT_FALSE(IsSrgb(PixelFormat::BC3RGBAUnorm));
+	EXPECT_FALSE(IsSrgb(PixelFormat::BC7RGBAUnorm));
 	EXPECT_FALSE(IsSrgb(PixelFormat::RGBA16Float));
 	EXPECT_FALSE(IsSrgb(PixelFormat::Depth32Float));
 	EXPECT_FALSE(IsSrgb(PixelFormat::None));
@@ -146,6 +150,18 @@ TEST_F(PixelFormatTest, IsSrgb_TrueOnlyForTheSrgbFormats) {
 TEST_F(PixelFormatTest, WithSrgb_GivesTheTwinWithTheSameChannelOrder) {
 	EXPECT_EQ(WithSrgb(PixelFormat::RGBA8Unorm), PixelFormat::RGBA8UnormSrgb);
 	EXPECT_EQ(WithSrgb(PixelFormat::BGRA8Unorm), PixelFormat::BGRA8UnormSrgb);
+}
+
+/**
+ * @brief Test that WithSrgb and WithoutSrgb move a block format to its twin of the same block layout
+ * @details A colour texture is transcoded into the plain format the device has and made sRGB afterwards: a twin of
+ *			another compression would read the blocks with the wrong decoder
+ */
+TEST_F(PixelFormatTest, WithSrgb_BlockFormatsKeepTheirCompression) {
+	EXPECT_EQ(WithSrgb(PixelFormat::BC3RGBAUnorm), PixelFormat::BC3RGBAUnormSrgb);
+	EXPECT_EQ(WithSrgb(PixelFormat::BC7RGBAUnorm), PixelFormat::BC7RGBAUnormSrgb);
+	EXPECT_EQ(WithoutSrgb(PixelFormat::BC3RGBAUnormSrgb), PixelFormat::BC3RGBAUnorm);
+	EXPECT_EQ(WithoutSrgb(PixelFormat::BC7RGBAUnormSrgb), PixelFormat::BC7RGBAUnorm);
 }
 
 /**
@@ -185,6 +201,58 @@ TEST_F(PixelFormatTest, WithSrgb_KeepsTheSize) {
 }
 
 // ============================================================================
+// Block Tests
+// ============================================================================
+
+/**
+ * @brief Test that only the BC formats are block-compressed
+ * @details The backends switch to glCompressedTexImage2D and refuse render targets and generated mips on this answer
+ */
+TEST_F(PixelFormatTest, IsBlockCompressed_TrueOnlyForTheBcFormats) {
+	for (const auto format: {PixelFormat::BC3RGBAUnorm, PixelFormat::BC3RGBAUnormSrgb, PixelFormat::BC7RGBAUnorm, PixelFormat::BC7RGBAUnormSrgb})
+		EXPECT_TRUE(IsBlockCompressed(format)) << std::format("{}", format);
+
+	for (const auto format: {PixelFormat::None, PixelFormat::R8Unorm, PixelFormat::RGBA8Unorm, PixelFormat::RGBA8UnormSrgb,
+		PixelFormat::RGBA32Float, PixelFormat::Depth32Float})
+		EXPECT_FALSE(IsBlockCompressed(format)) << std::format("{}", format);
+}
+
+/**
+ * @brief Test that BC3 and BC7 store 4x4 texels in 16 bytes: one byte a texel, a quarter of RGBA8
+ */
+TEST_F(PixelFormatTest, GetTexelBlock_BcIsFourByFourInSixteenBytes) {
+	for (const auto format: {PixelFormat::BC3RGBAUnorm, PixelFormat::BC3RGBAUnormSrgb, PixelFormat::BC7RGBAUnorm, PixelFormat::BC7RGBAUnormSrgb}) {
+		const auto [width, height, byteSize] = GetTexelBlock(format);
+		EXPECT_EQ(width, 4u) << std::format("{}", format);
+		EXPECT_EQ(height, 4u) << std::format("{}", format);
+		EXPECT_EQ(byteSize, 16u) << std::format("{}", format);
+	}
+}
+
+/**
+ * @brief Test that a plain format is a 1x1 block of its texel size, so one arithmetic serves both kinds
+ */
+TEST_F(PixelFormatTest, GetTexelBlock_PlainFormatIsOneTexel) {
+	for (const auto format: {PixelFormat::R8Unorm, PixelFormat::RGBA8UnormSrgb, PixelFormat::RGBA16Float, PixelFormat::RGBA32Float}) {
+		const auto [width, height, byteSize] = GetTexelBlock(format);
+		EXPECT_EQ(width, 1u) << std::format("{}", format);
+		EXPECT_EQ(height, 1u) << std::format("{}", format);
+		EXPECT_EQ(byteSize, GetBytesPerPixel(format)) << std::format("{}", format);
+	}
+
+	EXPECT_EQ(GetTexelBlock(PixelFormat::None).byteSize, 0u);
+}
+
+/**
+ * @brief Test that a block format has no size per texel: a texel of BC7 cannot be addressed on its own
+ * @details A caller that multiplied texels by GetBytesPerPixel for a BC format would get 0 bytes, not a wrong guess
+ */
+TEST_F(PixelFormatTest, GetBytesPerPixel_BlockFormatsAreZero) {
+	EXPECT_EQ(GetBytesPerPixel(PixelFormat::BC3RGBAUnorm), 0u);
+	EXPECT_EQ(GetBytesPerPixel(PixelFormat::BC7RGBAUnormSrgb), 0u);
+}
+
+// ============================================================================
 // Naming Tests
 // ============================================================================
 
@@ -195,6 +263,8 @@ TEST_F(PixelFormatTest, Formatter_NamesTheFormat) {
 	EXPECT_EQ(format_as(PixelFormat::BGRA8Unorm), "BGRA8Unorm");
 	EXPECT_EQ(format_as(PixelFormat::None), "None");
 	EXPECT_EQ(std::format("{}", PixelFormat::Depth32Float), "Depth32Float");
+	EXPECT_EQ(std::format("{}", PixelFormat::BC7RGBAUnormSrgb), "BC7RGBAUnormSrgb");
+	EXPECT_EQ(format_as(PixelFormat::BC3RGBAUnorm), "BC3RGBAUnorm");
 }
 
 /**

@@ -4,9 +4,10 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-08
+// Updated: 2026-12-09
 //
 
+#include <CelestialEngine/RHI/Conversion/Platforms/Mac/Metal/MetalConversion.hpp>
 #include <CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalTexture.hpp>
 #include <CelestialEngine/RHI/Upload/Platforms/Mac/Metal/MetalUploadQueue.hpp>
 #include <CelestialEngine/Tools/Tools.hpp>
@@ -19,6 +20,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstring>
+#include <format>
 #include <memory>
 #include <stdexcept>
 #include <thread>
@@ -92,6 +94,28 @@ TextureDescriptor MakeBakedDescriptor(const std::span<const std::byte> chain) {
 }
 
 /**
+ * @brief count bytes, byte i holding (i * 7 + 3) mod 256: BC7 blocks no encoder wrote, which the copy must keep as they are
+ * @details A copy moves blocks without decoding them, so any 16 bytes are a block it can be checked with. Different
+ *			everywhere, so a row of blocks read from the wrong offset shows up
+ */
+std::vector<std::byte> MakeBlocks(const std::size_t count) {
+	std::vector<std::byte> blocks(count);
+	for (std::size_t i = 0; i < count; ++i)
+		blocks[i] = static_cast<std::byte>((i * 7) + 3);
+	return blocks;
+}
+
+/**
+ * @brief A BC7 sRGB, shader-read descriptor of the given blocks, every level in them
+ */
+TextureDescriptor MakeBc7Descriptor(const u32 width, const u32 height, const std::span<const std::byte> blocks, const u32 mipLevelCount) {
+	auto descriptor = MakeDescriptor(width, height, blocks, mipLevelCount);
+	descriptor.format = PixelFormat::BC7RGBAUnormSrgb;
+	descriptor.mipSource = RHI::MipSource::InitialData;
+	return descriptor;
+}
+
+/**
  * @brief Test fixture for the Metal upload queue, on the machine's real GPU
  * @details Skipped where Metal has no device - a virtual machine, a CI runner without a GPU. Everything else is the
  *			real path: a private texture, a staging buffer, a blit on the queue's own command queue, a shared event
@@ -133,10 +157,10 @@ protected:
 	}
 
 	/**
-	 * @brief Copies one level of a private texture into a shared buffer and returns its bytes
-	 * @param texture The texture, which must be RGBA8
+	 * @brief Copies one level of a texture into a shared buffer and returns its bytes
+	 * @param texture The texture, in any format: the level is measured in its format's blocks
 	 * @param level The mip level to read
-	 * @return std::vector<std::byte> The level's texels, rows top to bottom, tightly packed
+	 * @return std::vector<std::byte> The level's rows of blocks, top to bottom, tightly packed - texels for a plain format
 	 * @details A private texture cannot be read by the CPU at all: the GPU has to copy it out first, on a queue of
 	 *			this test's own, waited on. It is the upload run backwards
 	 */
@@ -144,22 +168,24 @@ protected:
 		const auto autoreleasePool = NS::TransferPtr(NS::AutoreleasePool::alloc()->init());
 
 		MTL::Texture* const nativeTexture = static_cast<const MetalTexture&>(texture).GetTexture();
-		const auto width = std::max<NS::UInteger>(1, nativeTexture->width() >> level);
-		const auto height = std::max<NS::UInteger>(1, nativeTexture->height() >> level);
-		const auto bytesPerRow = width * 4;
+		const auto format = RHI::FromMetal(nativeTexture->pixelFormat());
+		const auto width = static_cast<u32>(std::max<NS::UInteger>(1, nativeTexture->width() >> level));
+		const auto height = static_cast<u32>(std::max<NS::UInteger>(1, nativeTexture->height() >> level));
+		const auto bytesPerRow = static_cast<NS::UInteger>(RHI::GetRowByteSize(width, format));
+		const auto bytesPerImage = static_cast<NS::UInteger>(RHI::GetImageByteSize(width, height, format));
 
-		const auto readBuffer = NS::TransferPtr(device->newBuffer(bytesPerRow * height, MTL::ResourceStorageModeShared));
+		const auto readBuffer = NS::TransferPtr(device->newBuffer(bytesPerImage, MTL::ResourceStorageModeShared));
 		const auto readQueue = NS::TransferPtr(device->newCommandQueue());
 
 		MTL::CommandBuffer* const commandBuffer = readQueue->commandBuffer();
 		MTL::BlitCommandEncoder* const blitEncoder = commandBuffer->blitCommandEncoder();
 		blitEncoder->copyFromTexture(nativeTexture, 0, level, MTL::Origin::Make(0, 0, 0), MTL::Size::Make(width, height, 1),
-			readBuffer.get(), 0, bytesPerRow, bytesPerRow * height);
+			readBuffer.get(), 0, bytesPerRow, bytesPerImage);
 		blitEncoder->endEncoding();
 		commandBuffer->commit();
 		commandBuffer->waitUntilCompleted();
 
-		std::vector<std::byte> bytes(bytesPerRow * height);
+		std::vector<std::byte> bytes(bytesPerImage);
 		std::memcpy(bytes.data(), readBuffer->contents(), bytes.size());
 		return bytes;
 	}
@@ -438,6 +464,101 @@ TEST_F(MetalUploadQueueTest, Destructor_SubmitsAndWaitsForTheOpenBatch) {
 	queue.reset();
 
 	EXPECT_EQ(ReadBack(*upload.texture, 0), texels);
+}
+
+// ============================================================================
+// Block-Compressed Textures
+// ============================================================================
+
+/**
+ * @brief Test that the block formats name Metal's BC formats, and come back from them
+ */
+TEST_F(MetalUploadQueueTest, ToMetal_MapsTheBlockFormatsBothWays) {
+	EXPECT_EQ(RHI::ToMetal(PixelFormat::BC3RGBAUnorm), MTL::PixelFormatBC3_RGBA);
+	EXPECT_EQ(RHI::ToMetal(PixelFormat::BC3RGBAUnormSrgb), MTL::PixelFormatBC3_RGBA_sRGB);
+	EXPECT_EQ(RHI::ToMetal(PixelFormat::BC7RGBAUnorm), MTL::PixelFormatBC7_RGBAUnorm);
+	EXPECT_EQ(RHI::ToMetal(PixelFormat::BC7RGBAUnormSrgb), MTL::PixelFormatBC7_RGBAUnorm_sRGB);
+
+	for (const auto format: {PixelFormat::BC3RGBAUnorm, PixelFormat::BC3RGBAUnormSrgb, PixelFormat::BC7RGBAUnorm, PixelFormat::BC7RGBAUnormSrgb})
+		EXPECT_EQ(RHI::FromMetal(RHI::ToMetal(format)), format) << std::format("{}", format);
+}
+
+/**
+ * @brief Test that a BC7 image that does not fill its blocks is copied whole: 5x3 is 2x1 blocks, 32 bytes
+ * @details The staging buffer's rows are rows of blocks (32 bytes here, for 5 texels), while the copy's size is the
+ *			level's own 5x3: counted in texels, the row would be 20 bytes and the second block would be cut in half
+ */
+TEST_F(MetalUploadQueueTest, UploadTexture_Bc7_CopiesPartialBlocksWhole) {
+	if (not device->supportsBCTextureCompression())
+		GTEST_SKIP() << "This GPU does not sample BC formats";
+
+	const auto blocks = MakeBlocks(32);
+
+	const auto upload = queue->UploadTexture(MakeBc7Descriptor(5, 3, blocks, 1));
+	queue->Submit();
+	ASSERT_TRUE(WaitFor(upload.ticket));
+
+	EXPECT_EQ(upload.texture->GetFormat(), PixelFormat::BC7RGBAUnormSrgb);
+	EXPECT_EQ(ReadBack(*upload.texture, 0), blocks);
+}
+
+/**
+ * @brief Test that a BC7 chain keeps every level, each found where the levels above it end: 64 + 16 + 16 + 16 bytes
+ * @details The levels below 4x4 are a block each: a chain measured in texels would put levels 2 and 3 at the wrong
+ *			offsets, and read past the end of the data for the last one
+ */
+TEST_F(MetalUploadQueueTest, UploadTexture_Bc7Chain_KeepsEveryLevel) {
+	if (not device->supportsBCTextureCompression())
+		GTEST_SKIP() << "This GPU does not sample BC formats";
+
+	const auto blocks = MakeBlocks(112);
+
+	const auto upload = queue->UploadTexture(MakeBc7Descriptor(8, 8, blocks, 4));
+	queue->Submit();
+	ASSERT_TRUE(WaitFor(upload.ticket));
+
+	const std::span<const std::byte> expected{blocks};
+	EXPECT_EQ(ReadBack(*upload.texture, 0), std::vector(expected.begin(), expected.begin() + 64));
+	EXPECT_EQ(ReadBack(*upload.texture, 1), std::vector(expected.begin() + 64, expected.begin() + 80));
+	EXPECT_EQ(ReadBack(*upload.texture, 2), std::vector(expected.begin() + 80, expected.begin() + 96));
+	EXPECT_EQ(ReadBack(*upload.texture, 3), std::vector(expected.begin() + 96, expected.end()));
+}
+
+/**
+ * @brief Test that MetalTexture's own path - replaceRegion, no queue - writes a BC7 chain with the same block rows
+ */
+TEST_F(MetalUploadQueueTest, MetalTexture_Bc7Chain_KeepsEveryLevel) {
+	if (not device->supportsBCTextureCompression())
+		GTEST_SKIP() << "This GPU does not sample BC formats";
+
+	const auto blocks = MakeBlocks(112);
+	const MetalTexture texture(device.get(), nullptr, MakeBc7Descriptor(8, 8, blocks, 4));
+
+	const std::span<const std::byte> expected{blocks};
+	EXPECT_EQ(ReadBack(texture, 0), std::vector(expected.begin(), expected.begin() + 64));
+	EXPECT_EQ(ReadBack(texture, 3), std::vector(expected.begin() + 96, expected.end()));
+}
+
+/**
+ * @brief Test that a BC7 texture something could render into is refused before anything is allocated
+ */
+TEST_F(MetalUploadQueueTest, UploadTexture_Bc7RenderTarget_Throws) {
+	const auto blocks = MakeBlocks(16);
+	auto descriptor = MakeBc7Descriptor(4, 4, blocks, 1);
+	descriptor.usage = Types::TextureUsage::RenderTarget | Types::TextureUsage::ShaderRead;
+
+	EXPECT_THROW(static_cast<void>(queue->UploadTexture(descriptor)), std::runtime_error);
+}
+
+/**
+ * @brief Test that a BC7 chain the GPU would have to compute is refused: generateMipmaps cannot encode blocks
+ */
+TEST_F(MetalUploadQueueTest, UploadTexture_Bc7GeneratedChain_Throws) {
+	const auto blocks = MakeBlocks(16);
+	auto descriptor = MakeBc7Descriptor(4, 4, blocks, 3);
+	descriptor.mipSource = RHI::MipSource::Generate;
+
+	EXPECT_THROW(static_cast<void>(queue->UploadTexture(descriptor)), std::runtime_error);
 }
 
 /**

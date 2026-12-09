@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-08
+// Updated: 2026-12-09
 //
 
 #include <CelestialEngine/Core/Render/Render.hpp>
@@ -557,6 +557,12 @@ public:
 	 * @return I_UploadQueue& The fake queue
 	 */
 	[[nodiscard]] I_UploadQueue& GetUploadQueue() override { return _uploadQueue; }
+
+	/**
+	 * @brief Every format: the fake allocates nothing, so nothing is beyond it
+	 * @return bool True
+	 */
+	[[nodiscard]] bool SupportsTextureFormat(Types::PixelFormat) const override { return true; }
 
 	/**
 	 * @brief Records a new pass and returns an encoder that records into it

@@ -4,13 +4,13 @@
 # Created by: Catalin Chirosca
 # Created: 2026-12-08
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-08
+# Updated: 2026-12-09
 #
 
 cmake_minimum_required(VERSION 4.1)
 
 # One test for one executable, as for the shader compiler: TextureCompilerTests.cmake runs CE_TextureCompiler on its
-# inputs (a valid image in both colour spaces, a broken one, a command line without an output) and reports every case
+# inputs (a valid image in both encodings and colour spaces, a broken one, bad command lines) and reports every case
 add_test(NAME TextureCompilerTests
 	COMMAND ${CMAKE_COMMAND}
 		-DTEXTURE_COMPILER=$<TARGET_FILE:CE_TextureCompiler>
