@@ -32,7 +32,7 @@ struct Arguments {
 	Encoding encoding = Encoding::Uastc;
 };
 
-constexpr auto Usage = "usage: CE_TextureCompiler --input <image.png> --output <texture.ktx2> [--color-space srgb|linear]\n";
+constexpr auto Usage = "usage: CE_TextureCompiler --input <image.png> --output <texture.ktx2> [--color-space srgb|linear] [--encoding uastc|raw]\n";
 
 /**
  * @brief Reports a failure the way compilers do, so IDEs and build logs show it as an error line
