@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-08
+// Updated: 2026-12-09
 //
 
 #include "CelestialEngine/RHI/Texture/Platforms/Common/OpenGl/OpenGlTexture.hpp"
@@ -44,6 +44,12 @@ _format(descriptor.format), _usage(descriptor.usage) {
 		throw std::runtime_error(error);
 	}
 
+	if (not descriptor.IsValidBlockCompressedUse()) [[unlikely]] {
+		const auto error = std::format("OpenGlTexture::OpenGlTexture: A {} texture needs every level in its data, and cannot be rendered into!", _format);
+		CE_CORE_ERROR(error);
+		throw std::runtime_error(error);
+	}
+
 	glGenTextures(1, &_nativeTexture);
 	glBindTexture(GL_TEXTURE_2D, _nativeTexture);
 
@@ -51,14 +57,25 @@ _format(descriptor.format), _usage(descriptor.usage) {
 	// default is put back afterwards because the unpack state is global and the ImGui backend uploads after us
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
-	// One glTexImage2D per level the data brings - level 0 alone, or the whole chain of a baked texture - each read
-	// where the levels above it end. Without data, level 0 is allocated and left undefined: a render target
+	// One call per level the data brings - level 0 alone, or the whole chain of a baked texture - each read where the
+	// levels above it end. Without data, level 0 is allocated and left undefined: a render target
 	const bool hasInitialData = not descriptor.initialData.empty();
+	const bool isBlockCompressed = Types::IsBlockCompressed(_format);
 	for (u32 level = 0; level < descriptor.GetInitialDataLevelCount(); ++level) {
+		const auto levelWidth = static_cast<GLsizei>(GetMipLevelExtent(_width, level));
+		const auto levelHeight = static_cast<GLsizei>(GetMipLevelExtent(_height, level));
 		const void* const pixels = hasInitialData ? descriptor.initialData.data() + GetMipChainByteSize(_width, _height, _format, level) : nullptr;
-		glTexImage2D(GL_TEXTURE_2D, static_cast<GLint>(level), internalFormat, static_cast<GLsizei>(GetMipLevelExtent(_width, level)),
-			static_cast<GLsizei>(GetMipLevelExtent(_height, level)), 0, format, type, pixels
-		);
+
+		// Blocks are copied as they are, so the call takes their byte count instead of a format and a type to convert
+		// from. The size is still the level's in texels: GL works out the blocks itself, and checks the count against it
+		if (isBlockCompressed) {
+			const auto byteSize = static_cast<GLsizei>(GetImageByteSize(static_cast<u32>(levelWidth), static_cast<u32>(levelHeight), _format));
+			glCompressedTexImage2D(GL_TEXTURE_2D, static_cast<GLint>(level), static_cast<GLenum>(internalFormat), levelWidth, levelHeight, 0, byteSize, pixels);
+		}
+		else {
+			glTexImage2D(GL_TEXTURE_2D, static_cast<GLint>(level), internalFormat, levelWidth, levelHeight, 0, format, type, pixels);
+		}
+
 	}
 
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
