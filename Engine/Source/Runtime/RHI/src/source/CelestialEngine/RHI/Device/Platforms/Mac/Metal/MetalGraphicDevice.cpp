@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-09
 //
 
 #include "CelestialEngine/RHI/Buffer/Platforms/Mac/Metal/MetalBuffer.hpp"
@@ -182,6 +182,14 @@ std::unique_ptr<I_CommandEncoder> MetalGraphicDevice::BeginRenderPass(const Rend
 	passDescriptor->setRenderTargetHeight(descriptor.height);
 
 	return std::make_unique<MetalCommandEncoder>(*this, GetFrameCommandBuffer(), passDescriptor.get());
+}
+
+bool MetalGraphicDevice::SupportsTextureFormat(Types::PixelFormat format) const {
+	// Every Mac GPU Metal runs on says yes, Apple Silicon included; an iPhone or an iPad says no, and samples ASTC
+	if (Types::IsBlockCompressed(format))
+		return _nativeDevice->supportsBCTextureCompression();
+
+	return ToMetal(format) != MTL::PixelFormatInvalid;
 }
 
 void MetalGraphicDevice::SetFrameTarget(CA::MetalDrawable* drawable) {

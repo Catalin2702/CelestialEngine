@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-08
+// Updated: 2026-12-09
 //
 
 #pragma once
@@ -171,6 +171,13 @@ public:
 	 *			for that range, and this is the only object that can say so without naming the API somewhere else
 	 */
 	[[nodiscard]] Types::ClipConvention GetClipConvention() const override { return Types::ClipConvention::ZeroToOne; }
+
+	/**
+	 * @brief Whether the GPU samples a format: the BC formats when it reports BC support, any other format Metal names
+	 * @param format The format to ask about
+	 * @return bool True when a texture of the format can be created and sampled
+	 */
+	[[nodiscard]] bool SupportsTextureFormat(Types::PixelFormat format) const override;
 
 public:
 	/**

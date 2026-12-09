@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-09
 //
 
 #pragma once
@@ -25,6 +25,13 @@ namespace CE::RHI {
 
 class CE_RHI_API OpenGlGraphicDevice final: public I_GraphicDeviceBase<Types::GraphicsApi::OpenGL> {
 public:
+	/**
+	 * @brief Reads which compressed formats the context's driver offers
+	 * @details Needs the context current, as every GL call does: the window makes it current before the renderer
+	 *			creates the device
+	 */
+	OpenGlGraphicDevice();
+
 	/**
 	 * @brief Deletes the device's framebuffer and uniform buffers
 	 */
@@ -93,12 +100,22 @@ public:
 	 */
 	[[nodiscard]] Types::ClipConvention GetClipConvention() const override { return Types::ClipConvention::NegativeOneToOne; }
 
+	/**
+	 * @brief Whether the driver samples a format: BC3 with S3TC, BC7 with BPTC, any other format GL names
+	 * @param format The format to ask about
+	 * @return bool True when a texture of the format can be created and sampled
+	 */
+	[[nodiscard]] bool SupportsTextureFormat(Types::PixelFormat format) const override;
+
 private:
 	std::array<u32, OPENGL_UNIFORM_BUFFER_BINDINGS> _uniformBuffers{};
 
+	OpenGlUploadQueue _uploadQueue;
+
 	u32 _frameBuffer = 0;
 
-	OpenGlUploadQueue _uploadQueue;
+	bool _hasS3tc = false;
+	bool _hasBptc = false;
 };
 
 }

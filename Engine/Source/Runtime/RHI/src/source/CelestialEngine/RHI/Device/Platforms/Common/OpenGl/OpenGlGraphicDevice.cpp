@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-09
 //
 
 #include "CelestialEngine/RHI/Device/Platforms/Common/OpenGl/OpenGlGraphicDevice.hpp"
@@ -20,6 +20,7 @@
 #include <glad/glad.h>
 
 #include <cassert>
+#include <string_view>
 
 namespace CE::RHI {
 
@@ -65,6 +66,28 @@ void ApplyLoadActions(const RenderPassDescriptor& descriptor) {
 	glClear(static_cast<GLbitfield>(ToInt(clearMask)));
 }
 
+}
+
+OpenGlGraphicDevice::OpenGlGraphicDevice() {
+	// Read once: the driver's answer cannot change while the context lives. glGetStringi, one name at a time, is the
+	// core profile's way; the single GL_EXTENSIONS string of older versions is an error there
+	GLint extensionCount = 0;
+	glGetIntegerv(GL_NUM_EXTENSIONS, &extensionCount);
+	for (GLint i = 0; i < extensionCount; ++i) {
+		const std::string_view extension = reinterpret_cast<const char*>(glGetStringi(GL_EXTENSIONS, static_cast<GLuint>(i)));
+		if (extension == "GL_EXT_texture_compression_s3tc")
+			_hasS3tc = true;
+		else if (extension == "GL_ARB_texture_compression_bptc")
+			_hasBptc = true;
+	}
+
+	// A core feature is not listed as an extension: from 4.2 BPTC is simply there
+	GLint major = 0;
+	GLint minor = 0;
+	glGetIntegerv(GL_MAJOR_VERSION, &major);
+	glGetIntegerv(GL_MINOR_VERSION, &minor);
+	if (major > 4 or (major == 4 and minor >= 2))
+		_hasBptc = true;
 }
 
 OpenGlGraphicDevice::~OpenGlGraphicDevice() {
@@ -161,6 +184,22 @@ std::unique_ptr<I_CommandEncoder> OpenGlGraphicDevice::BeginRenderPass(const Ren
 	// Store actions have no OpenGL equivalent before 4.3's glInvalidateFramebuffer, and macOS stops at 4.1: the
 	// results are always kept, whatever the descriptor asks for
 	return std::make_unique<OpenGlCommandEncoder>(descriptor.width, descriptor.height, _uniformBuffers);
+}
+
+bool OpenGlGraphicDevice::SupportsTextureFormat(Types::PixelFormat format) const {
+	switch (format) {
+		// The sRGB variant comes from EXT_texture_sRGB, which every driver with S3TC has had since GL 2.1
+		case Types::PixelFormat::BC3RGBAUnorm:
+		case Types::PixelFormat::BC3RGBAUnormSrgb:
+			return _hasS3tc;
+
+		case Types::PixelFormat::BC7RGBAUnorm:
+		case Types::PixelFormat::BC7RGBAUnormSrgb:
+			return _hasBptc;
+
+		default:
+			return ToOpenGl(format).internalFormat != 0;
+	}
 }
 
 }

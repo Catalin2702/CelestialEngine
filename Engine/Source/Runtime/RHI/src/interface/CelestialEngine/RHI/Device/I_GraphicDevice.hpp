@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-09
 //
 
 #pragma once
@@ -128,6 +128,16 @@ public:
 	 *			device is the one object that always knows, and a camera has no business naming a backend
 	 */
 	[[nodiscard]] virtual Types::ClipConvention GetClipConvention() const = 0;
+
+	/**
+	 * @brief Whether a texture of a format can be created and sampled on this device
+	 * @param format The format to ask about
+	 * @return bool False for a format the backend has no name for, and for one this GPU or driver lacks
+	 * @details Asked before a format is chosen, not after a creation fails: an image that can reach the GPU in several
+	 *			formats takes the best one the device says yes to. The answer depends on the device, not on the API -
+	 *			OpenGL has BC7 from 4.2, but the 4.1 of macOS lacks it, while Metal on the same Mac has it
+	 */
+	[[nodiscard]] virtual bool SupportsTextureFormat(Types::PixelFormat format) const = 0;
 };
 
 template <Types::GraphicsApi Api>
