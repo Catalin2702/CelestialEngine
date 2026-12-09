@@ -159,7 +159,7 @@ function (ce_sort_application_content dir files_var textures_var color_spaces_va
 	set(_ce_textures "")
 	set(_ce_color_spaces "")
 
-	foreach (_ce_file IN LISTS _ce_files)
+	foreach (_ce_file IN LISTS _ce_all_files)
 		string(TOLOWER "${_ce_file}" _ce_lower_file)
 
 		if (_ce_file MATCHES "\\.texture\\.json$")
