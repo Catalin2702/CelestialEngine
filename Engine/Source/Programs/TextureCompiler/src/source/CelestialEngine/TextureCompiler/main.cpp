@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-08
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-08
+// Updated: 2026-12-09
 //
 
 #include "CelestialEngine/TextureCompiler/Ktx2Writer.hpp"
@@ -29,6 +29,7 @@ struct Arguments {
 	fs::path input;
 	fs::path output;
 	ColorSpace colorSpace = ColorSpace::Srgb;
+	Encoding encoding = Encoding::Uastc;
 };
 
 constexpr auto Usage = "usage: CE_TextureCompiler --input <image.png> --output <texture.ktx2> [--color-space srgb|linear]\n";
@@ -64,6 +65,10 @@ std::optional<Arguments> ParseArguments(const std::span<char*> args) {
 			arguments.colorSpace = ColorSpace::Srgb;
 		else if (option == "--color-space" and value == "linear")
 			arguments.colorSpace = ColorSpace::Linear;
+		else if (option == "--encoding" and value == "uastc")
+			arguments.encoding = Encoding::Uastc;
+		else if (option == "--encoding" and value == "raw")
+			arguments.encoding = Encoding::Raw;
 		else
 			return std::nullopt;
 	}
@@ -75,7 +80,7 @@ std::optional<Arguments> ParseArguments(const std::span<char*> args) {
 }
 
 /**
- * @brief Bakes one image into a KTX 2.0 texture with its whole mip chain
+ * @brief Bakes one image into a KTX 2.0 texture with its whole mip chain, UASTC unless --encoding raw
  * @param args The command line, program name included
  * @return int 0 on success, 1 on any error
  */
@@ -96,7 +101,7 @@ int Run(const std::span<char*> args) {
 	if (not chain)
 		return Fail(arguments->input, chain.error());
 
-	if (const auto written = WriteKtx2(arguments->output, *chain, arguments->colorSpace); not written)
+	if (const auto written = WriteKtx2(arguments->output, *chain, arguments->colorSpace, arguments->encoding); not written)
 		return Fail(arguments->output, written.error());
 
 	return EXIT_SUCCESS;

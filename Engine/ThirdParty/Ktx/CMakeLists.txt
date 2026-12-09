@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-12-08
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-08
+# Updated: 2026-12-09
 #
 
 cmake_minimum_required(VERSION 4.1)
@@ -27,4 +27,4 @@ target_link_libraries(CE_Vendor_Ktx INTERFACE
 
 # Baking textures belongs to the build: only the texture compiler may link it. The engine reads the files it writes
 # with a reader of its own (Core::BakedTexture), which needs a few hundred lines, not the whole library and its encoders
-ce_restrict_link(CE_Vendor_Ktx ALLOWED CE_TextureCompiler)
+ce_restrict_link(CE_Vendor_Ktx ALLOWED CE_TextureCompiler CE_Core)
