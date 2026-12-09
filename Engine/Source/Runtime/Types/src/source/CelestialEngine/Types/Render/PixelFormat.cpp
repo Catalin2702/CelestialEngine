@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-09
 //
 
 #include "CelestialEngine/Types/Render/PixelFormat.hpp"
@@ -63,19 +63,58 @@ u32 GetBytesPerPixel(const PixelFormat pixelFormat) {
 		case PixelFormat::RGBA32Float:
 			return 16;
 
+		// The block-compressed formats included: a texel of theirs has no size of its own (GetTexelBlock)
 		default:
 			return 0;
 	}
 }
 
+bool IsBlockCompressed(const PixelFormat pixelFormat) {
+	switch (pixelFormat) {
+		case PixelFormat::BC3RGBAUnorm:
+		case PixelFormat::BC3RGBAUnormSrgb:
+		case PixelFormat::BC7RGBAUnorm:
+		case PixelFormat::BC7RGBAUnormSrgb:
+			return true;
+		default:
+			return false;
+	}
+}
+
+TexelBlock GetTexelBlock(const PixelFormat pixelFormat) {
+	// BC3 and BC7 alike: 4x4 texels in 128 bits. What differs is how the bits are spent, which only the GPU reads
+	if (IsBlockCompressed(pixelFormat))
+		return {
+			.width = 4,
+			.height = 4,
+			.byteSize = 16,
+		};
+
+	return {
+		.width = 1,
+		.height = 1,
+		.byteSize = GetBytesPerPixel(pixelFormat),
+	};
+}
+
 bool IsSrgb(const PixelFormat pixelFormat) {
-	return pixelFormat == PixelFormat::RGBA8UnormSrgb or pixelFormat == PixelFormat::BGRA8UnormSrgb;
+	switch (pixelFormat) {
+		case PixelFormat::RGBA8UnormSrgb:
+		case PixelFormat::BGRA8UnormSrgb:
+		case PixelFormat::BC3RGBAUnormSrgb:
+		case PixelFormat::BC7RGBAUnormSrgb:
+			return true;
+		default:
+			return false;
+	}
 }
 
 PixelFormat WithSrgb(const PixelFormat pixelFormat) {
 	switch (pixelFormat) {
 		case PixelFormat::RGBA8Unorm: return PixelFormat::RGBA8UnormSrgb;
 		case PixelFormat::BGRA8Unorm: return PixelFormat::BGRA8UnormSrgb;
+		case PixelFormat::BC3RGBAUnorm: return PixelFormat::BC3RGBAUnormSrgb;
+		case PixelFormat::BC7RGBAUnorm: return PixelFormat::BC7RGBAUnormSrgb;
 		default:
 			return pixelFormat;
 	}
@@ -85,6 +124,8 @@ PixelFormat WithoutSrgb(const PixelFormat pixelFormat) {
 	switch (pixelFormat) {
 		case PixelFormat::RGBA8UnormSrgb: return PixelFormat::RGBA8Unorm;
 		case PixelFormat::BGRA8UnormSrgb: return PixelFormat::BGRA8Unorm;
+		case PixelFormat::BC3RGBAUnormSrgb: return PixelFormat::BC3RGBAUnorm;
+		case PixelFormat::BC7RGBAUnormSrgb: return PixelFormat::BC7RGBAUnorm;
 		default:
 			return pixelFormat;
 	}

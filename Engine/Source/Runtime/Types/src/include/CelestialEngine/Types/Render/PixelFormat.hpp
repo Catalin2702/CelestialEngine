@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-09
 //
 
 #pragma once
@@ -32,33 +32,52 @@ namespace CE::Types {
  *			convenience, and neither Metal nor DirectX can use one as a render target. Pad to RGBA8 instead
  */
 enum class PixelFormat: u8 {
-	None = 0,     ///< No format specified
+	None = 0, ///< No format specified
 
 	// --- 8 bits per channel, normalised to [0, 1] in the shader ---
-	R8Unorm,     ///< single channel, masks and coverage
-	RG8Unorm,     ///< two channels
-	RGBA8Unorm,     ///< the portable colour default
-	RGBA8UnormSrgb,    ///< as above, with the sRGB transfer function applied by the hardware
-	BGRA8Unorm,     ///< channel order preferred by CAMetalLayer and DXGI swapchains
-	BGRA8UnormSrgb,    ///< as above, sRGB
+	R8Unorm, ///< single channel, masks and coverage
+	RG8Unorm, ///< two channels
+	RGBA8Unorm, ///< the portable colour default
+	RGBA8UnormSrgb, ///< as above, with the sRGB transfer function applied by the hardware
+	BGRA8Unorm, ///< channel order preferred by CAMetalLayer and DXGI swapchains
+	BGRA8UnormSrgb, ///< as above, sRGB
 
 	// --- floating point, for HDR and intermediate targets ---
 	R16Float,
 	RG16Float,
-	RGBA16Float,    ///< the usual HDR render target
+	RGBA16Float, ///< the usual HDR render target
 	R32Float,
 	RG32Float,
 	RGBA32Float,
 
 	// --- packed ---
-	RGB10A2Unorm,    ///< 10 bits per colour channel, 2 of alpha - wide-gamut presentation
-	RG11B10Float,    ///< no alpha, cheap HDR - half the footprint of RGBA16Float
+	RGB10A2Unorm, ///< 10 bits per colour channel, 2 of alpha - wide-gamut presentation
+	RG11B10Float, ///< no alpha, cheap HDR - half the footprint of RGBA16Float
 
 	// --- depth and stencil ---
 	Depth16Unorm,
-	Depth32Float,    ///< the depth default: no precision cliff, supported everywhere
-	Depth24UnormStencil8,  ///< NOT guaranteed on Apple silicon - query before using it
-	Depth32FloatStencil8,  ///< the portable choice when a stencil buffer is needed
+	Depth32Float, ///< the depth default: no precision cliff, supported everywhere
+	Depth24UnormStencil8, ///< NOT guaranteed on Apple silicon - query before using it
+	Depth32FloatStencil8, ///< the portable choice when a stencil buffer is needed
+
+	// --- block-compressed: 4x4 texels in one block, sampled by the GPU as they are ---
+	BC3RGBAUnorm, ///< 16 bytes a block: colour at 4 bits a texel, alpha interpolated apart - what macOS's OpenGL reads
+	BC3RGBAUnormSrgb, ///< as above, sRGB
+	BC7RGBAUnorm, ///< 16 bytes a block, a mode chosen per block: the desktop's best 8-bit colour format
+	BC7RGBAUnormSrgb, ///< as above, sRGB
+};
+
+/**
+ * @struct TexelBlock
+ * @brief The smallest piece of a format that is stored on its own: one texel for a plain format, a whole block of
+ *		  texels for a compressed one
+ * @details Every size in a texture is counted in blocks. A plain format is a 1x1 block, so the same arithmetic serves
+ *			both kinds - and a level smaller than a block still takes a whole one: a 2x2 BC7 level is 16 bytes
+ */
+struct TexelBlock {
+	u32 width = 1;
+	u32 height = 1;
+	u32 byteSize = 0; ///< 0 for PixelFormat::None
 };
 
 /**
@@ -78,16 +97,32 @@ CE_TYPES_API bool HasStencil(PixelFormat pixelFormat);
 /**
  * @brief Returns the size in bytes of one texel in the given format
  * @param pixelFormat The PixelFormat to measure
- * @return u32 Bytes per texel, or 0 for PixelFormat::None
- * @details Only valid for the uncompressed formats listed here - a block-compressed format has no meaningful
- *			per-texel size, which is one reason none are in this enum yet
+ * @return u32 Bytes per texel, or 0 for PixelFormat::None and for the block-compressed formats
+ * @details A block-compressed format has no per-texel size: its texels only exist 16 at a time. Sizes of texture
+ *			data go through GetTexelBlock, which answers for every format
  */
 CE_TYPES_API u32 GetBytesPerPixel(PixelFormat pixelFormat);
 
 /**
+ * @brief Checks whether a format stores its texels in compressed blocks
+ * @param pixelFormat The PixelFormat to check
+ * @return bool True for the BC* formats, false otherwise
+ * @details Such a texture is written whole by whoever encoded it: no GPU renders into one, and no backend can compute
+ *			its mip levels - it would have to encode them
+ */
+CE_TYPES_API bool IsBlockCompressed(PixelFormat pixelFormat);
+
+/**
+ * @brief Gets the block a format is stored in
+ * @param pixelFormat The PixelFormat to measure
+ * @return TexelBlock 4x4 texels in 16 bytes for the BC* formats, 1x1 texel of GetBytesPerPixel bytes otherwise
+ */
+CE_TYPES_API TexelBlock GetTexelBlock(PixelFormat pixelFormat);
+
+/**
  * @brief Checks whether a format stores colour through the sRGB curve
  * @param pixelFormat The PixelFormat to check
- * @return bool True for RGBA8UnormSrgb and BGRA8UnormSrgb, false otherwise
+ * @return bool True for RGBA8UnormSrgb, BGRA8UnormSrgb and the BC*Srgb formats, false otherwise
  * @details The hardware decodes such a texel to a linear value when a shader reads it, encodes the value back when
  *			a pass writes it, and blends in between on the linear values. The bytes in memory are the same as the
  *			plain format's: only how they are read and written changes
@@ -97,7 +132,8 @@ CE_TYPES_API bool IsSrgb(PixelFormat pixelFormat);
 /**
  * @brief Gets the sRGB twin of a format: the same bytes, read and written through the sRGB curve
  * @param pixelFormat The format to convert
- * @return PixelFormat RGBA8UnormSrgb for RGBA8Unorm, BGRA8UnormSrgb for BGRA8Unorm, the format itself otherwise
+ * @return PixelFormat RGBA8UnormSrgb for RGBA8Unorm, BGRA8UnormSrgb for BGRA8Unorm, BC*Srgb for BC*, the format
+ *			itself otherwise
  * @details Itself, not None, for a format with no twin: a float format already has the precision to hold linear
  *			values as they are, so it is the right answer for "the format to store linear colour in" too
  */
@@ -106,7 +142,8 @@ CE_TYPES_API PixelFormat WithSrgb(PixelFormat pixelFormat);
 /**
  * @brief Gets the plain twin of an sRGB format: the same bytes, read and written as they are
  * @param pixelFormat The format to convert
- * @return PixelFormat RGBA8Unorm for RGBA8UnormSrgb, BGRA8Unorm for BGRA8UnormSrgb, the format itself otherwise
+ * @return PixelFormat RGBA8Unorm for RGBA8UnormSrgb, BGRA8Unorm for BGRA8UnormSrgb, BC* for BC*Srgb, the format
+ *			itself otherwise
  */
 CE_TYPES_API PixelFormat WithoutSrgb(PixelFormat pixelFormat);
 
@@ -136,6 +173,10 @@ constexpr std::string_view format_as(const PixelFormat pixelFormat) {
 		case PixelFormat::Depth32Float: return "Depth32Float";
 		case PixelFormat::Depth24UnormStencil8: return "Depth24UnormStencil8";
 		case PixelFormat::Depth32FloatStencil8: return "Depth32FloatStencil8";
+		case PixelFormat::BC3RGBAUnorm: return "BC3RGBAUnorm";
+		case PixelFormat::BC3RGBAUnormSrgb: return "BC3RGBAUnormSrgb";
+		case PixelFormat::BC7RGBAUnorm: return "BC7RGBAUnorm";
+		case PixelFormat::BC7RGBAUnormSrgb: return "BC7RGBAUnormSrgb";
 		default: return "Unknown";
 	}
 }
