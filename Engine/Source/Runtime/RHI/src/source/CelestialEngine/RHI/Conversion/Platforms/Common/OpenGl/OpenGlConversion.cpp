@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-09
 //
 
 #include "CelestialEngine/RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversion.hpp"
@@ -18,6 +18,16 @@ static_assert(std::is_same_v<GLenum, u32>, "Glad changed the type of GLenum; the
 namespace CE::RHI {
 
 using namespace Types;
+
+namespace {
+
+// The S3TC formats come from extensions (EXT_texture_compression_s3tc, and EXT_texture_sRGB for the sRGB one) that
+// never became core, so glad, generated for the core profile, has no name for them. The values are the extensions'; the
+// names are not GL_*, which a glad generated with those extensions would turn into macros
+constexpr GLenum GlCompressedRgbaS3tcDxt5 = 0x83F3;
+constexpr GLenum GlCompressedSrgbAlphaS3tcDxt5 = 0x8C4F;
+
+}
 
 int ToInt(BufferBit bit) {
 	return static_cast<int>(bit);
@@ -35,6 +45,14 @@ GlFormat ToOpenGl(const PixelFormat pixelFormat) {
 
 		case PixelFormat::RGBA16Float: return {.internalFormat = GL_RGBA16F, .format = GL_RGBA, .type = GL_HALF_FLOAT};
 		case PixelFormat::Depth32Float: return {.internalFormat = GL_DEPTH_COMPONENT32F, .format = GL_DEPTH_COMPONENT, .type = GL_FLOAT};
+
+		// Blocks are uploaded with glCompressedTexImage2D, which takes the internal format alone: there is no texel
+		// format or type to convert from, the bytes are already the GPU's. BC3 is DXT5 by its older name; BC7 is
+		// BPTC, core since 4.2, which is why macOS's 4.1 refuses it
+		case PixelFormat::BC3RGBAUnorm: return {.internalFormat = GlCompressedRgbaS3tcDxt5, .format = 0, .type = 0};
+		case PixelFormat::BC3RGBAUnormSrgb: return {.internalFormat = GlCompressedSrgbAlphaS3tcDxt5, .format = 0, .type = 0};
+		case PixelFormat::BC7RGBAUnorm: return {.internalFormat = GL_COMPRESSED_RGBA_BPTC_UNORM, .format = 0, .type = 0};
+		case PixelFormat::BC7RGBAUnormSrgb: return {.internalFormat = GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, .format = 0, .type = 0};
 
 		default: return {.internalFormat = 0, .format = 0, .type = 0};
 	}

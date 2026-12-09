@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-08
+// Updated: 2026-12-09
 //
 
 #pragma once
@@ -48,6 +48,32 @@ namespace CE::RHI {
 }
 
 /**
+ * @brief The bytes of one row of blocks of an image: what Metal calls bytesPerRow
+ * @param width The image's width, in texels
+ * @param format Its format
+ * @return std::size_t The blocks across the image, rounded up, times the bytes of one. A 5 texels wide BC7 row is two
+ *		   blocks, 32 bytes: the last block is only partly the image's, and is stored whole all the same
+ */
+[[nodiscard]] inline std::size_t GetRowByteSize(const u32 width, const Types::PixelFormat format) {
+	const auto [blockWidth, _, blockByteSize] = Types::GetTexelBlock(format);
+	return static_cast<std::size_t>((width + blockWidth -1 ) / blockWidth) * blockByteSize;
+}
+
+/**
+ * @brief The bytes of a whole image: its rows of blocks, rounded up like the blocks across
+ * @param width The image's width, in texels
+ * @param height Its height, in texels
+ * @param format Its format
+ * @return std::size_t The image's size; width * height * GetBytesPerPixel for a plain format, whose blocks are 1x1
+ */
+[[nodiscard]] inline std::size_t GetImageByteSize(const u32 width, const u32 height, const Types::PixelFormat format) {
+	const auto [blockWidth, blockHeight, blockByteSize] = Types::GetTexelBlock(format);
+	return static_cast<std::size_t>((width + blockWidth - 1) / blockWidth) *
+		static_cast<std::size_t>((height + blockHeight - 1) / blockHeight) *
+		blockByteSize;
+}
+
+/**
  * @brief The bytes of the first levels of a mip chain, tightly packed one after the other
  * @param width The width of level 0
  * @param height The height of level 0
@@ -59,7 +85,7 @@ namespace CE::RHI {
 [[nodiscard]] inline std::size_t GetMipChainByteSize(const u32 width, const u32 height, const Types::PixelFormat format, const u32 levelCount) {
 	std::size_t size = 0;
 	for (u32 level = 0; level < levelCount; ++level) {
-		size += static_cast<std::size_t>(GetMipLevelExtent(width, level)) * GetMipLevelExtent(height, level) * Types::GetBytesPerPixel(format);
+		size += GetImageByteSize(GetMipLevelExtent(width, level), GetMipLevelExtent(height, level), format);
 	}
 	return size;
 }
@@ -98,10 +124,9 @@ struct CE_RHI_API TextureDescriptor {
 	/// Borrowed for the duration of the call only - it becomes the object's label in a GPU capture
 	std::string_view debugName;
 
-	/// The texels the texture starts with: rows top to bottom, tightly packed, width * GetBytesPerPixel(format) bytes
-	/// each - level 0 alone, or every level one after the other (mipSource). Empty for a texture the GPU fills - a
-	/// render target. Borrowed for the duration of the call only: the backend has copied it by the time
-	/// CreateTexture returns
+	/// The texels the texture starts with: rows of blocks top to bottom, tightly packed, GetRowByteSize(width, format)
+	/// bytes each - level 0 alone, or every level one after the other (mipSource). Empty for a texture the GPU fills -
+	/// a render target. Borrowed for the duration of the call only: the backend has copied it by the time CreateTexture returns
 	std::span<const std::byte> initialData{};
 
 	/**
@@ -130,6 +155,18 @@ struct CE_RHI_API TextureDescriptor {
 	*/
 	[[nodiscard]] bool IsValidMipLevelCount() const {
 		return mipLevelCount >= 1 and mipLevelCount <= GetFullMipLevelCount(width, height) and (mipLevelCount == 1 or not initialData.empty());
+	}
+
+	/**
+	 * @brief True for a plain format, and for a block-compressed one only when the texture asks nothing it cannot do
+	 * @details Such a texture comes whole from whoever encoded it: it needs its data, every level of it, and nothing
+	 *			may render into it. A GPU writes no blocks and computes no mips of one, on any backend
+	 */
+	[[nodiscard]] bool IsValidBlockCompressedUse() const {
+		if (not Types::IsBlockCompressed(format))
+			return true;
+
+		return not initialData.empty() and not NeedsMipGeneration() and not Types::HasAnyFlags(usage, Types::TextureUsage::RenderTarget);
 	}
 };
 

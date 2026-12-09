@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-09
 //
 
 #pragma once
@@ -84,7 +84,8 @@ struct GlFormat {
 /**
  * @brief The GL internal format, format and type of a pixel format
  * @param pixelFormat The engine's pixel format
- * @return GlFormat The three values glTexImage2D takes
+ * @return GlFormat The three values glTexImage2D takes; for a block-compressed format only the internal format,
+ *		   which is all glCompressedTexImage2D takes, with format and type 0
  */
 [[nodiscard]] CE_RHI_API GlFormat ToOpenGl(Types::PixelFormat pixelFormat);
 

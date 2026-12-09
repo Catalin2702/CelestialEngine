@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-09
 //
 
 #include "CelestialEngine/RHI/Conversion/Platforms/Mac/Metal/MetalConversion.hpp"
@@ -45,6 +45,13 @@ MTL::PixelFormat ToMetal(const PixelFormat pixelFormat) {
 		case PixelFormat::Depth24UnormStencil8: return MTL::PixelFormatDepth24Unorm_Stencil8;
 		case PixelFormat::Depth32FloatStencil8: return MTL::PixelFormatDepth32Float_Stencil8;
 
+		// Every Mac Metal runs on samples them, Apple silicon included; MTL::Device::supportsBCTextureCompression says
+		// so at run time, for the GPUs that do not (iPhone, iPad)
+		case PixelFormat::BC3RGBAUnorm: return MTL::PixelFormatBC3_RGBA;
+		case PixelFormat::BC3RGBAUnormSrgb: return MTL::PixelFormatBC3_RGBA_sRGB;
+		case PixelFormat::BC7RGBAUnorm: return MTL::PixelFormatBC7_RGBAUnorm;
+		case PixelFormat::BC7RGBAUnormSrgb: return MTL::PixelFormatBC7_RGBAUnorm_sRGB;
+
 		case PixelFormat::None:
 		default:
 			return MTL::PixelFormatInvalid;
@@ -77,6 +84,11 @@ PixelFormat FromMetal(MTL::PixelFormat pixelFormat) {
 			// right place for that to be caught - the conversion's job is only to name the format
 		case MTL::PixelFormatDepth24Unorm_Stencil8: return PixelFormat::Depth24UnormStencil8;
 		case MTL::PixelFormatDepth32Float_Stencil8: return PixelFormat::Depth32FloatStencil8;
+
+		case MTL::PixelFormatBC3_RGBA: return PixelFormat::BC3RGBAUnorm;
+		case MTL::PixelFormatBC3_RGBA_sRGB: return PixelFormat::BC3RGBAUnormSrgb;
+		case MTL::PixelFormatBC7_RGBAUnorm: return PixelFormat::BC7RGBAUnorm;
+		case MTL::PixelFormatBC7_RGBAUnorm_sRGB: return PixelFormat::BC7RGBAUnormSrgb;
 
 		case MTL::PixelFormatInvalid:
 		default:
