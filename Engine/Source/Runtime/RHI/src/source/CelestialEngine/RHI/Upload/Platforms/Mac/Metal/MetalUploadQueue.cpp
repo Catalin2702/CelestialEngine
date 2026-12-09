@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-08
+// Updated: 2026-12-09
 //
 
 #include "CelestialEngine/RHI/Upload/Platforms/Mac/Metal/MetalUploadQueue.hpp"
@@ -68,8 +68,8 @@ TextureUpload MetalUploadQueue::UploadTexture(const TextureDescriptor& descripto
 	}
 
 	// The same checks MetalTexture makes, made here because this texture never goes through that constructor
-	if (descriptor.width == 0 or descriptor.height == 0 or
-		not descriptor.IsEmptyOrValidInitialData() or not descriptor.IsValidMipLevelCount()) [[unlikely]]
+	if (descriptor.width == 0 or descriptor.height == 0 or not descriptor.IsEmptyOrValidInitialData() or
+		not descriptor.IsValidMipLevelCount() or not descriptor.IsValidBlockCompressedUse()) [[unlikely]]
 	{
 		const auto error = std::format("MetalUploadQueue::UploadTexture: {} bytes and {} mip levels cannot make a {}x{} {} texture!",
 			descriptor.initialData.size(), descriptor.mipLevelCount, descriptor.width, descriptor.height, descriptor.format);
@@ -124,10 +124,13 @@ TextureUpload MetalUploadQueue::UploadTexture(const TextureDescriptor& descripto
 	for (u32 level = 0; level < descriptor.GetInitialDataLevelCount(); ++level) {
 		const u32 levelWidth = GetMipLevelExtent(descriptor.width, level);
 		const u32 levelHeight = GetMipLevelExtent(descriptor.height, level);
-		const auto bytesPerRow = static_cast<NS::UInteger>(levelWidth) * Types::GetBytesPerPixel(descriptor.format);
-		const auto sourceOffset = static_cast<NS::UInteger>(GetMipChainByteSize(descriptor.width, descriptor.height, descriptor.format, level));
+		// Counted in blocks, the size in texels: Metal reads the source as rows of blocks, and takes the level's real
+		// size even when it does not fill its last block - a 2x2 level of BC7 is one block, its size still 2x2
+		const auto bytesPerRow = GetRowByteSize(levelWidth, descriptor.format);
+		const auto bytesPerImage = GetImageByteSize(levelWidth, levelHeight, descriptor.format);
+		const auto sourceOffset = GetMipChainByteSize(descriptor.width, descriptor.height, descriptor.format, level);
 
-		copyEncoder->copyFromBuffer(stagingBuffer.get(), sourceOffset, bytesPerRow, bytesPerRow * levelHeight,
+		copyEncoder->copyFromBuffer(stagingBuffer.get(), sourceOffset, bytesPerRow, bytesPerImage,
 			MTL::Size::Make(levelWidth, levelHeight, 1), nativeTexture.get(), 0, level, MTL::Origin::Make(0, 0, 0));
 	}
 	copyEncoder->endEncoding();

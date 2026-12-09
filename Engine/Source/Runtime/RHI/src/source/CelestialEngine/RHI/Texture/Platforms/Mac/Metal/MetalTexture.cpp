@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-08
+// Updated: 2026-12-09
 //
 
 #include "CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalTexture.hpp"
@@ -36,9 +36,16 @@ _format(descriptor.format), _usage(descriptor.usage) {
 		throw std::runtime_error(error);
 	}
 
-	if (not descriptor.IsValidMipLevelCount() or (_mipLevelCount > 1 and not nativeCommandQueue)) [[unlikely]] {
+	// The queue is only needed to compute levels: a baked chain brings them all and is written by the CPU alone
+	if (not descriptor.IsValidMipLevelCount() or (descriptor.NeedsMipGeneration() and not nativeCommandQueue)) [[unlikely]] {
 		const auto error = std::format("MetalTexture::MetalTexture: {} mip levels for a {}x{} texture{}!", _mipLevelCount, _width,
 			_height, descriptor.initialData.empty() ? " without initial data" : nativeCommandQueue ? "" : " without a command queue");
+		CE_CORE_ERROR(error);
+		throw std::runtime_error(error);
+	}
+
+	if (not descriptor.IsValidBlockCompressedUse()) [[unlikely]] {
+		const auto error = std::format("MetalTexture::MetalTexture: A {} texture needs every level in its data, and cannot be rendered into!", _format);
 		CE_CORE_ERROR(error);
 		throw std::runtime_error(error);
 	}
@@ -74,7 +81,8 @@ _format(descriptor.format), _usage(descriptor.usage) {
 		for (u32 level = 0; level < descriptor.GetInitialDataLevelCount(); ++level) {
 			const u32 levelWidth = GetMipLevelExtent(_width, level);
 			const u32 levelHeight = GetMipLevelExtent(_height, level);
-			const auto bytesPerRow = static_cast<NS::UInteger>(levelWidth) * Types::GetBytesPerPixel(_format);
+			// A row of blocks, not of texels: for BC7 it covers four rows of the image
+			const auto bytesPerRow = GetRowByteSize(levelWidth, _format);
 			const std::byte* const levelData = descriptor.initialData.data() + GetMipChainByteSize(_width, _height, _format, level);
 
 			_nativeTexture->replaceRegion(MTL::Region::Make2D(0, 0, levelWidth, levelHeight), level, levelData, bytesPerRow);
