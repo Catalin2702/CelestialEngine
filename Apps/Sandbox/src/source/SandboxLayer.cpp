@@ -194,16 +194,20 @@ void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) 
 CE::Async::Task SandboxLayer::_LoadLogo() {
 	using namespace CE;
 
-	// Baked from Apps/Sandbox/Content/Textures/Logo.png by CONTENT in this directory's CMakeLists.txt
+	// Baked from Apps/Sandbox/Content/Textures/Logo.png by CONTENT in this directory's CMakeLists.txt, as UASTC
 	auto path = IO::VirtualPath::Compose(IO::Mount::Resources, "Textures/Logo.ktx2");
 
-	// Read on the reader's threads, then parsed on a worker of the job system - one step after the other, the worker
-	// that finishes the read queueing the parse - and only the texture comes back: the body resumes once, in one Drain.
-	// The parse is a lambda on a worker, so it keeps off `this`: it gets the bytes as its argument and a copy of the
-	// path. A read that fails skips it
+	// What the file becomes, asked here, on the main thread that owns the device: BC7 on Metal, BC3 on macOS's OpenGL.
+	// The worker gets the answer, not the device
+	const auto transcodeFormat = Core::BakedTexture::ChooseTranscodeFormat(_renderer.get().GetGraphicDevice());
+
+	// Read on the reader's threads, then parsed and transcoded on a worker of the job system - one step after the other,
+	// the worker that finishes the read queueing the parse - and only the texture comes back: the body resumes once, in
+	// one Drain. The parse is a lambda on a worker, so it keeps off `this`: it gets the bytes as its argument and copies
+	// of the path and the format. A read that fails skips it
 	const auto file = co_await _fileReader.get().DeferReadBytes(path, Async::JobPriority::Normal)
-		.Then(_jobSystem.get(), [path](const std::vector<std::byte>& bytes) {
-			return Core::BakedTexture::Parse(bytes, path);
+		.Then(_jobSystem.get(), [path, transcodeFormat](const std::vector<std::byte>& bytes) {
+			return Core::BakedTexture::Parse(bytes, path, transcodeFormat);
 		});
 
 	if (not file) [[unlikely]] {
@@ -214,6 +218,8 @@ CE::Async::Task SandboxLayer::_LoadLogo() {
 	const std::optional<Core::BakedTexture>& bakedTexture = *file;
 	if  (not bakedTexture) [[unlikely]]
 		co_return; // BakedTexture::Parse has already said why
+
+	CE_INFO("SandboxLayer::_LoadLogo: The logo is {}, {} bytes with its {} levels", bakedTexture->format, bakedTexture->levels.size(), bakedTexture->mipLevelCount);
 
 	// Sampled only: nothing renders into it, and saying so is what lets a backend skip render-target layouts. Every
 	// level comes from the file, so the GPU only copies: nothing is computed at load time
