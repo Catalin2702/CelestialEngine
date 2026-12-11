@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-11
 //
 
 #include <CelestialEngine/RHI/Conversion/Platforms/Mac/Metal/MetalConversion.hpp>
@@ -385,6 +385,30 @@ TEST_F(MetalUploadQueueTest, MetalTexture_BakedChain_KeepsEveryLevelWithoutAComm
 }
 
 /**
+ * @brief Test that MetalTexture keeps a texture the CPU writes in shared memory, never managed
+ * @details Apple Silicon has one memory for CPU and GPU: replaceRegion writes the bytes the GPU samples, with no copy
+ *			to keep in step, which is all managed would add
+ */
+TEST_F(MetalUploadQueueTest, MetalTexture_WithInitialData_IsShared) {
+	const auto texels = MakeTexels(4);
+	const MetalTexture texture(device.get(), nullptr, MakeDescriptor(4, 4, texels));
+
+	EXPECT_EQ(texture.GetTexture()->storageMode(), MTL::StorageModeShared);
+	EXPECT_EQ(ReadBack(texture, 0), texels);
+}
+
+/**
+ * @brief Test that MetalTexture keeps a texture nothing uploads to in private memory, the GPU's own layout
+ */
+TEST_F(MetalUploadQueueTest, MetalTexture_WithoutInitialData_IsPrivate) {
+	auto descriptor = MakeDescriptor(4, 4, {});
+	descriptor.usage = Types::TextureUsage::RenderTarget | Types::TextureUsage::ShaderRead;
+	const MetalTexture texture(device.get(), nullptr, descriptor);
+
+	EXPECT_EQ(texture.GetTexture()->storageMode(), MTL::StorageModePrivate);
+}
+
+/**
  * @brief Test that the texture is private and answers with the descriptor's size, format, usage and levels
  * @details Private is the point of the upload: the GPU's own layout, which the CPU never maps
  */
@@ -489,9 +513,6 @@ TEST_F(MetalUploadQueueTest, ToMetal_MapsTheBlockFormatsBothWays) {
  *			level's own 5x3: counted in texels, the row would be 20 bytes and the second block would be cut in half
  */
 TEST_F(MetalUploadQueueTest, UploadTexture_Bc7_CopiesPartialBlocksWhole) {
-	if (not device->supportsBCTextureCompression())
-		GTEST_SKIP() << "This GPU does not sample BC formats";
-
 	const auto blocks = MakeBlocks(32);
 
 	const auto upload = queue->UploadTexture(MakeBc7Descriptor(5, 3, blocks, 1));
@@ -508,9 +529,6 @@ TEST_F(MetalUploadQueueTest, UploadTexture_Bc7_CopiesPartialBlocksWhole) {
  *			offsets, and read past the end of the data for the last one
  */
 TEST_F(MetalUploadQueueTest, UploadTexture_Bc7Chain_KeepsEveryLevel) {
-	if (not device->supportsBCTextureCompression())
-		GTEST_SKIP() << "This GPU does not sample BC formats";
-
 	const auto blocks = MakeBlocks(112);
 
 	const auto upload = queue->UploadTexture(MakeBc7Descriptor(8, 8, blocks, 4));
@@ -528,9 +546,6 @@ TEST_F(MetalUploadQueueTest, UploadTexture_Bc7Chain_KeepsEveryLevel) {
  * @brief Test that MetalTexture's own path - replaceRegion, no queue - writes a BC7 chain with the same block rows
  */
 TEST_F(MetalUploadQueueTest, MetalTexture_Bc7Chain_KeepsEveryLevel) {
-	if (not device->supportsBCTextureCompression())
-		GTEST_SKIP() << "This GPU does not sample BC formats";
-
 	const auto blocks = MakeBlocks(112);
 	const MetalTexture texture(device.get(), nullptr, MakeBc7Descriptor(8, 8, blocks, 4));
 

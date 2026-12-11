@@ -12,7 +12,7 @@ Each part keeps its interface and descriptors in its folder, and the implementat
 
 | Folder | What it holds |
 |--------|---------------|
-| `Device/` | `I_GraphicDevice`: creates buffers, textures, samplers, shaders and pipelines, begins the passes, owns the upload queue (`GetUploadQueue()`), and says which formats it samples (`SupportsTextureFormat`: on Metal BC3 and BC7 when `supportsBCTextureCompression`; on OpenGL BC3 with the S3TC extension, BC7 with BPTC - macOS's OpenGL 4.1 has S3TC only). |
+| `Device/` | `I_GraphicDevice`: creates buffers, textures, samplers, shaders and pipelines, begins the passes, owns the upload queue (`GetUploadQueue()`), and says which formats it samples (`SupportsTextureFormat`: on Metal every format `ToMetal` names, since Apple Silicon, the only Mac GPU the engine runs on, samples them all - BC included, `Depth24UnormStencil8` not, so `ToMetal` leaves it unnamed; on OpenGL BC3 with the S3TC extension, BC7 with BPTC - macOS's OpenGL 4.1 has S3TC only). |
 | `Swapchain/` | `I_Swapchain`, made from an `I_Surface`. |
 | `Surface/` | `I_Surface`, `I_OpenGlSurface`, `I_MetalSurface`. Core's windows implement them, so the RHI never needs to know the windows. |
 | `Buffer/` | `I_Buffer`, `I_VertexArray`, `BufferLayout`. |
@@ -38,6 +38,10 @@ Each part keeps its interface and descriptors in its folder, and the implementat
   on the spot, every ticket is complete when handed out, `Submit` does nothing.
 
 The descriptor's initial data is copied before `UploadTexture` returns; an upload without initial data throws.
+
+On Metal a texture created with initial data (`MetalTexture` with no command queue, `replaceRegion`) is
+`StorageModeShared`: Apple Silicon has unified memory, so the CPU writes the bytes the GPU samples and there is no
+managed copy to keep in step. One without initial data, or filled by the queue's blit, is `StorageModePrivate`.
 
 A texture with a mip chain gets its smaller levels in one of two ways, chosen by `TextureDescriptor::mipSource`:
 

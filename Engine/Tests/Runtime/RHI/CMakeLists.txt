@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-24
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-07
+# Updated: 2026-12-11
 #
 
 enable_testing()
@@ -22,6 +22,11 @@ set(SOURCES
 	# Conversion, tested only where its backend is compiled (CE_RENDER_BACKENDS)
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
 		src/RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversionTests.cpp
+	>
+
+	# Device: the Apple Silicon facts the Metal backend is written on, asked of the real GPU
+	$<$<BOOL:${CE_RENDER_METAL}>:
+		src/RHI/Device/Platforms/Mac/Metal/AppleSiliconTests.cpp
 	>
 
 	# Pipeline
