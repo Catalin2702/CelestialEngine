@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-08
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-11
 //
 
 #include "CelestialEngine/TextureCompiler/Ktx2Writer.hpp"
@@ -17,6 +17,7 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include <unordered_map>
 
 
 namespace fs = std::filesystem;
@@ -32,7 +33,19 @@ struct Arguments {
 	Encoding encoding = Encoding::Uastc;
 };
 
-constexpr auto Usage = "usage: CE_TextureCompiler --input <image.png> --output <texture.ktx2> [--color-space srgb|linear] [--encoding uastc|raw]\n";
+const std::unordered_map<std::string_view, ColorSpace> validColorSpaces = {
+	{"srgb", ColorSpace::Srgb},
+	{"linear", ColorSpace::Linear}
+};
+
+const std::unordered_map<std::string_view, Encoding> validEncodings = {
+	{"uastc", Encoding::Uastc},
+	{"raw", Encoding::Raw},
+	{"astc", Encoding::Astc},
+	{"bc7", Encoding::Bc7},
+};
+
+constexpr auto Usage = "usage: CE_TextureCompiler --input <image.png> --output <texture.ktx2> [--color-space srgb|linear] [--encoding uastc|raw|astc|bc7]\n";
 
 /**
  * @brief Reports a failure the way compilers do, so IDEs and build logs show it as an error line
@@ -61,14 +74,14 @@ std::optional<Arguments> ParseArguments(const std::span<char*> args) {
 			arguments.input = value;
 		else if (option == "--output")
 			arguments.output = value;
-		else if (option == "--color-space" and value == "srgb")
-			arguments.colorSpace = ColorSpace::Srgb;
-		else if (option == "--color-space" and value == "linear")
-			arguments.colorSpace = ColorSpace::Linear;
-		else if (option == "--encoding" and value == "uastc")
-			arguments.encoding = Encoding::Uastc;
-		else if (option == "--encoding" and value == "raw")
-			arguments.encoding = Encoding::Raw;
+		else if (option == "--color-space") {
+			if (const auto it = validColorSpaces.find(value); it != validColorSpaces.end())
+				arguments.colorSpace = it->second;
+		}
+		else if (option == "--encoding") {
+			if (const auto it = validEncodings.find(value); it != validEncodings.end())
+				arguments.encoding = it->second;
+		}
 		else
 			return std::nullopt;
 	}

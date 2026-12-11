@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-08
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-11
 //
 
 #include "CelestialEngine/TextureCompiler/Ktx2Writer.hpp"
@@ -47,9 +47,9 @@ KTX_error_code AddMetadata(ktxTexture2* texture, const char* key, const char* va
 }
 
 /**
- * @brief Encodes every level of an RGBA8 texture to UASTC, then compresses them with zstd
+ * @brief Encodes every level of an RGBA8 texture to UASTC
  * @param texture The texture, its levels filled; replaced in place by the encoded ones
- * @return The reason, when either step fails
+ * @return The reason, when the encoder fails
  * @details The default UASTC level (2 of 0-4) is the usual trade between the encoder's time and the blocks' quality.
  *			No RDO: it makes the blocks compress better under zstd by allowing them more error, a choice per texture
  *			that a texture.json key could offer later
@@ -66,6 +66,29 @@ std::expected<void, std::string> EncodeUastc(ktxTexture2* texture) {
 
 	if (const auto result = ktxTexture2_DeflateZstd(texture, ZstdLevel); result != KTX_SUCCESS)
 		return std::unexpected(std::format("cannot compress the levels with zstd ({})", ktxErrorString(result)));
+
+	return {};
+}
+
+/**
+ * @brief Finishes a UASTC texture the way the encoding asks: zstd for Uastc, a transcode for Astc and Bc7
+ * @param texture The texture, its levels UASTC; replaced in place
+ * @param encoding Uastc, Astc or Bc7
+ * @return The reason, when the step fails
+ * @details The transcode is libktx's, the one Core::BakedTexture runs at load time: a GPU-ready file holds exactly
+ *			the texels the UASTC one becomes on that GPU. The format and the data format descriptor follow, sRGB kept
+ */
+std::expected<void, std::string> FinishUastc(ktxTexture2* texture, const Encoding encoding) {
+	if (encoding == Encoding::Uastc) {
+		if (const auto result = ktxTexture2_DeflateZstd(texture, ZstdLevel); result != KTX_SUCCESS)
+			return std::unexpected(std::format("cannot compress the levels with zstd ({})", ktxErrorString(result)));
+
+		return {};
+	}
+
+	const auto target = encoding == Encoding::Astc ? KTX_TTF_ASTC_4x4_RGBA : KTX_TTF_BC7_RGBA;
+	if (const auto result = ktxTexture2_TranscodeBasis(texture, target, 0); result != KTX_SUCCESS)
+		return std::unexpected(std::format("cannot transcode the levels ({})", ktxErrorString(result)));
 
 	return {};
 }
@@ -105,9 +128,11 @@ std::expected<void, std::string> WriteKtx2(const std::filesystem::path& path, co
 
 	// After the levels and before the metadata: the encoder replaces the levels and the data format descriptor, and
 	// reads and removes keys of its own (KTXswizzle); ours are added to the texture as it will be written
-	if (encoding == Encoding::Uastc) {
+	if (encoding == Encoding::Raw) {
 		if (const auto encoded = EncodeUastc(texture.get()); not encoded)
 			return encoded;
+		if (const auto finished = FinishUastc(texture.get(), encoding); not finished)
+			return finished;
 	}
 
 	// "rd": x grows to the right, y downwards - the first row is the top, as in the engine. Viewers read it to show the
