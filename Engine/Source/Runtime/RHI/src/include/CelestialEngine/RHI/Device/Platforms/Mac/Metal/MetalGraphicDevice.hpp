@@ -1,10 +1,10 @@
 //
-// Module: CelestialEngine/Engine/Source/Runtime/Core/Device/Platforms/Mac/Metal
+// Module: CelestialEngine/Engine/Source/Runtime/RHI/Device/Platforms/Mac/Metal
 // File: MetalGraphicDevice.hpp
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-11
 //
 
 #pragma once
@@ -173,7 +173,7 @@ public:
 	[[nodiscard]] Types::ClipConvention GetClipConvention() const override { return Types::ClipConvention::ZeroToOne; }
 
 	/**
-	 * @brief Whether the GPU samples a format: the BC formats when it reports BC support, any other format Metal names
+	 * @brief Whether the GPU samples a format: every format ToMetal names, since Apple Silicon samples them all
 	 * @param format The format to ask about
 	 * @return bool True when a texture of the format can be created and sampled
 	 */

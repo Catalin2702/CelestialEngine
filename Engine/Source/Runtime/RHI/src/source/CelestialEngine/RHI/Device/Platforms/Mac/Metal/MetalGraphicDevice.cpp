@@ -1,10 +1,10 @@
 //
-// Module: CelestialEngine/Engine/Source/Runtime/Core/Device/Platforms/Mac/Metal
+// Module: CelestialEngine/Engine/Source/Runtime/RHI/Device/Platforms/Mac/Metal
 // File: MetalGraphicDevice.cpp
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-11
 //
 
 #include "CelestialEngine/RHI/Buffer/Platforms/Mac/Metal/MetalBuffer.hpp"
@@ -45,7 +45,7 @@ MetalGraphicDevice::MetalGraphicDevice() {
 	_framesInFlight = std::make_unique<std::counting_semaphore<MAX_FRAMES_IN_FLIGHT>>(MAX_FRAMES_IN_FLIGHT);
 
 	// Allocated once and never resized: a slice per frame in flight, written by the CPU and read by the GPU. Shared
-	// storage because on Apple silicon the two see the same memory, and write-combined because the CPU only ever
+	// storage because on Apple Silicon the two see the same memory, and write-combined because the CPU only ever
 	// writes here, front to back, and never reads a byte back
 	for (auto& frameConstantBuffer: _frameConstantBuffers) {
 		frameConstantBuffer = NS::TransferPtr(_nativeDevice->newBuffer(
@@ -73,7 +73,7 @@ MetalGraphicDevice::~MetalGraphicDevice() {
 		return;
 
 	// A buffer still open belongs to a frame nobody presented. Committed, because a buffer that is never committed
-	// never completes: its handler would never run, and the loop below would wait for that slot forever
+	// completes: its handler would never run, and the loop below would wait for that slot forever
 	if (_nativeFrameCommandBuffer) [[unlikely]] {
 		_nativeFrameCommandBuffer->commit();
 		_nativeFrameCommandBuffer.reset();
@@ -86,7 +86,7 @@ MetalGraphicDevice::~MetalGraphicDevice() {
 }
 
 std::shared_ptr<I_ShaderModule> MetalGraphicDevice::CreateShaderModule(const ShaderModuleDescriptor& descriptor) {
-	// A lookup, not a compile: the .metallib was built by CMake, so the module turns the descriptor's name into the
+	// A lookup, not a compiled: the .metallib was built by CMake, so the module turns the descriptor's name into the
 	// entry point that implements it. The OpenGL device does the opposite with the same descriptor - which is the
 	// point of the descriptor carrying neither
 	return std::make_shared<MetalShaderModule>(_shaderLibrary, descriptor);
@@ -123,7 +123,7 @@ std::unique_ptr<I_CommandEncoder> MetalGraphicDevice::BeginRenderPass(const Rend
 	const auto& [target_0, loadAction_0, storeAction_0, clearColor_0] = descriptor.colors[0];
 
 	// Null target means the swapchain's back buffer, which is the only attachment that can be missing: a frame whose
-	// drawable was never acquired has nowhere to present to, and that is normal under memory pressure. A pass into a
+	// drawable was never acquired has anywhere to present to, and that is normal under memory pressure. A pass into a
 	// texture of ours needs no drawable at all, which is why the check moved inside this branch
 	const MTL::Texture* nativeColorTexture = nullptr;
 	if (target_0) {
@@ -184,11 +184,9 @@ std::unique_ptr<I_CommandEncoder> MetalGraphicDevice::BeginRenderPass(const Rend
 	return std::make_unique<MetalCommandEncoder>(*this, GetFrameCommandBuffer(), passDescriptor.get());
 }
 
-bool MetalGraphicDevice::SupportsTextureFormat(Types::PixelFormat format) const {
-	// Every Mac GPU Metal runs on says yes, Apple Silicon included; an iPhone or an iPad says no, and samples ASTC
-	if (Types::IsBlockCompressed(format))
-		return _nativeDevice->supportsBCTextureCompression();
-
+bool MetalGraphicDevice::SupportsTextureFormat(const Types::PixelFormat format) const {
+	// ToMetal names only what every Apple Silicon GPU samples, the one kind of GPU the engine meets on a Mac: nothing
+	// to ask the device. The formats it has no name for (Depth24UnormStencil8) are the ones no Apple GPU has
 	return ToMetal(format) != MTL::PixelFormatInvalid;
 }
 

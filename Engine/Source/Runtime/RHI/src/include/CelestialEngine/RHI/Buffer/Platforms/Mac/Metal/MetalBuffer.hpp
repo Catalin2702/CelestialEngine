@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-08
+// Updated: 2026-12-11
 //
 
 #pragma once
@@ -35,9 +35,8 @@ namespace CE::RHI {
  *			it to a vertex-stage slot at draw time - so this class is little more than the allocation plus the layout
  *			the pipeline was built from, kept for validation.
  *
- *			Storage is ResourceStorageModeShared: on Apple silicon CPU and GPU address the same physical memory, so a
- *			Managed or Private buffer would only add a copy. That stops being true for large static geometry on an
- *			Intel Mac with a discrete GPU, which is when a Private buffer plus a blit upload becomes worth writing
+ *			Storage is ResourceStorageModeShared: on Apple Silicon CPU and GPU address the same physical memory, so a
+ *			Private buffer filled by a blit would only add a copy - the GPU reads the shared one at the same speed
  */
 class CE_RHI_API MetalVertexBuffer final: public I_VertexBufferBase<Types::GraphicsApi::Metal> {
 public:

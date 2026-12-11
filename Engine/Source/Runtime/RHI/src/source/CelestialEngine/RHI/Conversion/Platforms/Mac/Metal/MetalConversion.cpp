@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-11
 //
 
 #include "CelestialEngine/RHI/Conversion/Platforms/Mac/Metal/MetalConversion.hpp"
@@ -38,15 +38,12 @@ MTL::PixelFormat ToMetal(const PixelFormat pixelFormat) {
 		case PixelFormat::RG11B10Float: return MTL::PixelFormatRG11B10Float;
 
 		case PixelFormat::Depth16Unorm: return MTL::PixelFormatDepth16Unorm;
-		case PixelFormat::Depth32Float:
-			return MTL::PixelFormatDepth32Float;
-			// Not present on Apple silicon: the device reports it unsupported and pipeline creation fails, which is the
-			// right place for that to be caught - the conversion's job is only to name the format
-		case PixelFormat::Depth24UnormStencil8: return MTL::PixelFormatDepth24Unorm_Stencil8;
+		case PixelFormat::Depth32Float: return MTL::PixelFormatDepth32Float;
 		case PixelFormat::Depth32FloatStencil8: return MTL::PixelFormatDepth32Float_Stencil8;
+		// Depth24UnormStencil8 is left to the default: Metal names the format, but only Intel and AMD GPUs had it, and
+		// no Apple Silicon GPU does. Invalid is what MetalGraphicDevice::SupportsTextureFormat answers no to
 
-		// Every Mac Metal runs on samples them, Apple silicon included; MTL::Device::supportsBCTextureCompression says
-		// so at run time, for the GPUs that do not (iPhone, iPad)
+		// Apple Silicon samples BC as the desktop GPUs do: the formats Windows and Linux content ships in
 		case PixelFormat::BC3RGBAUnorm: return MTL::PixelFormatBC3_RGBA;
 		case PixelFormat::BC3RGBAUnormSrgb: return MTL::PixelFormatBC3_RGBA_sRGB;
 		case PixelFormat::BC7RGBAUnorm: return MTL::PixelFormatBC7_RGBAUnorm;
@@ -58,7 +55,7 @@ MTL::PixelFormat ToMetal(const PixelFormat pixelFormat) {
 	}
 }
 
-PixelFormat FromMetal(MTL::PixelFormat pixelFormat) {
+PixelFormat FromMetal(const MTL::PixelFormat pixelFormat) {
 	switch (pixelFormat) {
 		case MTL::PixelFormatR8Unorm: return PixelFormat::R8Unorm;
 		case MTL::PixelFormatRG8Unorm: return PixelFormat::RG8Unorm;
@@ -78,11 +75,7 @@ PixelFormat FromMetal(MTL::PixelFormat pixelFormat) {
 		case MTL::PixelFormatRG11B10Float: return PixelFormat::RG11B10Float;
 
 		case MTL::PixelFormatDepth16Unorm: return PixelFormat::Depth16Unorm;
-		case MTL::PixelFormatDepth32Float:
-			return PixelFormat::Depth32Float;
-			// Not present on Apple silicon: the device reports it unsupported and pipeline creation fails, which is the
-			// right place for that to be caught - the conversion's job is only to name the format
-		case MTL::PixelFormatDepth24Unorm_Stencil8: return PixelFormat::Depth24UnormStencil8;
+		case MTL::PixelFormatDepth32Float: return PixelFormat::Depth32Float;
 		case MTL::PixelFormatDepth32Float_Stencil8: return PixelFormat::Depth32FloatStencil8;
 
 		case MTL::PixelFormatBC3_RGBA: return PixelFormat::BC3RGBAUnorm;
@@ -248,7 +241,7 @@ MTL::SamplerMinMagFilter ToMetal(const FilterMode filterMode) {
 	}
 }
 
-MTL::SamplerMipFilter ToMetal(Types::MipFilter mipFilter) {
+MTL::SamplerMipFilter ToMetal(const MipFilter mipFilter) {
 	switch (mipFilter) {
 		case MipFilter::None: return MTL::SamplerMipFilterNotMipmapped;
 		case MipFilter::Nearest: return MTL::SamplerMipFilterNearest;

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-11
 //
 
 #include "CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalTexture.hpp"
@@ -52,11 +52,9 @@ _format(descriptor.format), _usage(descriptor.usage) {
 
 	const bool hasInitialData = not descriptor.initialData.empty();
 
-	// replaceRegion is a CPU write, and the CPU cannot reach private memory. Shared where CPU and GPU see the same
-	// memory (Apple silicon); managed on a discrete GPU, where Metal keeps a CPU copy and mirrors it to the GPU
-	auto storageMode = MTL::StorageModePrivate;
-	if (hasInitialData)
-		storageMode = nativeDevice->hasUnifiedMemory() ? MTL::StorageModeShared : MTL::StorageModeManaged;
+	// replaceRegion is a CPU write, and the CPU cannot reach private memory: shared, the one memory Apple Silicon's
+	// CPU and GPU both address. No copy to keep in step with the GPU's, which is what managed would add
+	const auto storageMode = hasInitialData ? MTL::StorageModeShared: MTL::StorageModePrivate;
 
 	const auto textureDescriptor = NS::TransferPtr(MTL::TextureDescriptor::alloc()->init());
 	textureDescriptor->setWidth(_width);

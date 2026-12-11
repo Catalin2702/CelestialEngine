@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-11
 //
 
 #pragma once
@@ -57,7 +57,7 @@ enum class PixelFormat: u8 {
 	// --- depth and stencil ---
 	Depth16Unorm,
 	Depth32Float, ///< the depth default: no precision cliff, supported everywhere
-	Depth24UnormStencil8, ///< NOT guaranteed on Apple silicon - query before using it
+	Depth24UnormStencil8, ///< OpenGL, Vulkan and DirectX have it; no Apple Silicon GPU does, so Metal never names it
 	Depth32FloatStencil8, ///< the portable choice when a stencil buffer is needed
 
 	// --- block-compressed: 4x4 texels in one block, sampled by the GPU as they are ---

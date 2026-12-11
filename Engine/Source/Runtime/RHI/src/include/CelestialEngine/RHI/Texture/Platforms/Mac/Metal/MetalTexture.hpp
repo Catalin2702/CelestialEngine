@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-11
 //
 
 #pragma once
@@ -30,8 +30,8 @@ class Texture;
  * @details Private whenever nothing is uploaded: shared would mean the CPU could map it, and nothing ever wants to.
  *			Private is what lets the driver pick the layout the GPU reads fastest, which for a render target read back
  *			by a full-screen pass is the whole point. A texture created with initial data cannot be private - the CPU
- *			writes it - so it takes the storage mode the device lets the CPU reach: shared on unified memory, managed
- *			on a discrete GPU.
+ *			writes it - so it is shared: on Apple Silicon CPU and GPU address the same memory, and the CPU writes the
+ *			very bytes the GPU samples.
  *
  *			A mip chain is built by the GPU, with a blit command buffer committed to the device's queue before the
  *			constructor returns: every frame's command buffer is committed to that same queue later, and a queue runs
