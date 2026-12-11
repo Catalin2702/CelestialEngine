@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-02-15
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-09
+# Updated: 2026-12-11
 #
 
 cmake_minimum_required(VERSION 4.1)
@@ -34,4 +34,5 @@ ce_configure_application(CE_Sandbox
 	BUNDLE_ID "com.celestialsandbox.app"
 	ASSET_CATALOG "Resources/Assets.xcassets"
 	CONTENT "Content"
+	TEXTURE_FORMATS astc
 )

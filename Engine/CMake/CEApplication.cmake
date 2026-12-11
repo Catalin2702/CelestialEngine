@@ -8,15 +8,17 @@
 #
 
 # ce_configure_application(<target>
-#     [OUTPUT_NAME <name>]               executable / bundle name, Contents/MacOS/<name> (default: <target>)
-#     [BUNDLE_NAME <name>]               CFBundleName, what Finder and the menu bar show (default: OUTPUT_NAME)
-#     [BUNDLE_ID <reverse.dns.id>]       CFBundleIdentifier (default: com.celestialengine.<output name, lowercase>)
-#     [ASSET_CATALOG <dir.xcassets>]     compiled with actool; must hold an "AppIcon" set (default: none)
-#     [INFO_PLIST <template.plist.in>]   default: templates/Info.plist.in next to this file
-#     [ENTITLEMENTS <file.plist>]        default: templates/Entitlements.plist next to this file
-#     [CONTENT <dir>]                    the application's own files, shipped in Resources/Content (resources://);
-#                                        its images baked into KTX 2.0 textures on the way
-#     [NO_ENTRY_POINT]                   the application defines its own main(); EntryPoint.cpp is not added
+#       [OUTPUT_NAME <name>]                executable / bundle name, Contents/MacOS/<name> (default: <target>)
+#       [BUNDLE_NAME <name>]                CFBundleName, what Finder and the menu bar show (default: OUTPUT_NAME)
+#       [BUNDLE_ID <reverse.dns.id>]        CFBundleIdentifier (default: com.celestialengine.<output name, lowercase>)
+#       [ASSET_CATALOG <dir.xcassets>]      compiled with actool; must hold an "AppIcon" set (default: none)
+#       [INFO_PLIST <template.plist.in>]    default: templates/Info.plist.in next to this file
+#       [ENTITLEMENTS <file.plist>]         default: templates/Entitlements.plist next to this file
+#       [CONTENT <dir>]                     the application's own files, shipped in Resources/Content (resources://);
+#                                           its images baked into KTX 2.0 textures on the way
+#       [TEXTURE_FORMATS <format>...]       astc, bc7: beside each baked texture, a GPU-ready copy in that format, read
+#                                           straight into the texture by a GPU that samples it (default: none)
+#       [NO_ENTRY_POINT]                    the application defines its own main(); EntryPoint.cpp is not added
 # )
 #
 # Turns an executable the application already created into one built on the engine. The application keeps the plain
@@ -44,7 +46,9 @@
 #     texture with its whole mip chain, shipped at the same path with the extension changed - Models/Rock.png becomes
 #     resources://Models/Rock.ktx2 - in place of the image. An <image>.texture.json next to an image changes that:
 #     { "bake": false } ships it as it is, { "colorSpace": "linear" } bakes it as data (normal maps, masks) rather
-#     than colour (ce_read_texture_settings);
+#     than color (ce_read_texture_settings). TEXTURE_FORMATS adds, for each texture and each format, a copy
+#     already in the GPU's format - Models/Rock.astc.ktx2 - that a loader whose GPU samples ASTC reads instead, with no
+#     transcoding: more disk for less work at load time, the trade a per-platform bake makes;
 #   - defines CE_APPLICATION_NAME (the OUTPUT_NAME) for the executable's sources: EntryPoint.cpp hands it to the file
 #     system, which keeps this application's user data (config://) in a folder of that name; and
 #     CE_APPLICATION_DISPLAY_NAME (the BUNDLE_NAME), which EntryPoint.cpp makes the window's title;
@@ -91,9 +95,9 @@ endfunction ()
 # Reads the settings of one image of an application's content: the <image>.texture.json file next to it, a JSON object
 # with two optional members. "bake" (true or false, default true): whether CE_TextureCompiler turns the image into a
 # KTX 2.0 texture, or the image is shipped as it is - for one the application decodes itself. "colorSpace" ("srgb" or
-# "linear", default "srgb"): colour, averaged in linear light, or data such as a normal map, averaged as plain numbers.
+# "linear", default "srgb"): color, averaged in linear light, or data such as a normal map, averaged as plain numbers.
 # No file means the defaults. Anything else - not a JSON object, an unknown member, a value of the wrong type - stops
-# the configure step: a misspelt "colourSpace" that was ignored would bake a normal map as colour, and nothing would say so
+# the configure step: a misspelt "colorSpace" that was ignored would bake a normal map as color, and nothing would say so
 function (ce_read_texture_settings settings_file bake_var color_space_var)
 	set(_ce_bake ON)
 	set(_ce_color_space "srgb")
@@ -144,15 +148,18 @@ function (ce_read_texture_settings settings_file bake_var color_space_var)
 	set(${color_space_var} "${_ce_color_space}" PARENT_SCOPE)
 endfunction ()
 
-# ce_sort_application_content(<dir> <files_var> <textures_var> <color_spaces_var>)
+# ce_sort_application_content(<dir> <files_var> <textures_var> <color_spaces_var> [TEXTURE_FORMATS <format>...])
 #
 # Sorts an application's content folder into what is shipped as it is and what is baked first, as paths relative to
 # <dir>, in ce_collect_application_content's order. Every image CE_TextureCompiler decodes (PNG, JPEG, TGA, BMP, in any
 # case) goes to <textures_var>, unless its <image>.texture.json says "bake": false; <color_spaces_var> holds each
-# texture's colour space, at the same index. Everything else, the images left alone included, goes to <files_var>. The
-# .texture.json files are read, never shipped, and one whose image is missing stops the configure step. A function of
-# its own so the rules can be tested without configuring an application (Engine/Tests/CMake/Applications)
+# texture's color space, at the same index. Everything else, the images left alone included, goes to <files_var>. The
+# .texture.json files are read, never shipped, and one whose image is missing stops the configure step. TEXTURE_FORMATS
+# are the GPU-ready copies each texture gets as well (ce_get_baked_texture_name), checked against the other names. A
+# function of its own so the rules can be tested without configuring an application (Engine/Tests/CMake/Applications)
 function (ce_sort_application_content dir files_var textures_var color_spaces_var)
+	cmake_parse_arguments(PARSE_ARGV 4 _ce_arg "" "" "TEXTURE_FORMATS")
+
 	ce_collect_application_content("${dir}" _ce_all_files)
 
 	set(_ce_files "")
@@ -201,18 +208,25 @@ function (ce_sort_application_content dir files_var textures_var color_spaces_va
 		list(APPEND _ce_shipped_from "${_ce_file}")
 	endforeach ()
 
+	# Every texture ships as its UASTC file, and once more per GPU-ready format: "" stands for the UASTC one
 	foreach (_ce_texture IN LISTS _ce_textures)
-		ce_get_baked_texture_name("${_ce_texture}" _ce_baked_name)
-		string(TOLOWER "${_ce_baked_name}" _ce_lower_baked_name)
+		foreach (_ce_format IN ITEMS "" ${_ce_arg_TEXTURE_FORMATS})
+			if (_ce_format)
+				ce_get_baked_texture_name("${_ce_texture}" _ce_baked_name FORMAT ${_ce_format})
+			else ()
+				ce_get_baked_texture_name("${_ce_texture}" _ce_baked_name)
+			endif ()
+			string(TOLOWER "${_ce_baked_name}" _ce_lower_baked_name)
 
-		list(FIND _ce_shipped "${_ce_lower_baked_name}" _ce_clash_index)
-		if (NOT _ce_clash_index EQUAL -1)
-			list(GET _ce_shipped_from ${_ce_clash_index} _ce_other)
-			message(FATAL_ERROR "CONTENT: '${_ce_texture}' and '${_ce_other}' would both be shipped as '${_ce_baked_name}'")
-		endif ()
+			list(FIND _ce_shipped "${_ce_lower_baked_name}" _ce_clash_index)
+			if (NOT _ce_clash_index EQUAL -1)
+				list(GET _ce_shipped_from ${_ce_clash_index} _ce_other)
+				message(FATAL_ERROR "CONTENT: '${_ce_texture}' and '${_ce_other}' would both be shipped as '${_ce_baked_name}'")
+			endif ()
 
-		list(APPEND _ce_shipped "${_ce_lower_baked_name}")
-		list(APPEND _ce_shipped_from "${_ce_texture}")
+			list(APPEND _ce_shipped "${_ce_lower_baked_name}")
+			list(APPEND _ce_shipped_from "${_ce_texture}")
+		endforeach ()
 	endforeach ()
 
 	set(${files_var} "${_ce_files}" PARENT_SCOPE)
@@ -223,10 +237,17 @@ endfunction ()
 # ce_get_baked_texture_name(<image> <out_var>)
 #
 # The path an image of the content is shipped at once baked: the same path with the extension changed, "Models/Rock/
-# Albedo.png" -> "Models/Rock/Albedo.ktx2". The one place the rule is written: the collision check and the bake
-# commands both need it, and two copies of it could drift apart
+# Albedo.png" -> "Models/Rock/Albedo.ktx2"; with FORMAT, the GPU-ready copy in that format, "Models/Rock/Albedo.astc.ktx2".
+# The one place the rule is written in CMake: the collision check and the bake commands both need it, and two copies
+# of it could drift apart. Core::BakedTexture::GetGpuReadyPath writes the same rule for the loader
 function (ce_get_baked_texture_name image out_var)
-	string(REGEX REPLACE "\\.[^./]+$" ".ktx2" _ce_baked_name "${image}")
+	cmake_parse_arguments(PARSE_ARGV 2 _ce_arg "" "FORMAT" "")
+
+	set(_ce_suffix ".ktx2")
+	if (_ce_arg_FORMAT)
+		set(_ce_suffix ".${_ce_arg_FORMAT}.ktx2")
+	endif ()
+	string(REGEX REPLACE "\\.[^./]+$" "${_ce_suffix}" _ce_baked_name "${image}")
 
 	set(${out_var} "${_ce_baked_name}" PARENT_SCOPE)
 endfunction ()
@@ -235,15 +256,24 @@ function (ce_configure_application target)
 	cmake_parse_arguments(PARSE_ARGV 1 ARG
 		"NO_ENTRY_POINT"
 		"OUTPUT_NAME;BUNDLE_NAME;BUNDLE_ID;ASSET_CATALOG;INFO_PLIST;ENTITLEMENTS;CONTENT"
-		""
+		"TEXTURE_FORMATS"
 	)
 
 	if (ARG_UNPARSED_ARGUMENTS)
 		message(FATAL_ERROR "ce_configure_application(${target}): unknown arguments: ${ARG_UNPARSED_ARGUMENTS}")
 	endif ()
+
 	if (NOT TARGET ${target})
 		message(FATAL_ERROR "ce_configure_application(${target}): no such target - create it first with add_executable()")
 	endif ()
+
+	# The names CE_TextureCompiler's --encoding takes for a GPU-ready file; uastc and raw are not GPU-ready copies
+	foreach (_ce_format IN LISTS ARG_TEXTURE_FORMATS)
+		if (NOT _ce_format MATCHES "^(astc|bc7)$")
+			message(FATAL_ERROR "ce_configure_application(${target}): TEXTURE_FORMATS '${_ce_format}' is not one (known: astc, bc7)")
+		endif ()
+	endforeach ()
+
 	get_target_property(_ce_target_type ${target} TYPE)
 	if (NOT _ce_target_type STREQUAL "EXECUTABLE")
 		message(FATAL_ERROR "ce_configure_application(${target}): is a ${_ce_target_type}, expected an add_executable() target")
@@ -292,7 +322,9 @@ function (ce_configure_application target)
 		if (NOT IS_DIRECTORY "${ARG_CONTENT}")
 			message(FATAL_ERROR "ce_configure_application(${target}): CONTENT '${ARG_CONTENT}' is not a directory")
 		endif ()
-		ce_sort_application_content("${ARG_CONTENT}" _ce_content_files _ce_texture_files _ce_texture_color_spaces)
+		ce_sort_application_content("${ARG_CONTENT}" _ce_content_files _ce_texture_files _ce_texture_color_spaces
+			TEXTURE_FORMATS ${ARG_TEXTURE_FORMATS}
+		)
 	endif ()
 
 	# The images: one CE_TextureCompiler run each, into a folder of this directory's build tree laid out like the
@@ -323,6 +355,23 @@ function (ce_configure_application target)
 		)
 
 		list(APPEND _ce_baked_textures "${_ce_baked}")
+
+		# One more run per GPU-ready format, from the image rather than from the UASTC file: the commands stay
+		# independent, so the build runs them side by side
+		foreach (_ce_format IN LISTS ARG_TEXTURE_FORMATS)
+			ce_get_baked_texture_name("${_ce_texture}" _ce_ready_name FORMAT ${_ce_format})
+			set(_ce_ready "${_ce_baked_dir}/${_ce_ready_name}")
+
+			add_custom_command(
+				OUTPUT "${_ce_ready}"
+				COMMAND CE_TextureCompiler --input "${ARG_CONTENT}/${_ce_texture}" --output "${_ce_ready}" --color-space ${_ce_color_space} --encoding ${_ce_format}
+				DEPENDS ${_ce_texture_depends} CE_TextureCompiler
+				COMMENT "Baking ${_ce_texture} (${_ce_color_space}, ${_ce_format})"
+				VERBATIM
+			)
+
+			list(APPEND _ce_baked_textures "${_ce_ready}")
+		endforeach ()
 	endforeach ()
 
 	if (_ce_baked_textures)
