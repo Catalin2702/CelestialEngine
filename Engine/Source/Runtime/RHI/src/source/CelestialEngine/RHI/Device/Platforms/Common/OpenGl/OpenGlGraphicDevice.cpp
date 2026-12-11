@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-11
 //
 
 #include "CelestialEngine/RHI/Device/Platforms/Common/OpenGl/OpenGlGraphicDevice.hpp"
@@ -74,11 +74,14 @@ OpenGlGraphicDevice::OpenGlGraphicDevice() {
 	GLint extensionCount = 0;
 	glGetIntegerv(GL_NUM_EXTENSIONS, &extensionCount);
 	for (GLint i = 0; i < extensionCount; ++i) {
+		// ReSharper disable once CppTooWideScopeInitStatement
 		const std::string_view extension = reinterpret_cast<const char*>(glGetStringi(GL_EXTENSIONS, static_cast<GLuint>(i)));
 		if (extension == "GL_EXT_texture_compression_s3tc")
 			_hasS3tc = true;
 		else if (extension == "GL_ARB_texture_compression_bptc")
 			_hasBptc = true;
+		else if (extension == "GL_KHR_texture_compression_astc_ldr")
+			_hasAstc = true;
 	}
 
 	// A core feature is not listed as an extension: from 4.2 BPTC is simply there
@@ -196,6 +199,10 @@ bool OpenGlGraphicDevice::SupportsTextureFormat(Types::PixelFormat format) const
 		case Types::PixelFormat::BC7RGBAUnorm:
 		case Types::PixelFormat::BC7RGBAUnormSrgb:
 			return _hasBptc;
+
+		case Types::PixelFormat::ASTC4x4RGBAUnorm:
+		case Types::PixelFormat::ASTC4x4RGBAUnormSrgb:
+			return _hasAstc;
 
 		default:
 			return ToOpenGl(format).internalFormat != 0;
