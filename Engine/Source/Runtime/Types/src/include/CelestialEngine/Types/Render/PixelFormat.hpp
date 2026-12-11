@@ -34,12 +34,12 @@ namespace CE::Types {
 enum class PixelFormat: u8 {
 	None = 0, ///< No format specified
 
-	// --- 8 bits per channel, normalised to [0, 1] in the shader ---
+	// --- 8 bits per channel, normalized to [0, 1] in the shader ---
 	R8Unorm, ///< single channel, masks and coverage
 	RG8Unorm, ///< two channels
-	RGBA8Unorm, ///< the portable colour default
+	RGBA8Unorm, ///< the portable color default
 	RGBA8UnormSrgb, ///< as above, with the sRGB transfer function applied by the hardware
-	BGRA8Unorm, ///< channel order preferred by CAMetalLayer and DXGI swapchains
+	BGRA8Unorm, ///< channel order preferred by CAMetalLayer and DXGI swap chains
 	BGRA8UnormSrgb, ///< as above, sRGB
 
 	// --- floating point, for HDR and intermediate targets ---
@@ -51,7 +51,7 @@ enum class PixelFormat: u8 {
 	RGBA32Float,
 
 	// --- packed ---
-	RGB10A2Unorm, ///< 10 bits per colour channel, 2 of alpha - wide-gamut presentation
+	RGB10A2Unorm, ///< 10 bits per color channel, 2 of alpha - wide-gamut presentation
 	RG11B10Float, ///< no alpha, cheap HDR - half the footprint of RGBA16Float
 
 	// --- depth and stencil ---
@@ -61,10 +61,12 @@ enum class PixelFormat: u8 {
 	Depth32FloatStencil8, ///< the portable choice when a stencil buffer is needed
 
 	// --- block-compressed: 4x4 texels in one block, sampled by the GPU as they are ---
-	BC3RGBAUnorm, ///< 16 bytes a block: colour at 4 bits a texel, alpha interpolated apart - what macOS's OpenGL reads
+	BC3RGBAUnorm, ///< 16 bytes a block: color at 4 bits a texel, alpha interpolated apart - what macOS's OpenGL reads
 	BC3RGBAUnormSrgb, ///< as above, sRGB
-	BC7RGBAUnorm, ///< 16 bytes a block, a mode chosen per block: the desktop's best 8-bit colour format
+	BC7RGBAUnorm, ///< 16 bytes a block, a mode chosen per block: the desktop's best 8-bit color format
 	BC7RGBAUnormSrgb, ///< as above, sRGB
+	ASTC4x4RGBAUnorm, ///< 16 bytes a block, like BC7: the format Apple Silicon GPUs sample natively
+	ASTC4x4RGBAUnormSrgb, ///< as above, sRGB
 };
 
 /**
@@ -106,7 +108,7 @@ CE_TYPES_API u32 GetBytesPerPixel(PixelFormat pixelFormat);
 /**
  * @brief Checks whether a format stores its texels in compressed blocks
  * @param pixelFormat The PixelFormat to check
- * @return bool True for the BC* formats, false otherwise
+ * @return bool True for the BC* and ASTC* formats, false otherwise
  * @details Such a texture is written whole by whoever encoded it: no GPU renders into one, and no backend can compute
  *			its mip levels - it would have to encode them
  */
@@ -115,12 +117,12 @@ CE_TYPES_API bool IsBlockCompressed(PixelFormat pixelFormat);
 /**
  * @brief Gets the block a format is stored in
  * @param pixelFormat The PixelFormat to measure
- * @return TexelBlock 4x4 texels in 16 bytes for the BC* formats, 1x1 texel of GetBytesPerPixel bytes otherwise
+ * @return TexelBlock 4x4 texels in 16 bytes for the BC* and ASTC4x4* formats, 1x1 texel of GetBytesPerPixel bytes otherwise
  */
 CE_TYPES_API TexelBlock GetTexelBlock(PixelFormat pixelFormat);
 
 /**
- * @brief Checks whether a format stores colour through the sRGB curve
+ * @brief Checks whether a format stores color through the sRGB curve
  * @param pixelFormat The PixelFormat to check
  * @return bool True for RGBA8UnormSrgb, BGRA8UnormSrgb and the BC*Srgb formats, false otherwise
  * @details The hardware decodes such a texel to a linear value when a shader reads it, encodes the value back when
@@ -132,18 +134,18 @@ CE_TYPES_API bool IsSrgb(PixelFormat pixelFormat);
 /**
  * @brief Gets the sRGB twin of a format: the same bytes, read and written through the sRGB curve
  * @param pixelFormat The format to convert
- * @return PixelFormat RGBA8UnormSrgb for RGBA8Unorm, BGRA8UnormSrgb for BGRA8Unorm, BC*Srgb for BC*, the format
- *			itself otherwise
+ * @return PixelFormat RGBA8UnormSrgb for RGBA8Unorm, BGRA8UnormSrgb for BGRA8Unorm, BC*Srgb for BC*, ASTC*Srgb for
+ *			ASTC*, the format itself otherwise
  * @details Itself, not None, for a format with no twin: a float format already has the precision to hold linear
- *			values as they are, so it is the right answer for "the format to store linear colour in" too
+ *			values as they are, so it is the right answer for "the format to store linear color in" too
  */
 CE_TYPES_API PixelFormat WithSrgb(PixelFormat pixelFormat);
 
 /**
  * @brief Gets the plain twin of an sRGB format: the same bytes, read and written as they are
  * @param pixelFormat The format to convert
- * @return PixelFormat RGBA8Unorm for RGBA8UnormSrgb, BGRA8Unorm for BGRA8UnormSrgb, BC* for BC*Srgb, the format
- *			itself otherwise
+ * @return PixelFormat RGBA8Unorm for RGBA8UnormSrgb, BGRA8Unorm for BGRA8UnormSrgb, BC* for BC*Srgb, ASTC* for
+ *			ASTC*Srgb, the format itself otherwise
  */
 CE_TYPES_API PixelFormat WithoutSrgb(PixelFormat pixelFormat);
 
@@ -177,6 +179,8 @@ constexpr std::string_view format_as(const PixelFormat pixelFormat) {
 		case PixelFormat::BC3RGBAUnormSrgb: return "BC3RGBAUnormSrgb";
 		case PixelFormat::BC7RGBAUnorm: return "BC7RGBAUnorm";
 		case PixelFormat::BC7RGBAUnormSrgb: return "BC7RGBAUnormSrgb";
+		case PixelFormat::ASTC4x4RGBAUnorm: return "ASTC4x4RGBAUnorm";
+		case PixelFormat::ASTC4x4RGBAUnormSrgb: return "ASTC4x4RGBAUnormSrgb";
 		default: return "Unknown";
 	}
 }

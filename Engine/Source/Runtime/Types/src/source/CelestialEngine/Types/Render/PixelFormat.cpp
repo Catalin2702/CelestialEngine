@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-11
 //
 
 #include "CelestialEngine/Types/Render/PixelFormat.hpp"
@@ -75,6 +75,8 @@ bool IsBlockCompressed(const PixelFormat pixelFormat) {
 		case PixelFormat::BC3RGBAUnormSrgb:
 		case PixelFormat::BC7RGBAUnorm:
 		case PixelFormat::BC7RGBAUnormSrgb:
+		case PixelFormat::ASTC4x4RGBAUnorm:
+		case PixelFormat::ASTC4x4RGBAUnormSrgb:
 			return true;
 		default:
 			return false;
@@ -82,7 +84,9 @@ bool IsBlockCompressed(const PixelFormat pixelFormat) {
 }
 
 TexelBlock GetTexelBlock(const PixelFormat pixelFormat) {
-	// BC3 and BC7 alike: 4x4 texels in 128 bits. What differs is how the bits are spent, which only the GPU reads
+	// BC3, BC7 and ASTC 4x4 alike: 4x4 texels in 128 bits. What differs is how the bits are spent, which only the GPU
+	// reads. ASTC has larger footprints too (up to 12x12 in the same 128 bits); the engine names only 4x4, the one
+	// UASTC turns into
 	if (IsBlockCompressed(pixelFormat))
 		return {
 			.width = 4,
@@ -103,6 +107,7 @@ bool IsSrgb(const PixelFormat pixelFormat) {
 		case PixelFormat::BGRA8UnormSrgb:
 		case PixelFormat::BC3RGBAUnormSrgb:
 		case PixelFormat::BC7RGBAUnormSrgb:
+		case PixelFormat::ASTC4x4RGBAUnormSrgb:
 			return true;
 		default:
 			return false;
@@ -115,6 +120,7 @@ PixelFormat WithSrgb(const PixelFormat pixelFormat) {
 		case PixelFormat::BGRA8Unorm: return PixelFormat::BGRA8UnormSrgb;
 		case PixelFormat::BC3RGBAUnorm: return PixelFormat::BC3RGBAUnormSrgb;
 		case PixelFormat::BC7RGBAUnorm: return PixelFormat::BC7RGBAUnormSrgb;
+		case PixelFormat::ASTC4x4RGBAUnorm: return PixelFormat::ASTC4x4RGBAUnormSrgb;
 		default:
 			return pixelFormat;
 	}
@@ -126,6 +132,7 @@ PixelFormat WithoutSrgb(const PixelFormat pixelFormat) {
 		case PixelFormat::BGRA8UnormSrgb: return PixelFormat::BGRA8Unorm;
 		case PixelFormat::BC3RGBAUnormSrgb: return PixelFormat::BC3RGBAUnorm;
 		case PixelFormat::BC7RGBAUnormSrgb: return PixelFormat::BC7RGBAUnorm;
+		case PixelFormat::ASTC4x4RGBAUnormSrgb: return PixelFormat::ASTC4x4RGBAUnorm;
 		default:
 			return pixelFormat;
 	}

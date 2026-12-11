@@ -49,6 +49,11 @@ MTL::PixelFormat ToMetal(const PixelFormat pixelFormat) {
 		case PixelFormat::BC7RGBAUnorm: return MTL::PixelFormatBC7_RGBAUnorm;
 		case PixelFormat::BC7RGBAUnormSrgb: return MTL::PixelFormatBC7_RGBAUnorm_sRGB;
 
+		// LDR, not HDR: the 8-bit color UASTC holds. Every Apple Silicon GPU samples them, so naming them here is what
+		// makes MetalGraphicDevice::SupportsTextureFormat say yes
+		case PixelFormat::ASTC4x4RGBAUnorm: return MTL::PixelFormatASTC_4x4_LDR;
+		case PixelFormat::ASTC4x4RGBAUnormSrgb: return MTL::PixelFormatASTC_4x4_sRGB;
+
 		case PixelFormat::None:
 		default:
 			return MTL::PixelFormatInvalid;
@@ -82,6 +87,8 @@ PixelFormat FromMetal(const MTL::PixelFormat pixelFormat) {
 		case MTL::PixelFormatBC3_RGBA_sRGB: return PixelFormat::BC3RGBAUnormSrgb;
 		case MTL::PixelFormatBC7_RGBAUnorm: return PixelFormat::BC7RGBAUnorm;
 		case MTL::PixelFormatBC7_RGBAUnorm_sRGB: return PixelFormat::BC7RGBAUnormSrgb;
+		case MTL::PixelFormatASTC_4x4_LDR: return PixelFormat::ASTC4x4RGBAUnorm;
+		case MTL::PixelFormatASTC_4x4_sRGB: return PixelFormat::ASTC4x4RGBAUnormSrgb;
 
 		case MTL::PixelFormatInvalid:
 		default:

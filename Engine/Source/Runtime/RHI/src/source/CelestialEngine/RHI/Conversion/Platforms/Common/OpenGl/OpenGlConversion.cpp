@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-03-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-11
 //
 
 #include "CelestialEngine/RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversion.hpp"
@@ -26,6 +26,10 @@ namespace {
 // names are not GL_*, which a glad generated with those extensions would turn into macros
 constexpr GLenum GlCompressedRgbaS3tcDxt5 = 0x83F3;
 constexpr GLenum GlCompressedSrgbAlphaS3tcDxt5 = 0x8C4F;
+// ASTC LDR comes from KHR_texture_compression_astc_ldr, an extension few desktop drivers expose (macOS's none),
+// never core in desktop GL: the same story, the same kind of name
+constexpr GLenum GlCompressedRgbaAstc4x4 = 0x93B0;
+constexpr GLenum GlCompressedSrgb8Alpha8Astc4x4 = 0x93D0;
 
 }
 
@@ -53,6 +57,8 @@ GlFormat ToOpenGl(const PixelFormat pixelFormat) {
 		case PixelFormat::BC3RGBAUnormSrgb: return {.internalFormat = GlCompressedSrgbAlphaS3tcDxt5, .format = 0, .type = 0};
 		case PixelFormat::BC7RGBAUnorm: return {.internalFormat = GL_COMPRESSED_RGBA_BPTC_UNORM, .format = 0, .type = 0};
 		case PixelFormat::BC7RGBAUnormSrgb: return {.internalFormat = GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, .format = 0, .type = 0};
+		case PixelFormat::ASTC4x4RGBAUnorm: return {.internalFormat = GlCompressedRgbaAstc4x4, .format = 0, .type = 0};
+		case PixelFormat::ASTC4x4RGBAUnormSrgb: return {.internalFormat = GlCompressedSrgb8Alpha8Astc4x4, .format = 0, .type = 0};
 
 		default: return {.internalFormat = 0, .format = 0, .type = 0};
 	}
