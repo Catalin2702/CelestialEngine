@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-09
+# Updated: 2026-12-11
 #
 
 # ce_configure_application(<target>
@@ -195,7 +195,7 @@ function (ce_sort_application_content dir files_var textures_var color_spaces_va
 	# logo.ktx2 for the same file
 	set(_ce_shipped "")
 	set(_ce_shipped_from "")
-	foreach (_ce_file INT LISTS _ce_files)
+	foreach (_ce_file IN LISTS _ce_files)
 		string(TOLOWER "${_ce_file}" _ce_lower_file)
 		list(APPEND _ce_shipped "${_ce_lower_file}")
 		list(APPEND _ce_shipped_from "${_ce_file}")
