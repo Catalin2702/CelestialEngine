@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-13
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-12
 //
 
 #include <CelestialEngine/RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversion.hpp>
@@ -128,4 +128,16 @@ TEST_F(OpenGlTypesTest, ToOpenGl_MapsBlockFormatsToTheCompressedInternalFormats)
 		EXPECT_EQ(ToOpenGl(format).format, 0u);
 		EXPECT_EQ(ToOpenGl(format).type, 0u);
 	}
+}
+
+/**
+ * @brief Test that ASTC 4x4 maps to the values of KHR_texture_compression_astc_ldr, which no desktop core profile has
+ * @details Only a driver that lists the extension samples it (OpenGlGraphicDevice::SupportsTextureFormat); the name
+ *			is still known, so a texture of the format is refused by the driver and not by a missing case
+ */
+TEST_F(OpenGlTypesTest, ToOpenGl_MapsAstcToTheKhrInternalFormats) {
+	EXPECT_EQ(ToOpenGl(PixelFormat::ASTC4x4RGBAUnorm).internalFormat, 0x93B0); // GL_COMPRESSED_RGBA_ASTC_4x4_KHR
+	EXPECT_EQ(ToOpenGl(PixelFormat::ASTC4x4RGBAUnormSrgb).internalFormat, 0x93D0); // GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR
+	EXPECT_EQ(ToOpenGl(PixelFormat::ASTC4x4RGBAUnorm).format, 0u);
+	EXPECT_EQ(ToOpenGl(PixelFormat::ASTC4x4RGBAUnormSrgb).type, 0u);
 }

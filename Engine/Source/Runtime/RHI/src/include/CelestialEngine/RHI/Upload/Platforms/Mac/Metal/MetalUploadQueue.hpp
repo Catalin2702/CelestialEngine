@@ -158,7 +158,7 @@ private:
 	/// The last batch committed, kept for the destructor to wait on
 	NS::SharedPtr<MTL::CommandBuffer> _nativeLastCommandBuffer;
 
-	/// The device's one I/O queue, shared with every upload queue of the device (see GetIoCommandQueue in the .cpp).
+	/// The process's one I/O queue, shared by every upload queue (see GetIoCommandQueue in the .cpp).
 	/// Null when Metal has none to give: SupportsFileUploads is false then
 	NS::SharedPtr<MTL::IOCommandQueue> _nativeIoCommandQueue;
 	/// Signalled to a batch's value when the batch's file loads are done; the batch's command buffer waits for it

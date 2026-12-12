@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-12-08
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-09
+# Updated: 2026-12-12
 #
 
 # The rules that decide which images of an application's content are baked (Engine/CMake/CEApplication.cmake), run as a
@@ -23,7 +23,7 @@ if (DEFINED RUN_SETTINGS)
 	return()
 endif ()
 if (DEFINED RUN_SORT)
-	ce_sort_application_content("${RUN_SORT}" files textures colorSpaces)
+	ce_sort_application_content("${RUN_SORT}" files textures colorSpaces TEXTURE_FORMATS ${RUN_SORT_FORMATS})
 	return()
 endif ()
 
@@ -53,7 +53,7 @@ endfunction()
 set(settingsDir "${WORK_DIR}/Settings")
 file(MAKE_DIRECTORY "${settingsDir}")
 
-# No file: bake, as colour
+# No file: bake, as color
 ce_read_texture_settings("${settingsDir}/Missing.png.texture.json" bake colorSpace)
 expect_equal("${bake};${colorSpace}" "ON;srgb" "ce_read_texture_settings: no file must give the defaults")
 
@@ -85,20 +85,20 @@ write_settings("${settingsDir}" "Array.png" "[ \"linear\" ]")
 expect_refused("ce_read_texture_settings: an array" "Array\\.png\\.texture\\.json: expected a JSON object"
 	"-DRUN_SETTINGS=${settingsDir}/Array.png.texture.json")
 
-write_settings("${settingsDir}" "Misspelt.png" "{ \"colourSpace\": \"linear\" }")
+write_settings("${settingsDir}" "Misspelled.png" "{ \"colourSpace\": \"linear\" }")
 expect_refused("ce_read_texture_settings: an unknown member" "unknown setting \"colourSpace\""
-	"-DRUN_SETTINGS=${settingsDir}/Misspelt.png.texture.json")
+	"-DRUN_SETTINGS=${settingsDir}/Misspelled.png.texture.json")
 
 write_settings("${settingsDir}" "BakeString.png" "{ \"bake\": \"no\" }")
 expect_refused("ce_read_texture_settings: bake as a string" "\"bake\" must be true or false"
 	"-DRUN_SETTINGS=${settingsDir}/BakeString.png.texture.json")
 
 write_settings("${settingsDir}" "BadSpace.png" "{ \"colorSpace\": \"rgb\" }")
-expect_refused("ce_read_texture_settings: an unknown colour space" "\"colorSpace\" must be \"srgb\" or \"linear\""
+expect_refused("ce_read_texture_settings: an unknown color space" "\"colorSpace\" must be \"srgb\" or \"linear\""
 	"-DRUN_SETTINGS=${settingsDir}/BadSpace.png.texture.json")
 
 write_settings("${settingsDir}" "NumberSpace.png" "{ \"colorSpace\": 1 }")
-expect_refused("ce_read_texture_settings: a colour space that is not a string" "\"colorSpace\" must be \"srgb\" or \"linear\""
+expect_refused("ce_read_texture_settings: a color space that is not a string" "\"colorSpace\" must be \"srgb\" or \"linear\""
 	"-DRUN_SETTINGS=${settingsDir}/NumberSpace.png.texture.json")
 
 # ============================================================================
@@ -114,6 +114,12 @@ expect_equal("${name}" "UI.v2/Icon.ktx2" "ce_get_baked_texture_name: a dot in a 
 ce_get_baked_texture_name("Archive.tar.png" name)
 expect_equal("${name}" "Archive.tar.ktx2" "ce_get_baked_texture_name: only the last extension changes")
 
+# The GPU-ready copies: the format before the extension, the rule Core::BakedTexture::GetGpuReadyPath reads them by
+ce_get_baked_texture_name("Textures/Logo.png" name FORMAT astc)
+expect_equal("${name}" "Textures/Logo.astc.ktx2" "ce_get_baked_texture_name: an ASTC copy")
+ce_get_baked_texture_name("UI.v2/Icon.png" name FORMAT bc7)
+expect_equal("${name}" "UI.v2/Icon.bc7.ktx2" "ce_get_baked_texture_name: a BC7 copy keeps the folders")
+
 # ============================================================================
 # ce_sort_application_content
 # ============================================================================
@@ -126,7 +132,7 @@ file(WRITE "${content}/Art/Logo.psd" "not decoded")
 file(WRITE "${content}/UI/Cursor.png" "png")
 write_settings("${content}/UI" "Cursor.png" "{ \"bake\": false }")
 
-# Baked: every image, in any case and in any folder, as colour unless its settings say linear
+# Baked: every image, in any case and in any folder, as color unless its settings say linear
 file(WRITE "${content}/Logo.png" "png")
 file(WRITE "${content}/Models/Rock/Albedo.JPG" "jpeg")
 file(WRITE "${content}/Models/Rock/Normal.png" "png")
@@ -146,7 +152,7 @@ expect_equal("${files}" "Art/Logo.psd;UI/Cursor.png;Welcome.txt"
 expect_equal("${textures}" "Logo.png;Models/Rock/Albedo.JPG;Models/Rock/Normal.png;Old.bmp;Terrain/Height.tga"
 	"ce_sort_application_content: wrong images baked")
 expect_equal("${colorSpaces}" "srgb;srgb;linear;srgb;srgb"
-	"ce_sort_application_content: each texture's colour space, at its index")
+	"ce_sort_application_content: each texture's color space, at its index")
 
 # An empty folder: three empty lists, not an error
 file(MAKE_DIRECTORY "${WORK_DIR}/Empty")
@@ -185,6 +191,26 @@ file(WRITE "${alreadyBaked}/UI/Icon.png" "png")
 file(WRITE "${alreadyBaked}/UI/Icon.ktx2" "already baked")
 expect_refused("ce_sort_application_content: an image and a texture already in the folder"
 	"'UI/Icon\\.png' and 'UI/Icon\\.ktx2' would both be shipped as 'UI/Icon\\.ktx2'" "-DRUN_SORT=${alreadyBaked}")
+
+# TEXTURE_FORMATS: each texture is shipped once more per format, and those names are checked too. Without them, a
+# Logo.astc.ktx2 the folder holds is one more file; with astc, it is where Logo.png's copy goes
+set(readyClash "${WORK_DIR}/ReadyClash")
+file(WRITE "${readyClash}/Logo.png" "png")
+file(WRITE "${readyClash}/Logo.astc.ktx2" "already baked")
+ce_sort_application_content("${readyClash}" files textures colorSpaces)
+expect_equal("${files}|${textures}" "Logo.astc.ktx2|Logo.png" "ce_sort_application_content: no copy, no clash")
+ce_sort_application_content("${readyClash}" files textures colorSpaces TEXTURE_FORMATS bc7)
+expect_equal("${textures}" "Logo.png" "ce_sort_application_content: a BC7 copy does not clash with an ASTC file")
+expect_refused("ce_sort_application_content: a copy and a file already in the folder"
+	"'Logo\\.png' and 'Logo\\.astc\\.ktx2' would both be shipped as 'Logo\\.astc\\.ktx2'"
+	"-DRUN_SORT=${readyClash}" "-DRUN_SORT_FORMATS=astc")
+
+# Two images whose names meet only through a copy: Logo.astc.png bakes into the file Logo.png's ASTC copy is
+set(copyClash "${WORK_DIR}/CopyClash")
+file(WRITE "${copyClash}/Logo.png" "png")
+file(WRITE "${copyClash}/Logo.astc.png" "png")
+expect_refused("ce_sort_application_content: a copy and another image's texture"
+	"would both be shipped as 'Logo\\.astc\\.ktx2'" "-DRUN_SORT=${copyClash}" "-DRUN_SORT_FORMATS=astc")
 
 # Without case, as the file systems of macOS and Windows compare names
 set(otherCase "${WORK_DIR}/OtherCase")

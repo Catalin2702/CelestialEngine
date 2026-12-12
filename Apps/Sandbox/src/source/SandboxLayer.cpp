@@ -232,9 +232,9 @@ CE::Async::Task SandboxLayer::_LoadLogo() {
 		CE_INFO("SandboxLayer::_LoadLogo: No usable {} copy ({}): transcoding the UASTC file", *readyFormat, readyPath);
 	}
 
-	// What the file becomes, asked here, on the main thread that owns the device: BC7 on Metal, BC3 on macOS's OpenGL.
+	// What the file becomes, asked here, on the main thread that owns the device: ASTC on Metal, BC3 on macOS's OpenGL.
 	// The worker gets the answer, not the device
-	const auto transcodeFormat = Core::BakedTexture::ChooseTranscodeFormat(_renderer.get().GetGraphicDevice());
+	const auto transcodeFormat = Core::BakedTexture::ChooseTranscodeFormat(graphicDevice);
 
 	// Read on the reader's threads, then parsed and transcoded on a worker of the job system - one step after the other,
 	// the worker that finishes the read queueing the parse - and only the texture comes back: the body resumes once, in

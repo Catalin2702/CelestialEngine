@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-03
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-09
+# Updated: 2026-12-12
 #
 
 set(CORE_SOURCES
@@ -80,14 +80,16 @@ set_target_properties(CE_TestsCore PROPERTIES
 )
 
 # BakedTextureTests reads real files, baked by CE_TextureCompiler from data/BakedTexture/Gradient.png (8x8, with alpha)
-# the way the build bakes an application's CONTENT: UASTC in both colour spaces, and raw. Files the tool writes, not
+# the way the build bakes an application's CONTENT: UASTC in both color spaces, raw, and the GPU-ready copies of
+# TEXTURE_FORMATS (ASTC in both color spaces, BC7 as color). Files the tool writes, not
 # bytes put together by hand: libktx checks the whole format, data format descriptor included. Sources of the target,
 # so building the tests bakes them, and baked again whenever the tool or the image changes
 set(BAKED_TEXTURE_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/data/BakedTexture/Gradient.png)
 set(BAKED_TEXTURE_DIR ${CMAKE_CURRENT_BINARY_DIR}/BakedTextures)
 set(BAKED_TEXTURE_FILES "")
 
-foreach (variant IN ITEMS "UastcSrgb uastc srgb" "UastcLinear uastc linear" "RawSrgb raw srgb" "RawLinear raw linear")
+foreach (variant IN ITEMS "UastcSrgb uastc srgb" "UastcLinear uastc linear" "RawSrgb raw srgb" "RawLinear raw linear"
+	"AstcSrgb astc srgb" "AstcLinear astc linear" "Bc7Srgb bc7 srgb")
 	separate_arguments(variant)
 	list(GET variant 0 name)
 	list(GET variant 1 encoding)

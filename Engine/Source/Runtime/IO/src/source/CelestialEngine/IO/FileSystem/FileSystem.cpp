@@ -10,6 +10,9 @@
 #include "CelestialEngine/IO/FileSystem/FileSystem.hpp"
 #include "CelestialEngine/Tools/Log/Log.hpp"
 
+#include <algorithm>
+// ReSharper disable once CppUnusedIncludeDirective
+#include <cstdlib>
 #include <fstream>
 #include <functional>
 #include <map>

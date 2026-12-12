@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-08
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-11
+// Updated: 2026-12-12
 //
 
 #pragma once
@@ -44,7 +44,7 @@ enum class Encoding: u8 {
  * @return The reason, when the file cannot be built, encoded or written
  * @details UASTC is encoded from the RGBA8 levels, on every core, then each level is compressed with zstd: UASTC blocks
  *			are 16 bytes like BC7 ones, and zstd brings them close to the size of a PNG. The loader inflates and
- *			transcode them on a worker (Core::BakedTexture), which costs a fraction of what encoding did here.
+ *			transcodes them on a worker (Core::BakedTexture), which costs a fraction of what encoding did here.
  *
  *			Astc and Bc7 make the same UASTC and transcode it here, the step a loader would take: the texels are the
  *			ones the UASTC file becomes on such a GPU, already in its format. No zstd: an inflate is CPU work, and the

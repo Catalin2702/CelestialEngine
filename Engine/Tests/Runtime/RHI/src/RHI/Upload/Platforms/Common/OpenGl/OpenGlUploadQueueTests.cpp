@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-08
+// Updated: 2026-12-12
 //
 
 #include <CelestialEngine/RHI/Texture/I_Texture.hpp>
@@ -20,6 +20,8 @@
 
 using CE::RHI::OpenGlUploadQueue;
 using CE::RHI::TextureDescriptor;
+using CE::RHI::TextureFileLevel;
+using CE::RHI::TextureFileSource;
 using CE::RHI::UploadTicket;
 
 namespace {
@@ -104,4 +106,23 @@ TEST_F(OpenGlUploadQueueTest, GetGraphicApi_IsOpenGl) {
 	const OpenGlUploadQueue queue;
 
 	EXPECT_EQ(queue.GetGraphicApi(), CE::Types::GraphicsApi::OpenGL);
+}
+
+/**
+ * @brief Test that the CPU fallback says it loads no file, and refuses one before any GL call
+ * @details OpenGL has no way for the GPU to read a file: a caller asks SupportsFileUploads and reads the file itself
+ */
+TEST_F(OpenGlUploadQueueTest, UploadTextureFromFile_IsRefused) {
+	OpenGlUploadQueue queue;
+	EXPECT_FALSE(queue.SupportsFileUploads());
+
+	TextureDescriptor descriptor{};
+	descriptor.width = 4;
+	descriptor.height = 4;
+	descriptor.mipSource = CE::RHI::MipSource::InitialData;
+	descriptor.format = CE::Types::PixelFormat::BC7RGBAUnorm;
+	descriptor.usage = CE::Types::TextureUsage::ShaderRead;
+	constexpr std::array levels{TextureFileLevel{.offset = 0, .size = 16}};
+
+	EXPECT_THROW(static_cast<void>(queue.UploadTextureFromFile(descriptor, TextureFileSource{.virtualPath = "test://a.ktx2", .levels = levels})), std::runtime_error);
 }

@@ -11,7 +11,7 @@ glm, and holds nothing that names a window library, a graphics API or ImGui.
 | `Types/Math/Glm.hpp` | The one header that includes glm: the world axes and the `std::formatter`s. |
 | `Types/KeyCode/` | `KeyboardKeyCode`, `MouseButtonCode`. |
 | `Types/Window/` | `WindowProps`, `CursorMode`, `WindowApi`, and which window API goes with which graphics API. |
-| `Types/Render/` | `GraphicsApi` (`IsGraphicsApiCompiled`, `GetDefaultGraphicsApi`), `PixelFormat` (sRGB twins: `IsSrgb`, `WithSrgb`, `WithoutSrgb`; block-compressed BC3 and BC7, with sRGB twins: `IsBlockCompressed`, `GetTexelBlock` - 4x4 and 16 bytes for BC, 1x1 and the texel size otherwise), `Color` (`SrgbToLinear`, `LinearToSrgb`, `ColorSpace`), `ShaderConstants` (the slots shared with the shaders), blend, compare, cull, sampling, shader stages. |
+| `Types/Render/` | `GraphicsApi` (`IsGraphicsApiCompiled`, `GetDefaultGraphicsApi`), `PixelFormat` (sRGB twins: `IsSrgb`, `WithSrgb`, `WithoutSrgb`; block-compressed BC3, BC7 and ASTC 4x4, with sRGB twins: `IsBlockCompressed`, `GetTexelBlock` - 4x4 and 16 bytes for BC and ASTC, 1x1 and the texel size otherwise), `Color` (`SrgbToLinear`, `LinearToSrgb`, `ColorSpace`), `ShaderConstants` (the slots shared with the shaders), blend, compare, cull, sampling, shader stages. |
 | `Types/Build/Build.hpp` | The current configuration (Debug, Release, Dist). |
 
 ## Usage rules

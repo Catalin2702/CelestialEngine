@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-12
 //
 
 #include <CelestialEngine/Core/Render/Render.hpp>
@@ -43,6 +43,7 @@ using RHI::RenderPassDescriptor;
 using RHI::SamplerDescriptor;
 using RHI::ShaderModuleDescriptor;
 using RHI::TextureDescriptor;
+using RHI::TextureFileSource;
 using RHI::TextureUpload;
 using RHI::UploadTicket;
 using RHI::Viewport;
@@ -456,6 +457,20 @@ public:
 	}
 
 	/**
+	 * @brief The fake loads no file
+	 * @return bool False
+	 */
+	[[nodiscard]] bool SupportsFileUploads() const override { return false; }
+
+	/**
+	 * @brief Unreachable: SupportsFileUploads says no
+	 * @return TextureUpload Never returns
+	 */
+	[[nodiscard]] TextureUpload UploadTextureFromFile(const TextureDescriptor&, const TextureFileSource&) override {
+		throw std::logic_error("FakeUploadQueue has no file uploads");
+	}
+
+	/**
 	 * @brief Counts the batch
 	 */
 	void Submit() override { ++_recorder->uploadSubmits; }
@@ -807,7 +822,7 @@ TEST_F(ForwardRendererTest, Construction_CompositeTargetsTheSwapchainFormat) {
 }
 
 /**
- * @brief Test that the scene colour is sized from the swapchain and reports the format pipelines must declare
+ * @brief Test that the scene color is sized from the swapchain and reports the format pipelines must declare
  * @details The format is the swapchain's sRGB twin (BGRA8UnormSrgb under BGRA8Unorm): the scene is shaded in linear
  *			light and stored through the sRGB curve, and the composite encodes once for the plain swapchain
  */
@@ -827,11 +842,11 @@ TEST_F(ForwardRendererTest, BeginFrame_SizesTheSceneTargetToTheSwapchain) {
 }
 
 /**
- * @brief Test that the scene colour is readable by the composite and the depth buffer deliberately is not
- * @details ShaderRead on the colour is what the composite's texture fetch needs. Leaving it off the depth buffer is
+ * @brief Test that the scene color is readable by the composite and the depth buffer deliberately is not
+ * @details ShaderRead on the color is what the composite's texture fetch needs. Leaving it off the depth buffer is
  *			what lets a tile-based GPU keep it in tile memory and never write a byte of it to RAM
  */
-TEST_F(ForwardRendererTest, BeginFrame_AsksForASceneColourTheCompositeCanRead) {
+TEST_F(ForwardRendererTest, BeginFrame_AsksForASceneColorTheCompositeCanRead) {
 	const auto renderer = MakeRenderer();
 
 	ASSERT_TRUE(renderer->BeginFrame());
@@ -958,7 +973,7 @@ TEST_F(ForwardRendererTest, EndFrame_PresentsNothingWhenTheAcquireFailed) {
 
 /**
  * @brief Test that the scene target survives frames of an unchanged size
- * @details It is allocated in BeginFrame, which runs every frame; reallocating a full-screen colour and depth pair
+ * @details It is allocated in BeginFrame, which runs every frame; reallocating a full-screen color and depth pair
  *			120 times a second is the failure mode this guards
  */
 TEST_F(ForwardRendererTest, BeginFrame_KeepsTheSceneTargetAcrossFramesOfTheSameSize) {
@@ -975,7 +990,7 @@ TEST_F(ForwardRendererTest, BeginFrame_KeepsTheSceneTargetAcrossFramesOfTheSameS
 
 /**
  * @brief Test that a resize replaces both scene textures, not one of them
- * @details A half-replaced pair leaves the next pass drawing colour at the new size against depth at the old one,
+ * @details A half-replaced pair leaves the next pass drawing color at the new size against depth at the old one,
  *			which every backend rejects
  */
 TEST_F(ForwardRendererTest, BeginFrame_ReplacesTheSceneTargetWhenTheSwapchainResizes) {
@@ -1091,11 +1106,11 @@ TEST_F(ForwardRendererTest, EndFrame_CompositeLoadsNothingAndHasNoDepth) {
 }
 
 /**
- * @brief Test that the composite reads the scene colour from its slot and draws the quad
+ * @brief Test that the composite reads the scene color from its slot and draws the quad
  * @details SCENE_COLOR_TEXTURE_SLOT is the binding CompositeFragment.frag declares - texture(0) on Metal, the unit
  *			OpenGlPipelineState points sceneColor at on OpenGL - and six indices are the two triangles of the quad
  */
-TEST_F(ForwardRendererTest, EndFrame_CompositeReadsTheSceneColour) {
+TEST_F(ForwardRendererTest, EndFrame_CompositeReadsTheSceneColor) {
 	const auto renderer = MakeRenderer();
 
 	ASSERT_TRUE(renderer->BeginFrame());
@@ -1312,11 +1327,11 @@ TEST_F(ForwardRendererTest, EndFrame_CompositeUploadsNoConstants) {
 }
 
 /**
- * @brief Test that a textured command binds its texture and its sampler at the base colour slot
+ * @brief Test that a textured command binds its texture and its sampler at the base color slot
  * @details The slot is the binding TexturedFragment.frag declares for baseColorTexture. Bound anywhere else, the draw
- *			would sample whatever was left at that slot - on OpenGL often the scene colour of the previous composite
+ *			would sample whatever was left at that slot - on OpenGL often the scene color of the previous composite
  */
-TEST_F(ForwardRendererTest, Submit_BindsTheTextureAndSamplerAtTheBaseColourSlot) {
+TEST_F(ForwardRendererTest, Submit_BindsTheTextureAndSamplerAtTheBaseColorSlot) {
 	const auto renderer = MakeRenderer();
 
 	const FakePipelineState pipeline{PipelineDescriptor{}};

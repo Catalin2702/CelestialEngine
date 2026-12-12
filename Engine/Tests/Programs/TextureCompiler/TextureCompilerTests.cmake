@@ -4,12 +4,12 @@
 # Created by: Catalin Chirosca
 # Created: 2026-12-08
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-09
+# Updated: 2026-12-12
 #
 
 # CE_TextureCompiler run as the build runs it, as a script (cmake -P), on small inputs of its own: a 5x3 PNG with
-# alpha, baked as UASTC (the default) and raw, as colour and as data, a file that is not an image, a command line
-# without an output or with an unknown encoding. A 5x3 image
+# alpha, baked as UASTC (the default), raw and GPU-ready (ASTC, BC7), as color and as data, a file that is not an image,
+# a command line without an output or with an unknown encoding. A 5x3 image
 # checks the chain of a texture that is neither square nor a power of two (5x3 -> 2x1 -> 1x1: three levels). The header
 # is read back byte by byte - the fields Core::BakedTexture relies on - so a change in what the tool writes fails here
 # before it fails at run time. Every case runs even when an earlier one fails; the failures are reported together.
@@ -101,7 +101,7 @@ function(check_bake name output format_hex supercompression_hex)
 	set(failures "${failures}" PARENT_SCOPE)
 endfunction()
 
-# UastcSrgb: the defaults - colour, UASTC. VK_FORMAT_UNDEFINED (0) until transcoded, the colour space in the data format
+# UastcSrgb: the defaults - color, UASTC. VK_FORMAT_UNDEFINED (0) until transcoded, the color space in the data format
 # descriptor; zstd (2), every level. The output folder does not exist yet: the tool creates it, as the build expects
 check_bake(UastcSrgb "${WORK_DIR}/Nested/Valid.ktx2" "00000000" "02000000")
 
@@ -113,6 +113,19 @@ check_bake(RawSrgb "${WORK_DIR}/RawSrgb.ktx2" "2b000000" "00000000" --encoding r
 
 # RawLinear: VK_FORMAT_R8G8B8A8_UNORM (37), the same chain
 check_bake(RawLinear "${WORK_DIR}/RawLinear.ktx2" "25000000" "00000000" --encoding raw --color-space linear)
+
+# AstcSrgb: --encoding astc - UASTC transcoded by the tool, VK_FORMAT_ASTC_4x4_SRGB_BLOCK (158), and no supercompression:
+# the GPU reads the levels as they are. 5x3 is two blocks by one, the small levels one block each
+check_bake(AstcSrgb "${WORK_DIR}/AstcSrgb.ktx2" "9e000000" "00000000" --encoding astc)
+
+# AstcLinear: VK_FORMAT_ASTC_4x4_UNORM_BLOCK (157): the color space moves from the descriptor into the format
+check_bake(AstcLinear "${WORK_DIR}/AstcLinear.ktx2" "9d000000" "00000000" --encoding astc --color-space linear)
+
+# Bc7Srgb: VK_FORMAT_BC7_SRGB_BLOCK (146), the copy for desktop GPUs
+check_bake(Bc7Srgb "${WORK_DIR}/Bc7Srgb.ktx2" "92000000" "00000000" --encoding bc7)
+
+# Bc7Linear: VK_FORMAT_BC7_UNORM_BLOCK (145)
+check_bake(Bc7Linear "${WORK_DIR}/Bc7Linear.ktx2" "91000000" "00000000" --encoding bc7 --color-space linear)
 
 # BrokenImage: a non-zero exit code, a "<file>: error:" line naming the input, and no output left behind for the build
 # to mistake for a texture
@@ -138,13 +151,23 @@ else ()
 endif ()
 
 # UnknownEncoding: an encoding the tool does not have is refused with the usage, not taken as the default
-run_compiler(encoding --input "${DATA_DIR}/Valid.png" --output "${WORK_DIR}/Bc7.ktx2" --encoding bc7)
+run_compiler(encoding --input "${DATA_DIR}/Valid.png" --output "${WORK_DIR}/Etc2.ktx2" --encoding etc2)
 if (encoding_exit EQUAL 0)
 	fail(UnknownEncoding "exit code 0, expected a failure")
 elseif (NOT encoding_output MATCHES "usage: CE_TextureCompiler")
 	fail(UnknownEncoding "the usage was not printed\n${encoding_output}")
 else ()
 	message(STATUS "[       OK ] UnknownEncoding")
+endif ()
+
+# UnknownColorSpace: the same for a color space - taken as the default, a misspelt "linear" would bake data as color
+run_compiler(space --input "${DATA_DIR}/Valid.png" --output "${WORK_DIR}/Space.ktx2" --color-space lineer)
+if (space_exit EQUAL 0)
+	fail(UnknownColorSpace "exit code 0, expected a failure")
+elseif (NOT space_output MATCHES "usage: CE_TextureCompiler")
+	fail(UnknownColorSpace "the usage was not printed\n${space_output}")
+else ()
+	message(STATUS "[       OK ] UnknownColorSpace")
 endif ()
 
 file(REMOVE_RECURSE "${WORK_DIR}")

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-12
 //
 
 #include <CelestialEngine/IO/FileSystem/FileSystem.hpp>
@@ -135,6 +135,46 @@ TEST_F(FileSystemTest, ReadBytes_MissingFileOrDirectory_SaysWhich) {
 
 	EXPECT_EQ(FileSystem::ReadBytes("test://missing.bin").error(), FileSystemError::NotFound);
 	EXPECT_EQ(FileSystem::ReadBytes("test://Folder").error(), FileSystemError::NotAFile);
+}
+
+/**
+ * @brief Test that ReadByteRange returns the bytes from the offset on, and stops at maxCount
+ */
+TEST_F(FileSystemTest, ReadByteRange_MiddleOfTheFile_ReturnsThoseBytes) {
+	WriteToDisk("range.bin", "0123456789");
+
+	const auto bytes = FileSystem::ReadByteRange("test://range.bin", 3, 4);
+
+	ASSERT_TRUE(bytes.has_value());
+	ASSERT_EQ(bytes->size(), 4u);
+	EXPECT_EQ((*bytes)[0], std::byte{'3'});
+	EXPECT_EQ((*bytes)[3], std::byte{'6'});
+}
+
+/**
+ * @brief Test that a range past the end is cut to the file, and one starting past it is empty: not errors
+ * @details How a caller reads a head of unknown length - a texture's header and index - from a file of any size
+ */
+TEST_F(FileSystemTest, ReadByteRange_PastTheEnd_IsCutToTheFile) {
+	WriteToDisk("short.bin", "0123");
+
+	const auto tail = FileSystem::ReadByteRange("test://short.bin", 2, 100);
+	const auto beyond = FileSystem::ReadByteRange("test://short.bin", 10, 4);
+
+	ASSERT_TRUE(tail.has_value());
+	EXPECT_EQ(tail->size(), 2u);
+	ASSERT_TRUE(beyond.has_value());
+	EXPECT_TRUE(beyond->empty());
+}
+
+/**
+ * @brief Test that ReadByteRange tells a missing file and a directory apart, as ReadBytes does
+ */
+TEST_F(FileSystemTest, ReadByteRange_MissingFileOrDirectory_SaysWhich) {
+	fs::create_directories(_directory / "Folder");
+
+	EXPECT_EQ(FileSystem::ReadByteRange("test://missing.bin", 0, 4).error(), FileSystemError::NotFound);
+	EXPECT_EQ(FileSystem::ReadByteRange("test://Folder", 0, 4).error(), FileSystemError::NotAFile);
 }
 
 // ============================================================================

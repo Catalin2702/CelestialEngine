@@ -97,7 +97,7 @@ std::optional<Arguments> ParseArguments(const std::span<char*> args) {
 }
 
 /**
- * @brief Bakes one image into a KTX 2.0 texture with its whole mip chain, UASTC unless --encoding raw
+ * @brief Bakes one image into a KTX 2.0 texture with its whole mip chain, UASTC unless --encoding raw|astc|bc7
  * @param args The command line, program name included
  * @return int 0 on success, 1 on any error
  */

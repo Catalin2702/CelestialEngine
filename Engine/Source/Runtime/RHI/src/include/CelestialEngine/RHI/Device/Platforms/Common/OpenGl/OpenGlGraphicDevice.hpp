@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-11
+// Updated: 2026-12-12
 //
 
 #pragma once
@@ -101,7 +101,7 @@ public:
 	[[nodiscard]] Types::ClipConvention GetClipConvention() const override { return Types::ClipConvention::NegativeOneToOne; }
 
 	/**
-	  * @brief Whether the driver samples a format: BC3 with S3TC, BC7 with BPTC, ASTC with KHR_texture_compression_astc_ldr,
+	 * @brief Whether the driver samples a format: BC3 with S3TC, BC7 with BPTC, ASTC with KHR_texture_compression_astc_ldr,
 	 *		  any other format GL names
 	 * @param format The format to ask about
 	 * @return bool True when a texture of the format can be created and sampled

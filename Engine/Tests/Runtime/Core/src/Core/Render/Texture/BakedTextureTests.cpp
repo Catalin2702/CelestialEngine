@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-08
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-12
 //
 
 #include <CelestialEngine/Core/Render/Texture/BakedTexture.hpp>
@@ -26,17 +26,22 @@
 
 using namespace CE;
 using Core::BakedTexture;
+using Core::BakedTextureLayout;
 using Types::PixelFormat;
 
 namespace {
 
-/// The four files CMakeLists.txt bakes from data/BakedTexture/Gradient.png: 8x8, so 4 levels (8x8, 4x4, 2x2, 1x1). Texel
-/// (x, y) is (16 + 32x, 64 + 16x, 240 - 32x), alpha 255 in the top half and 128 in the bottom one: the colour moves
+/// The files CMakeLists.txt bakes from data/BakedTexture/Gradient.png: 8x8, so 4 levels (8x8, 4x4, 2x2, 1x1). Texel
+/// (x, y) is (16 + 32x, 64 + 16x, 240 - 32x), alpha 255 in the top half and 128 in the bottom one: the color moves
 /// along a line, as in most real images, which is what a block's two endpoints can follow
 constexpr auto UastcSrgb = "UastcSrgb.ktx2";
 constexpr auto UastcLinear = "UastcLinear.ktx2";
 constexpr auto RawSrgb = "RawSrgb.ktx2";
 constexpr auto RawLinear = "RawLinear.ktx2";
+/// The GPU-ready copies, transcoded by the tool from the same UASTC: no supercompression, the GPU's own format
+constexpr auto AstcSrgb = "AstcSrgb.ktx2";
+constexpr auto AstcLinear = "AstcLinear.ktx2";
+constexpr auto Bc7Srgb = "Bc7Srgb.ktx2";
 
 /// The chain of the 8x8 image: RGBA8 256 + 64 + 16 + 4 bytes; BC 64 + 16 + 16 + 16, the small levels a block each
 constexpr std::size_t Rgba8ChainSize = 340;
@@ -57,16 +62,62 @@ std::vector<std::byte> ReadBaked(const std::string& name) {
 }
 
 /**
+ * @class FakeUploadQueue
+ * @brief A queue that only answers SupportsFileUploads, as it was told to
+ */
+class FakeUploadQueue final: public RHI::I_UploadQueue {
+public:
+	/**
+	 * @brief A queue that loads files or not
+	 */
+	explicit FakeUploadQueue(const bool fileUploads): _fileUploads(fileUploads) {}
+
+	/**
+	 * @brief Not used by these tests
+	 */
+	[[nodiscard]] RHI::TextureUpload UploadTexture(const RHI::TextureDescriptor&) override { throw std::logic_error("unused"); }
+
+	/**
+	 * @brief What the constructor was given
+	 */
+	[[nodiscard]] bool SupportsFileUploads() const override { return _fileUploads; }
+
+	/**
+	 * @brief Not used by these tests
+	 */
+	[[nodiscard]] RHI::TextureUpload UploadTextureFromFile(const RHI::TextureDescriptor&, const RHI::TextureFileSource&) override { throw std::logic_error("unused"); }
+
+	/**
+	 * @brief Not used by these tests
+	 */
+	void Submit() override { throw std::logic_error("unused"); }
+
+	/**
+	 * @brief Not used by these tests
+	 */
+	[[nodiscard]] bool IsComplete(RHI::UploadTicket) const override { throw std::logic_error("unused"); }
+
+	/**
+	 * @brief Not used by these tests
+	 */
+	[[nodiscard]] Types::GraphicsApi GetGraphicApi() const override { throw std::logic_error("unused"); }
+
+private:
+	bool _fileUploads;
+};
+
+/**
  * @class FakeGraphicDevice
  * @brief A device that answers SupportsTextureFormat from a list, and creates nothing
- * @details ChooseTranscodeFormat only asks questions: every other method is outside these tests and throws if reached
+ * @details ChooseTranscodeFormat and ChooseGpuReadyFormat only ask questions: every other method is outside these
+ *			tests and throws if reached
  */
 class FakeGraphicDevice final: public RHI::I_GraphicDevice {
 public:
 	/**
-	 * @brief A device that samples exactly the given formats
+	 * @brief A device that samples exactly the given formats, and whose queue loads files when fileUploads is true
 	 */
-	explicit FakeGraphicDevice(std::vector<PixelFormat> supported): _supported(std::move(supported)) {}
+	explicit FakeGraphicDevice(std::vector<PixelFormat> supported, const bool fileUploads = true): _supported(std::move(supported)), _uploadQueue(fileUploads) {}
 
 	/**
 	 * @brief Not used by these tests
@@ -104,9 +155,9 @@ public:
 	[[nodiscard]] std::unique_ptr<RHI::I_CommandEncoder> BeginRenderPass(const RHI::RenderPassDescriptor&) override { throw std::logic_error("unused"); }
 
 	/**
-	 * @brief Not used by these tests
+	 * @brief The fake queue, which only says whether it loads files
 	 */
-	[[nodiscard]] RHI::I_UploadQueue& GetUploadQueue() override { throw std::logic_error("unused"); }
+	[[nodiscard]] RHI::I_UploadQueue& GetUploadQueue() override { return _uploadQueue; }
 
 	/**
 	 * @brief Not used by these tests
@@ -131,6 +182,7 @@ public:
 
 private:
 	std::vector<PixelFormat> _supported;
+	FakeUploadQueue _uploadQueue;
 };
 
 /**
@@ -140,7 +192,7 @@ private:
 class BakedTextureTest: public ::testing::Test {
 protected:
 	/**
-	 * @brief Initialises the logger
+	 * @brief Initializes the logger
 	 */
 	void SetUp() override { Tools::Log::Init(); }
 };
@@ -179,7 +231,7 @@ TEST_F(BakedTextureTest, Parse_UastcOnEightThreadsAtOnce_GivesTheSameTexture) {
 // ============================================================================
 
 /**
- * @brief Test that a UASTC colour file asked for BC7 becomes BC7 sRGB: the target gives the blocks, the file the curve
+ * @brief Test that a UASTC color file asked for BC7 becomes BC7 sRGB: the target gives the blocks, the file the curve
  */
 TEST_F(BakedTextureTest, Parse_UastcSrgbToBc7_IsBc7Srgb) {
 	const auto texture = BakedTexture::Parse(ReadBaked(UastcSrgb), UastcSrgb, PixelFormat::BC7RGBAUnorm);
@@ -215,23 +267,34 @@ TEST_F(BakedTextureTest, Parse_UastcSrgbToBc3_IsBc3Srgb) {
 }
 
 /**
- * @brief Test that an sRGB target is taken as its plain twin: the file, not the caller, says whether texels are colour
+ * @brief Test that the same file asked for ASTC - what Apple GPUs sample - becomes ASTC 4x4 sRGB, the same size again
+ */
+TEST_F(BakedTextureTest, Parse_UastcSrgbToAstc_IsAstcSrgb) {
+	const auto texture = BakedTexture::Parse(ReadBaked(UastcSrgb), UastcSrgb, PixelFormat::ASTC4x4RGBAUnorm);
+
+	ASSERT_TRUE(texture.has_value());
+	EXPECT_EQ(texture->format, PixelFormat::ASTC4x4RGBAUnormSrgb);
+	EXPECT_EQ(texture->levels.size(), BlockChainSize);
+}
+
+/**
+ * @brief Test that an sRGB target is taken as its plain twin: the file, not the caller, says whether texels are color
  * @details A data file asked for BC7 sRGB still comes out linear - normals read through the sRGB curve would be wrong
  */
 TEST_F(BakedTextureTest, Parse_SrgbTarget_TheFileDecidesTheCurve) {
-	const auto colour = BakedTexture::Parse(ReadBaked(UastcSrgb), UastcSrgb, PixelFormat::BC7RGBAUnormSrgb);
+	const auto color = BakedTexture::Parse(ReadBaked(UastcSrgb), UastcSrgb, PixelFormat::BC7RGBAUnormSrgb);
 	const auto data = BakedTexture::Parse(ReadBaked(UastcLinear), UastcLinear, PixelFormat::BC7RGBAUnormSrgb);
 
-	ASSERT_TRUE(colour.has_value());
+	ASSERT_TRUE(color.has_value());
 	ASSERT_TRUE(data.has_value());
-	EXPECT_EQ(colour->format, PixelFormat::BC7RGBAUnormSrgb);
+	EXPECT_EQ(color->format, PixelFormat::BC7RGBAUnormSrgb);
 	EXPECT_EQ(data->format, PixelFormat::BC7RGBAUnorm);
 }
 
 /**
  * @brief Test that UASTC decoded to RGBA8 is close to the image it was encoded from, alpha included
  * @details The raw file holds the same chain without any encoding, so it is the reference. UASTC is lossy: each
- *			channel may move a little, never far - 3 on this image. An image whose colours do not lie on a line inside a
+ *			channel may move a little, never far - 3 on this image. An image whose colors do not lie on a line inside a
  *			block (red along x, green along y) moves much more, up to 31: no block format can follow it
  */
 TEST_F(BakedTextureTest, Parse_UastcToRgba8_IsCloseToTheSource) {
@@ -295,6 +358,112 @@ TEST_F(BakedTextureTest, Parse_RawLinear_PutsLevelZeroFirst) {
 }
 
 // ============================================================================
+// GPU-ready copies
+// ============================================================================
+
+/**
+ * @brief Test that a GPU-ready copy holds exactly the texels the UASTC file becomes at load time, in both formats
+ * @details The tool transcodes with the same libktx call Parse makes: the copy is a load-time transcode done at build
+ *			time, not another encoding. A device gets the same texture whichever of the two files it reads
+ */
+TEST_F(BakedTextureTest, Parse_GpuReadyCopy_MatchesTheLoadTimeTranscode) {
+	const auto astcAtLoad = BakedTexture::Parse(ReadBaked(UastcSrgb), UastcSrgb, PixelFormat::ASTC4x4RGBAUnorm);
+	const auto astcBaked = BakedTexture::Parse(ReadBaked(AstcSrgb), AstcSrgb, PixelFormat::RGBA8Unorm);
+	const auto bc7AtLoad = BakedTexture::Parse(ReadBaked(UastcSrgb), UastcSrgb, PixelFormat::BC7RGBAUnorm);
+	const auto bc7Baked = BakedTexture::Parse(ReadBaked(Bc7Srgb), Bc7Srgb, PixelFormat::RGBA8Unorm);
+
+	ASSERT_TRUE(astcAtLoad and astcBaked and bc7AtLoad and bc7Baked);
+	EXPECT_EQ(astcBaked->format, PixelFormat::ASTC4x4RGBAUnormSrgb);
+	EXPECT_EQ(astcBaked->levels, astcAtLoad->levels);
+	EXPECT_EQ(bc7Baked->format, PixelFormat::BC7RGBAUnormSrgb);
+	EXPECT_EQ(bc7Baked->levels, bc7AtLoad->levels);
+}
+
+/**
+ * @brief Test that a linear copy keeps its curve: data stays data in the GPU's format too
+ */
+TEST_F(BakedTextureTest, Parse_AstcLinearCopy_IsAstcUnorm) {
+	const auto texture = BakedTexture::Parse(ReadBaked(AstcLinear), AstcLinear, PixelFormat::BC7RGBAUnorm);
+
+	ASSERT_TRUE(texture.has_value());
+	EXPECT_EQ(texture->format, PixelFormat::ASTC4x4RGBAUnorm);
+}
+
+/**
+ * @brief Test that the layout of a GPU-ready copy describes the file: each level, where the index says, is the level
+ *		  Parse reads, byte for byte
+ * @details The proof that the offsets are right: what a file upload would load from them is the texture Parse builds
+ */
+TEST_F(BakedTextureTest, Layout_AstcCopy_PointsAtEveryLevel) {
+	const auto bytes = ReadBaked(AstcSrgb);
+	ASSERT_FALSE(bytes.empty()) << "missing " << AstcSrgb;
+
+	const auto layout = BakedTextureLayout::Read(std::span(bytes).first(std::min<std::size_t>(bytes.size(), BakedTextureLayout::HeadSize)), AstcSrgb);
+	const auto texture = BakedTexture::Parse(bytes, AstcSrgb, PixelFormat::RGBA8Unorm);
+
+	ASSERT_TRUE(layout.has_value());
+	ASSERT_TRUE(texture.has_value());
+	EXPECT_EQ(layout->width, 8u);
+	EXPECT_EQ(layout->height, 8u);
+	EXPECT_EQ(layout->mipLevelCount, 4u);
+	EXPECT_EQ(layout->format, PixelFormat::ASTC4x4RGBAUnormSrgb);
+	ASSERT_EQ(layout->levels.size(), 4u);
+
+	std::vector<std::byte> fromLayout;
+	for (const auto& level: layout->levels) {
+		ASSERT_LE(level.offset + level.size, bytes.size());
+		fromLayout.insert(fromLayout.end(), bytes.begin() + static_cast<std::ptrdiff_t>(level.offset),
+			bytes.begin() + static_cast<std::ptrdiff_t>(level.offset + level.size));
+	}
+	EXPECT_EQ(fromLayout, texture->levels);
+}
+
+/**
+ * @brief Test that a raw RGBA8 file has a layout too: nothing to transcode, so the GPU can load it as it is
+ */
+TEST_F(BakedTextureTest, Layout_RawFile_IsRgba8) {
+	const auto layout = BakedTextureLayout::Read(ReadBaked(RawSrgb), RawSrgb);
+
+	ASSERT_TRUE(layout.has_value());
+	EXPECT_EQ(layout->format, PixelFormat::RGBA8UnormSrgb);
+	EXPECT_EQ(layout->levels.front().size, 256u);
+	EXPECT_EQ(layout->levels.back().size, 4u);
+}
+
+/**
+ * @brief Test that a UASTC file has no layout: its format is UNDEFINED and its levels are zstd, both for Parse to undo
+ */
+TEST_F(BakedTextureTest, Layout_UastcFile_IsRefused) {
+	EXPECT_FALSE(BakedTextureLayout::Read(ReadBaked(UastcSrgb), UastcSrgb).has_value());
+}
+
+/**
+ * @brief Test that a head that is not KTX 2.0, cut inside the header or inside the level index, is refused
+ */
+TEST_F(BakedTextureTest, Layout_BrokenHead_IsRefused) {
+	auto bytes = ReadBaked(AstcSrgb);
+	ASSERT_GT(bytes.size(), 200u);
+
+	EXPECT_FALSE(BakedTextureLayout::Read(std::span(bytes).first(60), "header").has_value());
+	EXPECT_FALSE(BakedTextureLayout::Read(std::span(bytes).first(80 + 24 * 2), "index").has_value());
+
+	bytes[5] = std::byte{'1'};
+	EXPECT_FALSE(BakedTextureLayout::Read(bytes, "KTX 1").has_value());
+}
+
+/**
+ * @brief Test that a level index whose length does not match the level is refused before any GPU reads it
+ * @details Byte 88 is the low byte of level 0's byteLength (the index starts at 80, byteOffset first)
+ */
+TEST_F(BakedTextureTest, Layout_LevelOfTheWrongSize_IsRefused) {
+	auto bytes = ReadBaked(AstcSrgb);
+	ASSERT_GT(bytes.size(), 200u);
+	bytes[88] = std::byte{0x20};
+
+	EXPECT_FALSE(BakedTextureLayout::Read(bytes, "wrong size").has_value());
+}
+
+// ============================================================================
 // Refused files
 // ============================================================================
 
@@ -325,13 +494,23 @@ TEST_F(BakedTextureTest, Parse_CutShort_IsRefused) {
 // ============================================================================
 
 /**
- * @brief Test that a device sampling BC7 gets BC7, asked first
+ * @brief Test that a device sampling ASTC gets ASTC, asked first - before BC7, which an Apple GPU samples as well
+ */
+TEST_F(BakedTextureTest, ChooseTranscodeFormat_AstcDevice_IsAstc) {
+	const FakeGraphicDevice device({PixelFormat::BC7RGBAUnorm, PixelFormat::ASTC4x4RGBAUnorm});
+
+	EXPECT_EQ(BakedTexture::ChooseTranscodeFormat(device), PixelFormat::ASTC4x4RGBAUnorm);
+	EXPECT_EQ(device.asked, std::vector{PixelFormat::ASTC4x4RGBAUnorm});
+}
+
+/**
+ * @brief Test that a device sampling BC7 and not ASTC - an Intel or AMD Mac, a PC - gets BC7
  */
 TEST_F(BakedTextureTest, ChooseTranscodeFormat_Bc7Device_IsBc7) {
 	const FakeGraphicDevice device({PixelFormat::BC3RGBAUnorm, PixelFormat::BC7RGBAUnorm});
 
 	EXPECT_EQ(BakedTexture::ChooseTranscodeFormat(device), PixelFormat::BC7RGBAUnorm);
-	EXPECT_EQ(device.asked, std::vector{PixelFormat::BC7RGBAUnorm});
+	EXPECT_EQ(device.asked, (std::vector{PixelFormat::ASTC4x4RGBAUnorm, PixelFormat::BC7RGBAUnorm}));
 }
 
 /**
@@ -350,5 +529,48 @@ TEST_F(BakedTextureTest, ChooseTranscodeFormat_NoBlockFormat_IsRgba8) {
 	const FakeGraphicDevice device({});
 
 	EXPECT_EQ(BakedTexture::ChooseTranscodeFormat(device), PixelFormat::RGBA8Unorm);
-	EXPECT_EQ(device.asked, (std::vector{PixelFormat::BC7RGBAUnorm, PixelFormat::BC3RGBAUnorm}));
+	EXPECT_EQ(device.asked, (std::vector{PixelFormat::ASTC4x4RGBAUnorm, PixelFormat::BC7RGBAUnorm, PixelFormat::BC3RGBAUnorm}));
+}
+
+/**
+ * @brief Test that a queue without file uploads gets no GPU-ready format, and its device is not even asked
+ * @details Read through the CPU, a GPU-ready copy is twice the bytes of the UASTC file for one transcode saved
+ */
+TEST_F(BakedTextureTest, ChooseGpuReadyFormat_NoFileUploads_IsNothing) {
+	FakeGraphicDevice device({PixelFormat::ASTC4x4RGBAUnorm, PixelFormat::BC7RGBAUnorm}, false);
+
+	EXPECT_EQ(BakedTexture::ChooseGpuReadyFormat(device), std::nullopt);
+	EXPECT_TRUE(device.asked.empty());
+}
+
+/**
+ * @brief Test that a device with file uploads gets ASTC first, BC7 without ASTC, and nothing with BC3 alone
+ * @details No copy is baked in BC3: a GPU with BC3 and not BC7 reads the UASTC file
+ */
+TEST_F(BakedTextureTest, ChooseGpuReadyFormat_FollowsTheDevice) {
+	FakeGraphicDevice apple({PixelFormat::ASTC4x4RGBAUnorm, PixelFormat::BC7RGBAUnorm});
+	FakeGraphicDevice desktop({PixelFormat::BC7RGBAUnorm, PixelFormat::BC3RGBAUnorm});
+	FakeGraphicDevice old({PixelFormat::BC3RGBAUnorm});
+
+	EXPECT_EQ(BakedTexture::ChooseGpuReadyFormat(apple), PixelFormat::ASTC4x4RGBAUnorm);
+	EXPECT_EQ(BakedTexture::ChooseGpuReadyFormat(desktop), PixelFormat::BC7RGBAUnorm);
+	EXPECT_EQ(BakedTexture::ChooseGpuReadyFormat(old), std::nullopt);
+}
+
+/**
+ * @brief Test the copy's path: the rule ce_get_baked_texture_name writes the files by, sRGB or not
+ */
+TEST_F(BakedTextureTest, GetGpuReadyPath_AddsTheFormatBeforeTheExtension) {
+	EXPECT_EQ(BakedTexture::GetGpuReadyPath("resources://Textures/Logo.ktx2", PixelFormat::ASTC4x4RGBAUnorm), "resources://Textures/Logo.astc.ktx2");
+	EXPECT_EQ(BakedTexture::GetGpuReadyPath("resources://Textures/Logo.ktx2", PixelFormat::ASTC4x4RGBAUnormSrgb), "resources://Textures/Logo.astc.ktx2");
+	EXPECT_EQ(BakedTexture::GetGpuReadyPath("resources://Models/Rock.v2.ktx2", PixelFormat::BC7RGBAUnorm), "resources://Models/Rock.v2.bc7.ktx2");
+}
+
+/**
+ * @brief Test that a format no copy is baked in, or a path that is not a .ktx2, gives an empty path
+ */
+TEST_F(BakedTextureTest, GetGpuReadyPath_NoCopy_IsEmpty) {
+	EXPECT_EQ(BakedTexture::GetGpuReadyPath("resources://Textures/Logo.ktx2", PixelFormat::BC3RGBAUnorm), "");
+	EXPECT_EQ(BakedTexture::GetGpuReadyPath("resources://Textures/Logo.ktx2", PixelFormat::RGBA8Unorm), "");
+	EXPECT_EQ(BakedTexture::GetGpuReadyPath("resources://Textures/Logo.png", PixelFormat::ASTC4x4RGBAUnorm), "");
 }

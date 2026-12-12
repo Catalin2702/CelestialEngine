@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-11
+# Updated: 2026-12-12
 #
 
 # ce_configure_application(<target>
@@ -97,7 +97,7 @@ endfunction ()
 # KTX 2.0 texture, or the image is shipped as it is - for one the application decodes itself. "colorSpace" ("srgb" or
 # "linear", default "srgb"): color, averaged in linear light, or data such as a normal map, averaged as plain numbers.
 # No file means the defaults. Anything else - not a JSON object, an unknown member, a value of the wrong type - stops
-# the configure step: a misspelt "colorSpace" that was ignored would bake a normal map as color, and nothing would say so
+# the configure step: a misspelt "colourSpace" that was ignored would bake a normal map as color, and nothing would say so
 function (ce_read_texture_settings settings_file bake_var color_space_var)
 	set(_ce_bake ON)
 	set(_ce_color_space "srgb")

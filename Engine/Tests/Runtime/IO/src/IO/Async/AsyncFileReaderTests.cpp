@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-12
 //
 
 // What is the reader's own: the file system behind the work, and the result's type. The queue, the priorities, the
@@ -238,22 +238,22 @@ TEST_F(AsyncFileReaderTest, Read_HonoursThePriority) {
 }
 
 /**
- * @brief Test that a cancelled read is not delivered
+ * @brief Test that a canceled read is not delivered
  */
 TEST_F(AsyncFileReaderTest, Cancel_SkipsTheCompletion) {
 	AsyncFileReader reader{1, _queue};
 	reader.Pause();
 
-	bool cancelledCalled = false;
+	bool canceledCalled = false;
 	bool otherCalled = false;
-	auto cancelled = reader.ReadBytes("asynctest://A.txt", JobPriority::High, [&](ReadBytesResult) { cancelledCalled = true; });
+	auto canceled = reader.ReadBytes("asynctest://A.txt", JobPriority::High, [&](ReadBytesResult) { canceledCalled = true; });
 	const auto other = reader.ReadBytes("asynctest://B.txt", JobPriority::Low, [&](ReadBytesResult) { otherCalled = true; });
 
-	cancelled.Cancel();
+	canceled.Cancel();
 	reader.Resume();
 
 	ASSERT_TRUE(DrainUntil([&] { return otherCalled; }));
-	EXPECT_FALSE(cancelledCalled);
+	EXPECT_FALSE(canceledCalled);
 }
 
 /**
@@ -335,7 +335,7 @@ TEST_F(AsyncFileReaderTest, AwaitRead_CopiesThePath) {
  * @brief Test that destroying the task while it waits cancels the read: nothing is delivered
  * @details Paused, so the read is still waiting when the task goes
  */
-TEST_F(AsyncFileReaderTest, AwaitRead_CancelledTask_CancelsTheRead) {
+TEST_F(AsyncFileReaderTest, AwaitRead_CanceledTask_CancelsTheRead) {
 	AsyncFileReader reader{1, _queue};
 	reader.Pause();
 
@@ -427,4 +427,37 @@ TEST_F(AsyncFileReaderTest, DeferReadText_DeliversTheText) {
 	ASSERT_TRUE(DrainUntil([&] { return received.has_value(); }));
 	ASSERT_TRUE(received->has_value());
 	EXPECT_EQ(**received, "A.txt");
+}
+
+/**
+ * @brief Test that a range read chain gives the bytes from the offset on, at most the count asked for
+ */
+TEST_F(AsyncFileReaderTest, DeferReadByteRange_DeliversThoseBytes) {
+	AsyncFileReader reader{1, _queue};
+
+	std::string path = "asynctest://C.txt";
+	auto chain = reader.DeferReadByteRange(path, 2, 2, JobPriority::Normal);
+	path.assign(path.size(), 'x');
+
+	std::optional<ReadBytesResult> received;
+	const JobHandle handle = std::move(chain).Start([&](ReadBytesResult result) { received = std::move(result); });
+
+	ASSERT_TRUE(DrainUntil([&] { return received.has_value(); }));
+	ASSERT_TRUE(received->has_value());
+	EXPECT_EQ(AsText(*received), "tx");
+}
+
+/**
+ * @brief Test that a range read of a missing file gives FileSystem's own error
+ */
+TEST_F(AsyncFileReaderTest, DeferReadByteRange_MissingFile_DeliversNotFound) {
+	AsyncFileReader reader{1, _queue};
+
+	std::optional<ReadBytesResult> received;
+	const JobHandle handle = reader.DeferReadByteRange("asynctest://Missing.txt", 0, 4, JobPriority::Normal)
+		.Start([&](ReadBytesResult result) { received = std::move(result); });
+
+	ASSERT_TRUE(DrainUntil([&] { return received.has_value(); }));
+	ASSERT_FALSE(received->has_value());
+	EXPECT_EQ(received->error(), FileSystemError::NotFound);
 }

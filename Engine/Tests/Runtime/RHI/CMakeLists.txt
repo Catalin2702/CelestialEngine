@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-24
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-11
+# Updated: 2026-12-12
 #
 
 enable_testing()
@@ -40,6 +40,7 @@ set(SOURCES
 	src/RHI/Texture/TextureDescriptorTests.cpp
 
 	# Upload: the ticket everywhere, each backend's queue only where it is compiled. The Metal one runs on the real GPU
+	src/RHI/Upload/TextureFileSourceTests.cpp
 	src/RHI/Upload/UploadTicketTests.cpp
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
 		src/RHI/Upload/Platforms/Common/OpenGl/OpenGlUploadQueueTests.cpp
@@ -59,10 +60,12 @@ set_target_properties(CE_TestsRHI PROPERTIES
 )
 
 # Modules: CE_RHI alone - not CE_Core - so these tests also prove the RHI builds and links without the rest of the
-# engine above it. CE_Tools for the logger ViewportTests starts
+# engine above it. CE_Tools for the logger ViewportTests starts; CE_IO for the folder the Metal file uploads read from
+# (the RHI links it privately, so its headers do not reach the tests on their own)
 target_link_libraries(CE_TestsRHI PRIVATE
 	CE_Config
 	CE_TestConfig
+	CE_IO
 	CE_RHI
 	CE_Tools
 	CE_Vendor_SpdLog
