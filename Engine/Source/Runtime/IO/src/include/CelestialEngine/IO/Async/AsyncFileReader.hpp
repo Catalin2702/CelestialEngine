@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-12
 //
 
 #pragma once
@@ -53,7 +53,7 @@ using ReadTextCompletion = std::function<void(ReadTextResult)>;
 class CE_IO_API AsyncFileReader {
 public:
 	/**
-	 * @param workerCount The threads reading in parallel: at least one. A couple are enough to keep one disk busy;
+	 * @param workerCount The threads reading in parallel: at least one. A couple is enough to keep one disk busy;
 	 *		  more only help with storage that serves many requests at once
 	 * @param mainThreadQueue Where the completions go; must outlive the reader
 	 */
@@ -71,6 +71,34 @@ public:
 	[[nodiscard]] Async::JobHandle ReadBytes(std::string_view virtualPath, Async::JobPriority priority, ReadBytesCompletion completion);
 
 	/**
+	 * @brief Read for a coroutine: co_await it to get the file's bytes, or why they could not be read
+	 * @param virtualPath The file, as FileSystem names it; copied, so the string may go away before the read starts
+	 * @param priority Where the read goes among the waiting ones
+	 * @return Async::Awaiter The read, not started yet: it starts when the coroutine co_awaits it. Destroying the
+	 *		   coroutine while it waits cancels the read
+	 */
+	[[nodiscard]] Async::Awaiter<ReadBytesResult> AsyncReadBytes(std::string_view virtualPath, Async::JobPriority priority);
+
+
+	/**
+	 * @brief A read as the first step of a chain: add Then steps - a decoded on the job system - and start it once
+	 * @param virtualPath The file, as FileSystem names it; copied, so the string may go away before the read starts
+	 * @param priority Where the read, and every later step of the chain, goes among the waiting jobs
+	 * @return Async::Chain The read, not started yet: Start or co_await starts it
+	 */
+	[[nodiscard]] Async::Chain<ReadBytesResult> DeferReadBytes(std::string_view virtualPath, Async::JobPriority priority);
+
+	/**
+	 * @brief A read of part of a file as the first step of a chain, as DeferReadBytes: FileSystem::ReadByteRange
+	 * @param virtualPath The file, as FileSystem names it; copied, so the string may go away before the read starts
+	 * @param offset Where the read starts, in bytes
+	 * @param maxCount The most bytes wanted; fewer come back when the file ends first
+	 * @param priority Where the read, and every later step of the chain, goes among the waiting jobs
+	 * @return Async::Chain The read, not started yet: Start or co_await starts it
+	 */
+	[[nodiscard]] Async::Chain<ReadBytesResult> DeferReadByteRange(std::string_view virtualPath, u64 offset, u64 maxCount, Async::JobPriority priority);
+
+	/**
 	 * @brief Queues a read of a whole text file
 	 * @param virtualPath The file, as FileSystem names it
 	 * @param priority Where the read goes among the waiting ones
@@ -79,18 +107,6 @@ public:
 	 */
 	[[nodiscard]] Async::JobHandle ReadText(std::string_view virtualPath, Async::JobPriority priority, ReadTextCompletion completion);
 
-	/**
-	 * @brief Read for a coroutine: co_await it to get the file's bytes, or why they could not be read
-	 * @param virtualPath The file, as FileSystem names it; copied, so the string may go away before the read starts
-	 * @param priority Where the read goes among the waiting ones
-	 * @return Async::Awaiter The read, not started yet: it starts when the coroutine co_awaits it. Destroying the
-	 *		   coroutine while it waits cancels the read
-	 */
-	[[nodiscard]] Async::Awaiter<ReadBytesResult> AsyncReadBytes(const std::string_view virtualPath, Async::JobPriority priority) {
-		return Async::Awaiter<ReadBytesResult>{[this, path = std::string{virtualPath}, priority](ReadBytesCompletion completion){
-			return ReadBytes(path, priority, std::move(completion));
-		}};
-	}
 
 	/**
 	 * @brief Text read for a coroutine: co_await it to get the file's text, or why it could not be read
@@ -98,19 +114,7 @@ public:
 	 * @param priority Where the read goes among the waiting ones
 	 * @return Async::Awaiter The read, not started yet: it starts when the coroutine co_awaits it
 	 */
-	[[nodiscard]] Async::Awaiter<ReadTextResult> AsyncReadText(const std::string_view virtualPath, Async::JobPriority priority) {
-		return Async::Awaiter<ReadTextResult>{[this, path = std::string(virtualPath), priority](ReadTextCompletion completion) {
-			return ReadText(path, priority, std::move(completion));
-		}};
-	}
-
-	/**
-	 * @brief A read as the first step of a chain: add Then steps - a decode on the job system - and start it once
-	 * @param virtualPath The file, as FileSystem names it; copied, so the string may go away before the read starts
-	 * @param priority Where the read, and every later step of the chain, goes among the waiting jobs
-	 * @return Async::Chain The read, not started yet: Start or co_await starts it
-	 */
-	[[nodiscard]] Async::Chain<ReadBytesResult> DeferReadBytes(std::string_view virtualPath, Async::JobPriority priority);
+	[[nodiscard]] Async::Awaiter<ReadTextResult> AsyncReadText(const std::string_view virtualPath, Async::JobPriority priority);
 
 	/**
 	 * @brief A text read as the first step of a chain, as DeferReadBytes
@@ -118,7 +122,7 @@ public:
 	 * @param priority Where the read, and every later step of the chain, goes among the waiting jobs
 	 * @return Async::Chain The read, not started yet: Start or co_await starts it
 	 */
-	[[nodiscard]] Async::Chain<ReadTextResult> DeferReadText(std::string_view virtualPath, Async::JobPriority priority);
+	[[nodiscard]] Async::Chain<ReadTextResult> DeferReadText(const std::string_view virtualPath, const Async::JobPriority priority);
 
 	/**
 	 * @brief As JobSystem::Pause: reads only pile up, to be taken in priority order on Resume

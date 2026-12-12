@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-23
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-12
 //
 
 #pragma once
@@ -164,6 +164,17 @@ public:
 	 *			meshes, compiled shaders) goes through
 	 */
 	[[nodiscard]] static std::expected<std::vector<std::byte>, FileSystemError> ReadBytes(std::string_view virtualPath);
+
+	/**
+	 * @brief Reads part of a file as raw bytes: at most maxCount of them, from offset
+	 * @param virtualPath The file
+	 * @param offset Where the read starts, in bytes from the file's start
+	 * @param maxCount The most bytes wanted
+	 * @return std::expected<std::vector<std::byte>, FileSystemError> The bytes - fewer than maxCount when the file ends
+	 *		   first, none when it ends before offset - or why the file could not be read
+	 * @details For a file whose head says where the rest is: a texture's header and level index, without the levels
+	 */
+	[[nodiscard]] static std::expected<std::vector<std::byte>, FileSystemError> ReadByteRange(std::string_view virtualPath, u64 offset, u64 maxCount);
 
 	/**
 	 * @brief Reads a whole file as text, byte for byte: no encoding conversion, no newline translation

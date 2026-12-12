@@ -4,15 +4,12 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-23
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-12
 //
 
 #include "CelestialEngine/IO/FileSystem/FileSystem.hpp"
-#include "CelestialEngine/Define/Config.hpp"
 #include "CelestialEngine/Tools/Log/Log.hpp"
 
-#include <cstdlib>
-#include <format>
 #include <fstream>
 #include <functional>
 #include <map>
@@ -52,7 +49,7 @@ struct ResolvedPath {
  * @return MountTable& The one table
  */
 MountTable& Mounts() {
-	// Built on first use rather than at load time: nothing guarantees that a static initialiser elsewhere will not
+	// Built on first use rather than at load time: nothing guarantees that a static initializer elsewhere will not
 	// ask for a file before this translation unit's statics exist
 	static MountTable mountTable;
 	return mountTable;
@@ -291,7 +288,7 @@ void FileSystem::Initialize(const std::string_view executablePath, const std::st
 	// the other ships
 	const auto packageDirectory = ResolvePackageDirectory(executableDirectory);
 
-	// Braces are load-bearing: the CE_CORE_* macros expand to two statements, so a braceless if would log every time
+	// Braces are load-bearing: the CE_CORE_* macros expand to two statements, so a braceless "if" would log every time
 	if (const auto mounted = Mount(ENGINE_MOUNT, packageDirectory / EngineFolderName, MountAccess::ReadOnly); not mounted) [[unlikely]] {
 		CE_CORE_WARN("FileSystem::Initialize: No engine directory for '{}://' ({}).", ENGINE_MOUNT, mounted.error());
 	}
@@ -335,7 +332,7 @@ std::expected<void, FileSystemError> FileSystem::Mount(const std::string_view na
 	if (not VirtualPath::IsValidMountName(name)) [[unlikely]]
 		return std::unexpected(FileSystemError::InvalidPath);
 
-	// Absolute and normalised once, here, so every resolution afterwards is a plain append - and so a relative
+	// Absolute and normalized once, here, so every resolution afterward is a plain append - and so a relative
 	// directory cannot silently follow the working directory around
 	std::error_code errorCode;
 	auto absoluteDirectory = fs::absolute(directory, errorCode).lexically_normal();
@@ -389,6 +386,40 @@ bool FileSystem::Exists(const std::string_view virtualPath) {
 
 std::expected<std::vector<std::byte>, FileSystemError> FileSystem::ReadBytes(const std::string_view virtualPath) {
 	return ReadWhole<std::vector<std::byte>>(virtualPath);
+}
+
+std::expected<std::vector<std::byte>, FileSystemError> FileSystem::ReadByteRange(const std::string_view virtualPath, const u64 offset, const u64 maxCount) {
+	const auto resolved = Resolve(virtualPath);
+	if (not resolved) [[unlikely]]
+		return std::unexpected(resolved.error());
+
+	const auto& path = resolved->native;
+	if (const auto isFile = CheckRegularFile(path); not isFile) [[unlikely]]
+		return std::unexpected(isFile.error());
+
+	std::error_code error;
+	const u64 size = fs::file_size(path, error);
+	if (error) [[unlikely]]
+		return std::unexpected(FromErrorCode(error, FileSystemError::ReadFailed));
+
+	// Clamped to what the file holds: asking past the end is how a caller reads a head of unknown length, not an error
+	const u64 count = offset < size ? std::min(maxCount, size - offset) : 0;
+	std::vector<std::byte> content(count);
+	if (count == 0)
+		return content;
+
+	std::ifstream stream{path, std::ios::binary};
+	if (not stream) [[unlikely]]
+		return std::unexpected(FileSystemError::ReadFailed);
+
+	stream.seekg(static_cast<std::streamoff>(offset));
+	stream.read(reinterpret_cast<char*>(content.data()), static_cast<std::streamsize>(content.size()));
+
+	// The same rule as ReadWhole: bytes that are not the file itself are worse than an error
+	if (stream.gcount() != static_cast<std::streamsize>(content.size())) [[unlikely]]
+		return std::unexpected(FileSystemError::ReadFailed);
+
+	return content;
 }
 
 std::expected<std::string, FileSystemError> FileSystem::ReadText(const std::string_view virtualPath) {
