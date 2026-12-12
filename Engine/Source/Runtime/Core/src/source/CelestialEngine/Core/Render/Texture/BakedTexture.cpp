@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-08
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-12
 //
 
 #include "CelestialEngine/Core/Render/Texture/BakedTexture.hpp"
@@ -14,7 +14,9 @@
 
 #include <ktx.h>
 
+#include <array>
 #include <atomic>
+#include <bit>
 #include <memory>
 #include <mutex>
 
@@ -24,13 +26,33 @@ namespace CE::Core {
 namespace {
 
 // The VkFormat values (vulkan_core.h) a texture can have once libktx is done with it: the two CE_TextureCompiler
-// writes raw, and the four a UASTC file transcodes to
+// writes raw, and the six a UASTC file transcode to - the GPU-ready copies included, which are transcoded at build time
 constexpr u32 VkFormatR8G8B8A8Unorm = 37;
 constexpr u32 VkFormatR8G8B8A8Srgb = 43;
 constexpr u32 VkFormatBc3UnormBlock = 137;
 constexpr u32 VkFormatBc3SrgbBlock = 138;
 constexpr u32 VkFormatBc7UnormBlock = 145;
 constexpr u32 VkFormatBc7SrgbBlock = 146;
+constexpr u32 VkFormatAstc4x4UnormBlock = 157;
+constexpr u32 VkFormatAstc4x4SrgbBlock = 158;
+
+/// The 12 bytes every KTX 2.0 file starts with: «KTX 20», then bytes that a text-mode transfer would have mangled
+constexpr std::array<u8, 12> Ktx2Identifier{0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A};
+
+// Where the header's fields are (KTX 2.0, section 3): what BakedTextureLayout::Read looks at
+constexpr std::size_t HeaderSize = 80;
+constexpr std::size_t VkFormatOffset = 12;
+constexpr std::size_t PixelWidthOffset = 20;
+constexpr std::size_t PixelHeightOffset = 24;
+constexpr std::size_t PixelDepthOffset = 28;
+constexpr std::size_t LayerCountOffset = 32;
+constexpr std::size_t FaceCountOffset = 36;
+constexpr std::size_t LevelCountOffset = 40;
+constexpr std::size_t SupercompressionOffset = 44;
+/// Each level's entry: byteOffset, byteLength, uncompressedByteLength, three u64 one after the other
+constexpr std::size_t LevelIndexEntrySize = 24;
+
+static_assert(std::endian::native == std::endian::little, "KTX 2.0 is little-endian: BakedTextureLayout::Read reads it as it is");
 
 struct KtxTextureDeleter {
 	/**
@@ -51,6 +73,8 @@ std::optional<Types::PixelFormat> FromVkFormat(const u32 vkFormat) {
 		case VkFormatBc3SrgbBlock: return Types::PixelFormat::BC3RGBAUnormSrgb;
 		case VkFormatBc7UnormBlock: return Types::PixelFormat::BC7RGBAUnorm;
 		case VkFormatBc7SrgbBlock: return Types::PixelFormat::BC7RGBAUnormSrgb;
+		case VkFormatAstc4x4UnormBlock: return Types::PixelFormat::ASTC4x4RGBAUnorm;
+		case VkFormatAstc4x4SrgbBlock: return Types::PixelFormat::ASTC4x4RGBAUnormSrgb;
 		default:
 			return std::nullopt;
 	}
@@ -61,6 +85,7 @@ std::optional<Types::PixelFormat> FromVkFormat(const u32 vkFormat) {
  */
 std::optional<ktx_transcode_fmt_e> ToTranscodeFormat(const Types::PixelFormat format) {
 	switch (Types::WithoutSrgb(format)) {
+		case Types::PixelFormat::ASTC4x4RGBAUnorm: return KTX_TTF_ASTC_4x4_RGBA;
 		case Types::PixelFormat::BC7RGBAUnorm: return KTX_TTF_BC7_RGBA;
 		case Types::PixelFormat::BC3RGBAUnorm: return KTX_TTF_BC3_RGBA;
 		case Types::PixelFormat::RGBA8Unorm: return KTX_TTF_RGBA32;
@@ -91,15 +116,44 @@ KTX_error_code TranscodeUastc(ktxTexture2* texture, const ktx_transcode_fmt_e fo
 	return result;
 }
 
+/**
+ * @brief Reads a little-endian integer at an offset of the head, which the caller has checked is long enough
+ */
+template <typename Integer>
+Integer ReadField(const std::span<const std::byte> head, const std::size_t offset) {
+	Integer value{};
+	std::memcpy(&value, head.data() + offset, sizeof(Integer));
+	return value;
+}
+
 }
 
 Types::PixelFormat BakedTexture::ChooseTranscodeFormat(const RHI::I_GraphicDevice& device) {
 	using namespace Types;
-	for (const auto format: {PixelFormat::BC7RGBAUnorm, PixelFormat::BC3RGBAUnorm})
+	// ReSharper disable once CppTooWideScopeInitStatement
+	constexpr std::array formats = { PixelFormat::ASTC4x4RGBAUnorm, PixelFormat::BC7RGBAUnorm, PixelFormat::BC3RGBAUnorm };
+	for (const auto format: formats)
 		if (device.SupportsTextureFormat(format))
 			return format;
 
 	return PixelFormat::RGBA8Unorm;
+}
+
+std::optional<Types::PixelFormat> BakedTexture::ChooseGpuReadyFormat(RHI::I_GraphicDevice& device) {
+	using namespace Types;
+	if (not device.GetUploadQueue().SupportsFileUploads())
+		return std::nullopt;
+
+	// The order ChooseTranscodeFormat takes, without BC3: no copy is baked in it, since a GPU that samples BC3 and not
+	// BC7 is an old desktop one, and the UASTC file serves it
+
+	// ReSharper disable once CppTooWideScopeInitStatement
+	constexpr std::array formats = {PixelFormat::ASTC4x4RGBAUnorm, PixelFormat::BC7RGBAUnorm};
+	for (const auto format: formats)
+		if (device.SupportsTextureFormat(format))
+			return format;
+
+	return std::nullopt;
 }
 
 std::optional<BakedTexture> BakedTexture::Parse(const std::span<const std::byte> bytes, const std::string_view name, const Types::PixelFormat transcodeFormat) {
@@ -163,6 +217,83 @@ std::optional<BakedTexture> BakedTexture::Parse(const std::span<const std::byte>
 	}
 
 	return result;
+}
+
+std::string BakedTexture::GetGpuReadyPath(const std::string_view path, const Types::PixelFormat format) {
+	using namespace Types;
+	constexpr std::string_view extension = ".ktx2";
+
+	std::string_view suffix;
+	switch (WithoutSrgb(format)) {
+		case PixelFormat::ASTC4x4RGBAUnorm: suffix = ".astc"; break;
+		case PixelFormat::BC7RGBAUnorm: suffix = ".bc7"; break;
+		default: return {};
+	}
+
+	if (not path.ends_with(extension))
+		return {};
+
+	std::string result{path.substr(0, path.size() - extension.size())};
+	result += suffix;
+	result += extension;
+	return result;
+}
+
+std::optional<BakedTextureLayout> BakedTextureLayout::Read(const std::span<const std::byte> head, std::string_view name) {
+	const auto refuse = [name](const std::string_view reason) -> std::optional<BakedTextureLayout> {
+		CE_CORE_ERROR("BakedTextureLayout::Read: Cannot use '{}' ({})", name, reason);
+		return std::nullopt;
+	};
+
+	if (head.size() < HeaderSize or std::memcmp(head.data(), Ktx2Identifier.data(), Ktx2Identifier.size()) != 0) [[unlikely]]
+		return refuse("not a KTX 2.0 file");
+
+	// A UASTC file is VK_FORMAT_UNDEFINED, 0, until it is transcoded: it is refused here, it is Parse's to read
+	const auto format = FromVkFormat(ReadField<u32>(head, VkFormatOffset));
+	if (not format) [[unlikely]]
+		return refuse("a format the GPU cannot read as it is");
+
+	if (ReadField<u32>(head, SupercompressionOffset) != 0) [[unlikely]]
+		return refuse("supercompressed: the levels would have to be inflated first");
+
+	BakedTextureLayout layout{
+		.width = ReadField<u32>(head, PixelWidthOffset),
+		.height = ReadField<u32>(head, PixelHeightOffset),
+		.mipLevelCount = ReadField<u32>(head, LevelCountOffset),
+		.format = *format,
+	};
+
+	// Depth 0 and layer count 0 are how KTX 2.0 says "not 3D" and "not an array"
+	if (layout.width == 0 or layout.height == 0 or ReadField<u32>(head, PixelDepthOffset) != 0 or
+			ReadField<u32>(head, LayerCountOffset) != 0 or ReadField<u32>(head, FaceCountOffset) != 1) [[unlikely]]
+		return refuse("not a single 2D texture");
+
+	// 0 would mean "generate the chain when loading", which a GPU-ready file is exactly not meant to need
+	if (layout.mipLevelCount == 0 or layout.mipLevelCount > RHI::GetFullMipLevelCount(layout.width, layout.height)) [[unlikely]]
+		return refuse("a level count no baked texture has");
+
+	if (head.size() < HeaderSize + layout.mipLevelCount * LevelIndexEntrySize) [[unlikely]]
+		return refuse("the level index is cut short");
+
+	// The index lists level 0 first, whatever order the levels are stored in: the file keeps the smallest first
+	layout.levels.reserve(layout.mipLevelCount);
+	for (u32 level = 0; level < layout.mipLevelCount; ++level) {
+		const std::size_t entry = HeadSize + level * LevelIndexEntrySize;
+		const RHI::TextureFileLevel fileLevel {
+			.offset = ReadField<u64>(head, entry),
+			.size = ReadField<u64>(head, entry + sizeof(u64)),
+		};
+
+		const u32 levelWidth = RHI::GetMipLevelExtent(layout.width, level);
+		// ReSharper disable once CppTooWideScopeInitStatement
+		const u32 levelHeight = RHI::GetMipLevelExtent(layout.height, level);
+		if (fileLevel.size != RHI::GetImageByteSize(levelWidth, levelHeight, layout.format)) [[unlikely]]
+			return refuse("a level does not match the texture's size");
+
+		layout.levels.push_back(fileLevel);
+	}
+
+	return layout;
 }
 
 }
