@@ -4,17 +4,21 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-12
 //
 
 #include "CelestialEngine/RHI/Upload/Platforms/Mac/Metal/MetalUploadQueue.hpp"
 #include "CelestialEngine/RHI/Conversion/Platforms/Mac/Metal/MetalConversion.hpp"
 #include "CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalTexture.hpp"
+#include "CelestialEngine/IO/FileSystem/FileSystem.hpp"
+#include "CelestialEngine/Native/Platforms/Apple/MetalCpp/Foundation/NsAutoreleasePool.hpp"
 #include "CelestialEngine/Tools/Log/Log.hpp"
 
 #include <Metal/Metal.hpp>
 
+#include <algorithm>
 #include <cassert>
+#include <filesystem>
 #include <format>
 #include <memory>
 #include <stdexcept>
@@ -23,6 +27,42 @@
 
 
 namespace CE::RHI {
+
+namespace {
+
+/**
+ * @brief The one I/O command queue of the process, created the first time it is asked for and kept until the end
+ * @param nativeDevice The device, read by the first call only: Apple Silicon has one GPU, so it is always the same
+ * @return NS::SharedPtr<MTL::IOCommandQueue> The queue, or null when Metal refuses one (logged)
+ * @details Metal does not give back an I/O queue that has done work: once about fifteen of them have loaded something,
+ *			the next ones accept commands and never run them. One is all an engine needs - its one device has one
+ *			upload queue. Tests build an upload queue per case, which is how the limit showed: they share this one.
+ *			Serial, so its command buffers complete in the order they were committed
+ */
+NS::SharedPtr<MTL::IOCommandQueue> GetIoCommandQueue(MTL::Device* nativeDevice) {
+	static const auto queue{[nativeDevice]() -> NS::SharedPtr<MTL::IOCommandQueue> {
+		const Native::NsAutoreleasePool autoreleasePool;
+
+		const auto descriptor{NS::TransferPtr(MTL::IOCommandQueueDescriptor::alloc()->init())};
+		descriptor->setType(MTL::IOCommandQueueTypeSerial);
+		descriptor->setPriority(MTL::IOPriorityNormal);
+
+		NS::Error* error{nullptr};
+		auto created{NS::TransferPtr(nativeDevice->newIOCommandQueue(descriptor.get(), &error))};
+		if (not created) [[unlikely]] {
+			CE_CORE_WARN("MetalUploadQueue: No MTL::IOCommandQueue ({}): textures will not load from files",
+					error ? error->localizedDescription()->utf8String() : "no reason given");
+			return {};
+		}
+
+		created->setLabel(NS::String::string("UploadIoQueue", NS::UTF8StringEncoding));
+		return created;
+	}()};
+
+	return queue;
+}
+
+}
 
 MetalUploadQueue::MetalUploadQueue(MTL::Device* nativeDevice): _nativeDevice(nativeDevice) {
 	if (not _nativeDevice) [[unlikely]] {
@@ -49,6 +89,18 @@ MetalUploadQueue::MetalUploadQueue(MTL::Device* nativeDevice): _nativeDevice(nat
 	// What a GPU capture shows, which is how the uploads are told apart from the frames there
 	_nativeCommandQueue->setLabel(NS::String::string("UploadQueue", NS::UTF8StringEncoding));
 	_nativeTimeline->setLabel(NS::String::string("UploadTimeline", NS::UTF8StringEncoding));
+
+	// The process's one I/O queue, and an event of this queue's own: the I/O half of each batch signals it. Without
+	// either, file uploads are off and everything else works as before
+	_nativeIoCommandQueue = GetIoCommandQueue(_nativeDevice);
+	_nativeTimeline = NS::TransferPtr(_nativeDevice->newSharedEvent());
+	if (not _nativeIoCommandQueue or not _nativeIoTimeline) [[unlikely]] {
+		_nativeIoCommandQueue.reset();
+		_nativeIoTimeline.reset();
+		return;
+	}
+
+	_nativeIoTimeline->setLabel(NS::String::string("UploadIoTimeline", NS::UTF8StringEncoding));
 }
 
 MetalUploadQueue::~MetalUploadQueue() {
@@ -79,31 +131,9 @@ TextureUpload MetalUploadQueue::UploadTexture(const TextureDescriptor& descripto
 
 	// The command buffer, the encoders and the descriptor's strings come back autoreleased, and an upload is usually
 	// made from a coroutine resumed outside any frame's pool: this one releases them when the function returns
-	const auto autoreleasePool = NS::TransferPtr(NS::AutoreleasePool::alloc()->init());
+	const Native::NsAutoreleasePool autoreleasePool;
 
-	// Private: the GPU's own memory, which the CPU cannot map. It is what lets the driver lay the texels out - and
-	// compress them - the way the GPU samples fastest, which a shared texture the CPU writes row by row never gets
-	const auto textureDescriptor = NS::TransferPtr(MTL::TextureDescriptor::alloc()->init());
-	textureDescriptor->setWidth(descriptor.width);
-	textureDescriptor->setHeight(descriptor.height);
-	textureDescriptor->setPixelFormat(ToMetal(descriptor.format));
-	textureDescriptor->setUsage(ToMetal(descriptor.usage));
-	textureDescriptor->setTextureType(MTL::TextureType2D);
-	textureDescriptor->setMipmapLevelCount(descriptor.mipLevelCount);
-	textureDescriptor->setStorageMode(MTL::StorageModePrivate);
-
-	auto nativeTexture = NS::TransferPtr(_nativeDevice->newTexture(textureDescriptor.get()));
-	if (not nativeTexture) [[unlikely]] {
-		const auto error = std::format("MetalUploadQueue::UploadTexture: Could not allocate a {}x{} texture!", descriptor.width, descriptor.height);
-		CE_CORE_ERROR(error);
-		throw std::runtime_error(error);
-	}
-
-	if (not descriptor.debugName.empty()) {
-		// NS::String::string reads up to a NUL, which a string_view does not promise: copy it into one that does
-		const std::string label{descriptor.debugName};
-		nativeTexture->setLabel(NS::String::string(label.c_str(), NS::UTF8StringEncoding));
-	}
+	auto nativeTexture = _CreatePrivateTexture(descriptor);
 
 	// The staging buffer: memory both sides reach, which the blit reads from - every level the descriptor brings, in
 	// one buffer. newBuffer copies the texels before it returns, so the caller's span is free again from here on.
@@ -151,7 +181,92 @@ TextureUpload MetalUploadQueue::UploadTexture(const TextureDescriptor& descripto
 	};
 }
 
+TextureUpload MetalUploadQueue::UploadTextureFromFile(const TextureDescriptor& descriptor, const TextureFileSource& source) {
+	assert(_nativeCommandQueue and "MetalUploadQueue: The queue was moved from, or never built!");
+
+	if (not SupportsFileUploads()) [[unlikely]] {
+		constexpr auto error = "MetalUploadQueue::UploadTextureFromFile: This queue has no MTL::IOCommandQueue!";
+		CE_CORE_ERROR(error);
+		throw std::runtime_error(error);
+	}
+
+	if (not source.IsValidFor(descriptor)) [[unlikely]] {
+		const auto error = std::format("MetalUploadQueue::UploadTextureFromFile: {} levels of '{}' cannot make a {}x{} {} texture of {} levels!",
+			source.levels.size(), source.virtualPath, descriptor.width, descriptor.height, descriptor.format, descriptor.mipLevelCount);
+		CE_CORE_ERROR(error);
+		throw std::runtime_error(error);
+	}
+
+	// Metal opens the file itself: it needs the operating system's path, the one case ToNativePath exists for
+	const auto nativePath = IO::FileSystem::ToNativePath(source.virtualPath);
+	if (not nativePath) [[unlikely]] {
+		const auto error = std::format("MetalUploadQueue::UploadTextureFromFile: Cannot resolve '{}' ({})", source.virtualPath, nativePath.error());
+		CE_CORE_ERROR(error);
+		throw std::runtime_error(error);
+	}
+
+	// Every level has to be inside the file. The GPU does not check it: a load past the end completes as if nothing were
+	// wrong, and the texture keeps whatever its memory held. A stat is cheap, and the only moment to say so is now
+	std::error_code sizeError;
+	const u64 fileSize = std::filesystem::file_size(*nativePath, sizeError);
+	const bool levelsInside = not sizeError and std::ranges::all_of(
+		source.levels,
+		[fileSize](const TextureFileLevel& level)
+			{ return level.offset <= fileSize and level.size <= fileSize - level.offset; }
+	);
+	if (not levelsInside) [[unlikely]] {
+		const auto error = sizeError
+			? std::format("MetalUploadQueue::UploadTextureFromFile: Cannot open '{}' ({})", source.virtualPath, sizeError.message())
+			: std::format("MetalUploadQueue::UploadTextureFromFile: '{}' is {} bytes, shorter than its levels!", source.virtualPath, fileSize);
+		CE_CORE_ERROR(error);
+		throw std::runtime_error(error);
+	}
+
+	const Native::NsAutoreleasePool autoreleasePool;
+
+	const auto url = NS::URL::fileURLWithPath(NS::String::string(nativePath->c_str(), NS::UTF8StringEncoding));
+	NS::Error* fileError = nullptr;
+	auto file = NS::TransferPtr(_nativeDevice->newIOFileHandle(url, &fileError));
+	if (not file) [[unlikely]] {
+		const auto error = std::format("MetalUploadQueue::UploadTextureFromFile: Cannot open '{}' ({})", source.virtualPath,
+			fileError ? fileError->localizedDescription()->utf8String() : "no reason given");
+		CE_CORE_ERROR(error);
+		throw std::runtime_error(error);
+	}
+
+	auto nativeTexture = _CreatePrivateTexture(descriptor);
+
+	// One load per level, straight from where the file keeps it: rows of blocks, as tightly packed as UploadTexture's
+	// staging buffer, so the same row and image sizes describe them. The loads of one buffer run side by side
+	MTL::IOCommandBuffer* const ioCommandBuffer = _GetIoBatchCommandBuffer();
+	for (u32 level = 0; level < descriptor.mipLevelCount; ++level) {
+		const u32 levelWidth = GetMipLevelExtent(descriptor.width, level);
+		const u32 levelHeight = GetMipLevelExtent(descriptor.height, level);
+
+		ioCommandBuffer->loadTexture(nativeTexture.get(), 0, level, MTL::Size::Make(levelWidth, levelHeight, 1),
+			GetRowByteSize(levelWidth, descriptor.format), GetImageByteSize(levelWidth, levelHeight, descriptor.format),
+			MTL::Origin::Make(0, 0, 0), file.get(), source.levels[level].offset
+		);
+	}
+
+	_nativeIoBatchFiles.push_back(std::move(file));
+
+	return {
+		.texture = std::make_shared<MetalTexture>(std::move(nativeTexture), descriptor),
+		.ticket = {
+			.value = _batchValue,
+		},
+	};
+}
+
+
 void MetalUploadQueue::Submit() {
+	// A batch of file loads alone opens its command buffer here, in _SubmitIoBatch, and Metal hands it back
+	// autoreleased: Submit runs in the frame's pool, but also from the destructor and from tests, outside any
+	const Native::NsAutoreleasePool autoreleasePool;
+
+	_SubmitIoBatch();
+
 	if (not _nativeBatchCommandBuffer)
 		return;
 
@@ -170,6 +285,65 @@ bool MetalUploadQueue::IsComplete(const UploadTicket ticket) const {
 	return ticket.value <= reached;
 }
 
+NS::SharedPtr<MTL::Texture> MetalUploadQueue::_CreatePrivateTexture(const TextureDescriptor& descriptor) const {
+	// Private: the GPU's own memory, which the CPU cannot map. It is what lets the driver lay the texels out - and
+	// compress them - the way the GPU samples fastest, which a shared texture the CPU writes row by row never gets
+	const auto textureDescriptor = NS::TransferPtr(MTL::TextureDescriptor::alloc()->init());
+	textureDescriptor->setWidth(descriptor.width);
+	textureDescriptor->setHeight(descriptor.height);
+	textureDescriptor->setPixelFormat(ToMetal(descriptor.format));
+	textureDescriptor->setUsage(ToMetal(descriptor.usage));
+	textureDescriptor->setTextureType(MTL::TextureType2D);
+	textureDescriptor->setMipmapLevelCount(descriptor.mipLevelCount);
+	textureDescriptor->setStorageMode(MTL::StorageModePrivate);
+
+	auto nativeTexture = NS::TransferPtr(_nativeDevice->newTexture(textureDescriptor.get()));
+	if (not nativeTexture) [[unlikely]] {
+		const auto error = std::format("MetalUploadQueue::_CreatePrivateTexture: Could not allocate a {}x{} texture!", descriptor.width, descriptor.height);
+		CE_CORE_ERROR(error);
+		throw std::runtime_error(error);
+	}
+
+	if (not descriptor.debugName.empty()) {
+		// NS::String::string reads up to a NUL, which a string_view does not promise: copy it into one that does
+		const std::string label{descriptor.debugName};
+		nativeTexture->setLabel(NS::String::string(label.c_str(), NS::UTF8StringEncoding));
+	}
+
+	return nativeTexture;
+}
+
+void MetalUploadQueue::_SubmitIoBatch() {
+	if (not _nativeIoBatchCommandBuffer)
+		return;
+
+	// The handler runs on a thread of Metal's once the loads are over, and keeps the files open until then. A buffer that
+	// fails - a read error of the disk, a cancellation - stops before its signal, and the batch's command buffer would
+	// wait for it forever, the whole queue behind it: the handler signals the event from the CPU instead, after saying
+	// why. The texture of such a batch holds what its memory held
+	_nativeIoBatchCommandBuffer->addCompletedHandler(
+		[files = std::move(_nativeIoBatchFiles), timeline = _nativeIoTimeline, value = _batchValue]
+		(MTL::IOCommandBuffer* buffer) {
+			if (buffer->status() == MTL::IOStatusComplete)
+				return;
+
+			const NS::Error* error = buffer->error();
+			CE_CORE_ERROR("MetalUploadQueue::_SubmitIoBatch: A texture could not be loaded from its file ({})", error ? error->localizedDescription()->utf8String() : "no reason given");
+			if (timeline->signaledValue() < value)
+				timeline->setSignaledValue(value);
+		}
+	);
+	_nativeIoBatchFiles.clear();
+
+	// The I/O half of the batch signals its own event, and the batch's command buffer waits for it before its signal of
+	// the timeline: the ticket is complete only once both halves are
+	_nativeIoBatchCommandBuffer->signalEvent(_nativeIoTimeline.get(), _batchValue);
+	_nativeIoBatchCommandBuffer->commit();
+	_nativeIoBatchCommandBuffer.reset();
+
+	_GetBatchCommandBuffer()->encodeWait(_nativeIoTimeline.get(), _batchValue);
+}
+
 MTL::CommandBuffer* MetalUploadQueue::_GetBatchCommandBuffer() {
 	if (_nativeBatchCommandBuffer)
 		return _nativeBatchCommandBuffer.get();
@@ -185,6 +359,21 @@ MTL::CommandBuffer* MetalUploadQueue::_GetBatchCommandBuffer() {
 
 	_nativeBatchCommandBuffer->setLabel(NS::String::string("UploadBatch", NS::UTF8StringEncoding));
 	return _nativeBatchCommandBuffer.get();
+}
+
+MTL::IOCommandBuffer* MetalUploadQueue::_GetIoBatchCommandBuffer() {
+	if (_nativeIoBatchCommandBuffer)
+		return _nativeIoBatchCommandBuffer.get();
+
+	_nativeIoBatchCommandBuffer = NS::RetainPtr(_nativeIoCommandQueue->commandBuffer());
+	if (not _nativeIoBatchCommandBuffer) [[unlikely]] {
+		constexpr auto error = "MetalUploadQueue::_GetIoBatchCommandBuffer: The I/O queue handed back no command buffer!";
+		CE_CORE_ERROR(error);
+		throw std::runtime_error(error);
+	}
+
+	_nativeIoBatchCommandBuffer->setLabel(NS::String::string("UploadIoBatch", NS::UTF8StringEncoding));
+	return _nativeIoBatchCommandBuffer.get();
 }
 
 }

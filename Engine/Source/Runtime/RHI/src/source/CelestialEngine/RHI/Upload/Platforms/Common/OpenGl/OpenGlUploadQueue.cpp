@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-12
 //
 
 #include "CelestialEngine/RHI/Upload/Platforms/Common/OpenGl/OpenGlUploadQueue.hpp"
@@ -30,6 +30,14 @@ TextureUpload OpenGlUploadQueue::UploadTexture(const TextureDescriptor& descript
 		.texture = std::make_shared<OpenGlTexture>(descriptor),
 		.ticket = {}
 	};
+}
+
+TextureUpload OpenGlUploadQueue::UploadTextureFromFile(const TextureDescriptor&, const TextureFileSource&) {
+	// A caller that asked SupportsFileUploads first never gets here: reading the file and calling UploadTexture is its
+	// job, since it is the one that knows the file's format
+	constexpr auto error = "OpenGlUploadQueue::UploadTextureFromFile: OpenGL cannot load a texture from a file!";
+	CE_CORE_ERROR(error);
+	throw std::runtime_error(error);
 }
 
 }

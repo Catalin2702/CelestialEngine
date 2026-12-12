@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-12
 //
 
 #pragma once
@@ -12,10 +12,13 @@
 #ifndef CE_RHI_UPLOAD_I_UPLOADQUEUE_HPP
 #define CE_RHI_UPLOAD_I_UPLOADQUEUE_HPP
 
+#include "CelestialEngine/RHI/Texture/I_Texture.hpp"
 #include "CelestialEngine/Types/Types.hpp"
 
 #include <compare>
 #include <memory>
+#include <span>
+#include <string_view>
 
 
 namespace CE::RHI {
@@ -54,6 +57,57 @@ struct TextureUpload {
 };
 
 /**
+ * @struct TextureFileLevel
+ * @brief Where one mip level of a texture sits in a file: its first byte and its length
+ */
+struct TextureFileLevel {
+	u64 offset = 0;
+	u64 size = 0;
+};
+
+/**
+ * @struct TextureFileSource
+ * @brief A file that already holds a texture's levels in the GPU's format, and where each of them is
+ * @details What a GPU-ready texture file becomes once its header has been read: the RHI knows no file format, so it is
+ *			told where the bytes are rather than how to find them
+ */
+struct TextureFileSource {
+	/// The file, as IO::FileSystem names it. Borrowed for the duration of the call only
+	std::string_view virtualPath;
+	/// One per mip level, level 0 first. Borrowed for the duration of the call only
+	std::span<const TextureFileLevel> levels;
+
+	/**
+	 * @brief True when the file's levels are exactly the ones the descriptor asks for, and nothing else is asked
+	 * @param descriptor The texture the levels are loaded into
+	 * @return bool True for a 2D texture whose every level - mipSource InitialData, no initialData of its own - comes
+	 *			from the file at the size GetImageByteSize gives it, and which nothing renders into when it is block
+	 *			compressed
+	 */
+	[[nodiscard]] bool IsValidFor(const TextureDescriptor& descriptor) const {
+		if (descriptor.width == 0 or descriptor.height == 0 or not descriptor.initialData.empty() or
+				descriptor.mipSource != MipSource::InitialData or descriptor.mipLevelCount < 1 or
+				descriptor.mipLevelCount > GetFullMipLevelCount(descriptor.width, descriptor.height) or
+				levels.size() != descriptor.mipLevelCount
+			)
+			return false;
+
+		if (Types::IsBlockCompressed(descriptor.format) and Types::HasAnyFlags(descriptor.usage, Types::TextureUsage::RenderTarget))
+			return false;
+
+		for (u32 level = 0; level < descriptor.mipLevelCount; ++level) {
+			const u32 levelWidth = GetMipLevelExtent(descriptor.width, level);
+			// ReSharper disable once CppTooWideScopeInitStatement
+			const u32 levelHeight = GetMipLevelExtent(descriptor.height, level);
+			if (levels[level].size != GetImageByteSize(levelWidth, levelHeight, descriptor.format))
+				return false;
+		}
+
+		return true;
+	}
+};
+
+/**
  * @class I_UploadQueue
  * @brief Moves texels from the CPU into textures only the GPU can read, without the caller waiting for the copy
  * @details Owned by the device and reached through I_GraphicDevice::GetUploadQueue. An upload is recorded at once and
@@ -80,11 +134,32 @@ public:
 	[[nodiscard]] virtual TextureUpload UploadTexture(const TextureDescriptor& descriptor) = 0;
 
 	/**
+	 * @brief Whether this queue can load a texture straight from a file, with UploadTextureFromFile
+	 * @return bool True when the GPU reads the file itself; false when the texels have to go through the CPU
+	 * @details Asked before choosing the file to read: a GPU-ready file is worth opening only when nothing has to be
+	 *			done to its texels, and only this queue knows whether the backend has a way to do that
+	 */
+	[[nodiscard]] virtual bool SupportsFileUploads() const = 0;
+
+	/**
+	 * @brief Creates a texture and records the load of its levels from a file into it, without the CPU touching them
+	 * @param descriptor The texture, without initial data: mipSource InitialData, every level from the file
+	 * @param source The file and where each level sits in it, as TextureFileSource::IsValidFor accepts them
+	 * @return TextureUpload The texture, and the ticket to wait for before sampling it - the same timeline as UploadTexture
+	 * @details Throws std::runtime_error when the queue has no file uploads (SupportsFileUploads), for a source that
+	 *			does not match the descriptor, and for a file that cannot be opened or ends before its last level. The
+	 *			file is read by the GPU after the call returns, so it must stay where it is until the ticket completes
+	 */
+	[[nodiscard]] virtual TextureUpload UploadTextureFromFile(const TextureDescriptor& descriptor, const TextureFileSource& source) = 0;
+
+public:
+	/**
 	 * @brief Sends every upload recorded since the last Submit to the GPU, as one batch
 	 * @details Cheap when nothing was recorded: there is no empty batch to send
 	 */
 	virtual void Submit() = 0;
 
+public:
 	/**
 	 * @brief Whether the GPU has finished the upload a ticket was handed out for, and every one before it
 	 * @param ticket A ticket from UploadTexture

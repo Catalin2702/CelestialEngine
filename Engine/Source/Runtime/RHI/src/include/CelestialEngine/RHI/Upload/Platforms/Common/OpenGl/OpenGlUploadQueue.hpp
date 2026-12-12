@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-12
 //
 
 #pragma once
@@ -36,10 +36,24 @@ public:
 	[[nodiscard]] TextureUpload UploadTexture(const TextureDescriptor& descriptor) override;
 
 	/**
+	 * @brief False: OpenGL has no way for the GPU to read a file, every texel goes through glTexImage2D
+	 * @return bool False
+	 */
+	[[nodiscard]] bool SupportsFileUploads() const override { return false; }
+
+	/**
+	 * @brief Refuses: see SupportsFileUploads. Throws std::runtime_error
+	 * @return TextureUpload Never returns
+	 */
+	[[nodiscard]] TextureUpload UploadTextureFromFile(const TextureDescriptor&, const TextureFileSource&) override;
+
+public:
+	/**
 	 * @brief Nothing to send: every upload went to the driver when it was made
 	 */
 	void Submit() override {}
 
+public:
 	/**
 	 * @brief Always true: see the class comment
 	 * @return bool True
