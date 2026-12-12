@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-22
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-11
+# Updated: 2026-12-12
 #
 
 cmake_minimum_required(VERSION 4.1)
@@ -45,7 +45,7 @@ endif()
 # inside project(), and the selection decides which optional ones (glad, GLFW) it has to install at all
 include("${CMAKE_CURRENT_LIST_DIR}/Engine/CMake/CERenderBackends.cmake")
 
-project(CelestialEngine LANGUAGES CXX VERSION 0.5.10)
+project(CelestialEngine LANGUAGES CXX VERSION 0.6.0)
 
 enable_testing()
 

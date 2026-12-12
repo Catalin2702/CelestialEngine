@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-02-15
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-11
+# Updated: 2026-12-12
 #
 
 cmake_minimum_required(VERSION 4.1)
@@ -13,7 +13,7 @@ cmake_minimum_required(VERSION 4.1)
 # included here too for a project that only adds this directory. The include guard makes the second inclusion free
 include("${CMAKE_CURRENT_LIST_DIR}/CMake/CelestialEngineMacros.cmake")
 
-project(CE_Engine LANGUAGES CXX VERSION 0.5.10)
+project(CE_Engine LANGUAGES CXX VERSION 0.6.0)
 
 set(HEADERS
 	Source/Launch/src/include/CelestialEngine/CelestialEngine.hpp
