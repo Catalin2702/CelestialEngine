@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-12
 //
 
 #include "CelestialEngine/Core/Render/Renderer/ForwardRenderer.hpp"
@@ -13,6 +13,7 @@
 #include "CelestialEngine/Tools/Tools.hpp"
 
 #include <cassert>
+#include <exception>
 #include <span>
 #include <stdexcept>
 
@@ -283,8 +284,8 @@ void ForwardRenderer::_Composite() {
 	using namespace Types;
 
 	// Nothing is checked here on purpose. The scene target is what BeginFrame refuses to open a frame without, the
-	// composite resources are what the constructor refuses to exist without, and EndFrame has already returned if no
-	// frame is open - so by this point all three are guaranteed
+	// composite pipeline is what the constructor refuses to exist without, and EndFrame has already returned if no frame is open - so by this point all three are
+	// guaranteed
 	const auto [width, height] = _swapchain->GetSize();
 
 	RHI::RenderPassDescriptor descriptor{};
@@ -392,12 +393,12 @@ void ForwardRenderer::_CreateCompositeResources() {
 	_compositePipeline = _graphicDevice->CreatePipelineState(pipelineDescriptor);
 
 	// Fatal, and deliberately so: the composite is the only pass that writes the back buffer, so a renderer without it
-	// cannot put a single frame on screen. There is no degraded mode to fall back to, and failing here reports it once,
-	// at startup, where it can be acted on
-	if (not _compositePipeline or not _compositeVertexBuffer or not _compositeIndexBuffer) [[unlikely]] {
-		constexpr auto error = "ForwardRenderer::_CreateCompositeResources: The composite pipeline could not be built!";
+	// cannot put a single frame on screen. The one missing resource with nothing to fall back to: main() catches this,
+	// logs it as critical - the level every configuration keeps - and exits. Which shader is missing is logged already
+	if (not _compositePipeline) [[unlikely]] {
+		constexpr auto error{"ForwardRenderer::_CreateCompositeResources: The composite pipeline could not be built!"};
 		CE_CORE_ERROR(error);
-		throw std::runtime_error(error);
+		throw std::runtime_error{error};
 	}
 }
 

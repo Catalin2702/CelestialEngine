@@ -215,7 +215,9 @@ CE::Async::Task SandboxLayer::_LoadLogo() {
 				.virtualPath = readyPath,
 				.levels = layout->levels
 			};
-			_logoUpload = graphicDevice.GetUploadQueue().UploadTextureFromFile({
+			// A good head does not promise a whole file: nothing comes back when the levels run past its end or it cannot be
+			// opened, the reason logged by the queue, and the UASTC file below takes over
+			if (auto upload = graphicDevice.GetUploadQueue().UploadTextureFromFile({
 				.width = layout->width,
 				.height = layout->height,
 				.mipLevelCount = layout->mipLevelCount,
@@ -223,10 +225,12 @@ CE::Async::Task SandboxLayer::_LoadLogo() {
 				.format = layout->format,
 				.usage = Types::TextureUsage::ShaderRead,
 				.debugName = "Logo.ktx2",
-			}, source);
+			}, source)) {
+				_logoUpload = std::move(*upload);
 
-			CE_INFO("SandboxLayer::_LoadLogo: The logo is {}, loaded by the GPU from {} with its {} levels", layout->format, readyPath, layout->mipLevelCount);
-			co_return;
+				CE_INFO("SandboxLayer::_LoadLogo: The logo is {}, loaded by the GPU from {} with its {} levels", layout->format, readyPath, layout->mipLevelCount);
+				co_return;
+			}
 		}
 
 		CE_INFO("SandboxLayer::_LoadLogo: No usable {} copy ({}): transcoding the UASTC file", *readyFormat, readyPath);

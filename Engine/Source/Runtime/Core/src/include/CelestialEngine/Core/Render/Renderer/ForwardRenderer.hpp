@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-12
 //
 
 #pragma once
@@ -204,9 +204,9 @@ private:
 
 	/**
 	 * @brief Builds the composite pipeline and its quad
-	 * @details Called from the constructor, and throws std::runtime_error if it cannot finish. The composite is the
-	 *			only pass that writes the back buffer, so a renderer that has none cannot present anything: there is no
-	 *			degraded mode worth keeping, and a failure here is reported once at startup rather than once per frame
+	 * @details Called from the constructor, and throws std::runtime_error when the pipeline is null - its shaders missing
+	 *			from the package. The composite is the only pass that writes the back buffer, so there is no degraded mode
+	 *			worth keeping: the reason is logged and the application exits at startup, through main()
 	 */
 	void _CreateCompositeResources();
 

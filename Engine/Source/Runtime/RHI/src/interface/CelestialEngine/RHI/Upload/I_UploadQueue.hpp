@@ -17,6 +17,7 @@
 
 #include <compare>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string_view>
 
@@ -145,12 +146,14 @@ public:
 	 * @brief Creates a texture and records the load of its levels from a file into it, without the CPU touching them
 	 * @param descriptor The texture, without initial data: mipSource InitialData, every level from the file
 	 * @param source The file and where each level sits in it, as TextureFileSource::IsValidFor accepts them
-	 * @return TextureUpload The texture, and the ticket to wait for before sampling it - the same timeline as UploadTexture
-	 * @details Throws std::runtime_error when the queue has no file uploads (SupportsFileUploads), for a source that
-	 *			does not match the descriptor, and for a file that cannot be opened or ends before its last level. The
-	 *			file is read by the GPU after the call returns, so it must stay where it is until the ticket completes
+	 * @return std::optional<TextureUpload> The texture, and the ticket to wait for before sampling it - the same timeline
+	 *			as UploadTexture; nothing - logged - when the file cannot be opened or ends before its last level
+	 * @details A missing or damaged file is the disk's doing, so it is an answer and not an exception: the caller falls
+	 *			back to another file or goes without. Throws std::runtime_error only for a caller's mistake: a queue with
+	 *			no file uploads (SupportsFileUploads), or a source that does not match the descriptor. The file is read by
+	 *			the GPU after the call returns, so it must stay where it is until the ticket completes
 	 */
-	[[nodiscard]] virtual TextureUpload UploadTextureFromFile(const TextureDescriptor& descriptor, const TextureFileSource& source) = 0;
+	[[nodiscard]] virtual std::optional<TextureUpload> UploadTextureFromFile(const TextureDescriptor& descriptor, const TextureFileSource& source) = 0;
 
 public:
 	/**

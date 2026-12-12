@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-12
 //
 
 #pragma once
@@ -38,9 +38,9 @@ public:
 	 * @details Resolving the name is done here rather than by the caller: `<name>.glsl` among the shaders the
 	 *			packaging shipped. The entry point is not asked for at all - GLSL always enters at main.
 	 *
-	 *			Throws std::runtime_error when the stage is one OpenGL does not have, when the name is empty, when
-	 *			there is no such file or it is empty, or when compilation fails - the compiler logs the GLSL info log
-	 *			before rethrowing
+	 *			A file that is missing, empty or does not compile is logged - with the GLSL info log - and leaves the module
+	 *			invalid (IsValid). Throws std::runtime_error only for a caller's mistake: a stage OpenGL does not have, or
+	 *			an empty name
 	 */
 	explicit OpenGlShaderModule(const ShaderModuleDescriptor& descriptor);
 

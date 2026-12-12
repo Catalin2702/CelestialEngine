@@ -661,15 +661,16 @@ TEST_F(MetalUploadQueueTest, UploadTextureFromFile_LoadsEveryLevelFromItsOffset)
 	WriteFile("Chain.astc.ktx2", file);
 
 	const auto upload = queue->UploadTextureFromFile(MakeAstcFileDescriptor(8, 8, 4), {.virtualPath = "metaltest://Chain.astc.ktx2", .levels = levels});
-	EXPECT_FALSE(queue->IsComplete(upload.ticket));
+	ASSERT_TRUE(upload.has_value());
+	EXPECT_FALSE(queue->IsComplete(upload->ticket));
 	queue->Submit();
-	ASSERT_TRUE(WaitFor(upload.ticket));
+	ASSERT_TRUE(WaitFor(upload->ticket));
 
-	EXPECT_EQ(upload.texture->GetFormat(), PixelFormat::ASTC4x4RGBAUnormSrgb);
-	EXPECT_EQ(ReadBack(*upload.texture, 0), std::vector(chain.begin(), chain.begin() + 64));
-	EXPECT_EQ(ReadBack(*upload.texture, 1), std::vector(chain.begin() + 64, chain.begin() + 80));
-	EXPECT_EQ(ReadBack(*upload.texture, 2), std::vector(chain.begin() + 80, chain.begin() + 96));
-	EXPECT_EQ(ReadBack(*upload.texture, 3), std::vector(chain.begin() + 96, chain.end()));
+	EXPECT_EQ(upload->texture->GetFormat(), PixelFormat::ASTC4x4RGBAUnormSrgb);
+	EXPECT_EQ(ReadBack(*upload->texture, 0), std::vector(chain.begin(), chain.begin() + 64));
+	EXPECT_EQ(ReadBack(*upload->texture, 1), std::vector(chain.begin() + 64, chain.begin() + 80));
+	EXPECT_EQ(ReadBack(*upload->texture, 2), std::vector(chain.begin() + 80, chain.begin() + 96));
+	EXPECT_EQ(ReadBack(*upload->texture, 3), std::vector(chain.begin() + 96, chain.end()));
 }
 
 /**
@@ -683,12 +684,13 @@ TEST_F(MetalUploadQueueTest, UploadTextureFromFile_SharesTheBatchOfUploadTexture
 	const auto texels = MakeTexels(4);
 
 	const auto fromFile = queue->UploadTextureFromFile(MakeAstcFileDescriptor(4, 4, 1), {.virtualPath = "metaltest://Block.astc.ktx2", .levels = levels});
+	ASSERT_TRUE(fromFile.has_value());
 	const auto fromMemory = queue->UploadTexture(MakeDescriptor(4, 4, texels));
-	EXPECT_EQ(fromFile.ticket, fromMemory.ticket);
+	EXPECT_EQ(fromFile->ticket, fromMemory.ticket);
 
 	queue->Submit();
-	ASSERT_TRUE(WaitFor(fromFile.ticket));
-	EXPECT_EQ(ReadBack(*fromFile.texture, 0), blocks);
+	ASSERT_TRUE(WaitFor(fromFile->ticket));
+	EXPECT_EQ(ReadBack(*fromFile->texture, 0), blocks);
 	EXPECT_EQ(ReadBack(*fromMemory.texture, 0), texels);
 }
 
@@ -702,22 +704,23 @@ TEST_F(MetalUploadQueueTest, UploadTextureFromFile_AloneInItsBatch_Completes) {
 	const std::array levels{TextureFileLevel{.offset = 0, .size = 16}};
 
 	const auto upload = queue->UploadTextureFromFile(MakeAstcFileDescriptor(4, 4, 1), {.virtualPath = "metaltest://Alone.astc.ktx2", .levels = levels});
+	ASSERT_TRUE(upload.has_value());
 	queue->Submit();
 
-	EXPECT_TRUE(WaitFor(upload.ticket));
+	EXPECT_TRUE(WaitFor(upload->ticket));
 }
 
 /**
- * @brief Test that a file shorter than its levels is refused before anything is recorded, and the queue goes on
+ * @brief Test that a file shorter than its levels gives nothing, before anything is recorded, and the queue goes on
  * @details Metal does not check it: a load past the end of a file completes as if nothing were wrong, the texture
  *			left with whatever its memory held. The queue compares the levels with the file's size instead
  */
-TEST_F(MetalUploadQueueTest, UploadTextureFromFile_FileCutShort_Throws) {
+TEST_F(MetalUploadQueueTest, UploadTextureFromFile_FileCutShort_IsNothing) {
 	WriteFile("Short.astc.ktx2", MakeBlocks(40)); // the 8x8 chain needs 112 bytes from offset 0
 	const std::vector<TextureFileLevel> levels{{.offset = 0, .size = 64}, {.offset = 64, .size = 16}, {.offset = 80, .size = 16}, {.offset = 96, .size = 16}};
 
-	EXPECT_THROW(static_cast<void>(queue->UploadTextureFromFile(MakeAstcFileDescriptor(8, 8, 4),
-		{.virtualPath = "metaltest://Short.astc.ktx2", .levels = levels})), std::runtime_error);
+	EXPECT_FALSE(queue->UploadTextureFromFile(MakeAstcFileDescriptor(8, 8, 4),
+		{.virtualPath = "metaltest://Short.astc.ktx2", .levels = levels}).has_value());
 
 	const auto texels = MakeTexels(4);
 	const auto next = queue->UploadTexture(MakeDescriptor(4, 4, texels));
@@ -737,13 +740,13 @@ TEST_F(MetalUploadQueueTest, UploadTextureFromFile_InvalidSource_Throws) {
 }
 
 /**
- * @brief Test that a file that does not exist is refused when the queue opens it
+ * @brief Test that a file that does not exist is an answer, not an exception: the caller falls back to another
  */
-TEST_F(MetalUploadQueueTest, UploadTextureFromFile_MissingFile_Throws) {
+TEST_F(MetalUploadQueueTest, UploadTextureFromFile_MissingFile_IsNothing) {
 	const std::array levels{TextureFileLevel{.offset = 0, .size = 16}};
 
-	EXPECT_THROW(static_cast<void>(queue->UploadTextureFromFile(MakeAstcFileDescriptor(4, 4, 1),
-		{.virtualPath = "metaltest://Missing.astc.ktx2", .levels = levels})), std::runtime_error);
+	EXPECT_FALSE(queue->UploadTextureFromFile(MakeAstcFileDescriptor(4, 4, 1),
+		{.virtualPath = "metaltest://Missing.astc.ktx2", .levels = levels}).has_value());
 }
 
 /**
@@ -755,9 +758,10 @@ TEST_F(MetalUploadQueueTest, Destructor_WaitsForTheFileLoads) {
 	const std::array levels{TextureFileLevel{.offset = 0, .size = 16}};
 
 	const auto upload = queue->UploadTextureFromFile(MakeAstcFileDescriptor(4, 4, 1), {.virtualPath = "metaltest://Block.astc.ktx2", .levels = levels});
+	ASSERT_TRUE(upload.has_value());
 	queue.reset();
 
-	EXPECT_EQ(ReadBack(*upload.texture, 0), blocks);
+	EXPECT_EQ(ReadBack(*upload->texture, 0), blocks);
 }
 
 /**
@@ -773,8 +777,9 @@ TEST_F(MetalUploadQueueTest, UploadTextureFromFile_ManyQueues_AllComplete) {
 	for (u32 i{0}; i < 20; ++i) {
 		queue = std::make_unique<MetalUploadQueue>(device.get());
 		const auto upload{queue->UploadTextureFromFile(MakeAstcFileDescriptor(4, 4, 1), {.virtualPath = "metaltest://Block.astc.ktx2", .levels = levels})};
+		ASSERT_TRUE(upload.has_value());
 		queue->Submit();
-		ASSERT_TRUE(WaitFor(upload.ticket)) << "queue " << i;
-		EXPECT_EQ(ReadBack(*upload.texture, 0), blocks) << "queue " << i;
+		ASSERT_TRUE(WaitFor(upload->ticket)) << "queue " << i;
+		EXPECT_EQ(ReadBack(*upload->texture, 0), blocks) << "queue " << i;
 	}
 }

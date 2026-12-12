@@ -32,7 +32,7 @@ TextureUpload OpenGlUploadQueue::UploadTexture(const TextureDescriptor& descript
 	};
 }
 
-TextureUpload OpenGlUploadQueue::UploadTextureFromFile(const TextureDescriptor&, const TextureFileSource&) {
+std::optional<TextureUpload> OpenGlUploadQueue::UploadTextureFromFile(const TextureDescriptor&, const TextureFileSource&) {
 	// A caller that asked SupportsFileUploads first never gets here: reading the file and calling UploadTexture is its
 	// job, since it is the one that knows the file's format
 	constexpr auto error = "OpenGlUploadQueue::UploadTextureFromFile: OpenGL cannot load a texture from a file!";

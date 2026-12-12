@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-12
 //
 
 #pragma once
@@ -50,7 +50,8 @@ public:
 
 	/**
 	 * @brief Checks whether the module holds a usable backend object
-	 * @details False on a moved-from module; a construction failure throws rather than returning an invalid module
+	 * @details False on a moved-from module, and on one whose shader is missing or does not compile (logged).
+	 *			I_GraphicDevice::CreateShaderModule never hands out such a module: it returns null
 	 */
 	[[nodiscard]] virtual bool IsValid() const = 0;
 

@@ -85,7 +85,7 @@ public:
 	/**
 	 * @brief Not used by these tests
 	 */
-	[[nodiscard]] RHI::TextureUpload UploadTextureFromFile(const RHI::TextureDescriptor&, const RHI::TextureFileSource&) override { throw std::logic_error("unused"); }
+	[[nodiscard]] std::optional<RHI::TextureUpload> UploadTextureFromFile(const RHI::TextureDescriptor&, const RHI::TextureFileSource&) override { throw std::logic_error("unused"); }
 
 	/**
 	 * @brief Not used by these tests

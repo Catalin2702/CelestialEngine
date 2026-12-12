@@ -35,6 +35,14 @@ set(SOURCES
 	# Shader: what the compiled shaders declare against the slots and layouts of the C++ side
 	src/RHI/Shader/ShaderReflectionTests.cpp
 
+	# Shader, missing: what each backend answers when the package holds no shaders
+	$<$<BOOL:${CE_RENDER_OPENGL}>:
+		src/RHI/Shader/Platforms/Common/OpenGl/OpenGlMissingShaderTests.cpp
+	>
+	$<$<BOOL:${CE_RENDER_METAL}>:
+		src/RHI/Shader/Platforms/Mac/Metal/MetalMissingShaderTests.cpp
+	>
+
 	# Texture
 	src/RHI/Texture/SamplerDescriptorTests.cpp
 	src/RHI/Texture/TextureDescriptorTests.cpp

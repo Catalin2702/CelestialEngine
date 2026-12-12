@@ -48,14 +48,14 @@ must already be in the texture's format, uncompressed by anything else, and the 
 `MipSource::InitialData` (`TextureFileSource::IsValidFor`).
 
 - Ask `SupportsFileUploads()` first: true on Metal, false on OpenGL, where the call throws.
-- It returns the same `TextureUpload`: file and memory uploads made between two `Submit`s share one ticket.
+- It returns the same `TextureUpload`, in a `std::optional`: file and memory uploads made between two `Submit`s share one ticket.
 - **Metal** records the loads on a `MTL::IOCommandBuffer`. `Submit` commits it first; it signals an event of its own, which
   the batch's command buffer waits for before signalling the timeline. A load that fails on the disk is logged and
   signalled from the CPU, so the queue never hangs; the texture then holds undefined texels.
 - There is **one `MTL::IOCommandQueue` per process** (a local `static` in `MetalUploadQueue.cpp`): Metal does not give
   back an I/O queue that has done work, and after about fifteen of them the next ones never run their commands.
-- A file that is missing, or shorter than its levels, **throws** `std::runtime_error`: Metal itself would complete a load
-  past the end as if nothing were wrong. In an `Async::Task`, where an exception terminates the program, catch it.
+- A file that is missing, or shorter than its levels, gives `std::nullopt`, the reason logged: fall back to another file.
+  The length is checked by the queue, since Metal itself would complete a load past the end as if nothing were wrong.
 
 On Metal a texture created with initial data (`MetalTexture` with no command queue, `replaceRegion`) is
 `StorageModeShared`: Apple Silicon has unified memory, so the CPU writes the bytes the GPU samples and there is no
@@ -78,6 +78,10 @@ BC3 only.
 
 ## Usage rules
 
+- **A missing or damaged resource is never an exception.** A texture file gives `std::nullopt`, a shader that is missing
+  or does not compile a null module, a pipeline with a null shader a null pipeline; the reason is logged where it is
+  found. Exceptions are left to a caller's mistake (a descriptor that cannot work) and to a device that refuses a command
+  queue or memory.
 - Backend code is guarded by `CE_RENDER_OPENGL` / `CE_RENDER_METAL` and lives in `Platforms/`; no backend is named
   outside it.
 - Conversions to a backend live here, never in `CE_Types`.

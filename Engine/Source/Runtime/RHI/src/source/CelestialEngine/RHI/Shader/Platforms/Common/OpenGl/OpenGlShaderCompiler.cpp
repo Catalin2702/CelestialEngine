@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-05-07
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-02
+// Updated: 2026-12-12
 //
 
 #include "CelestialEngine/RHI/Shader/Platforms/Common/OpenGl/OpenGlShaderCompiler.hpp"
@@ -37,7 +37,7 @@ u32 OpenGlShaderCompiler::Compile(const char* shader, const Types::ShaderType ty
 		if (maxLength <= 0) [[unlikely]] {
 			CE_CORE_ERROR("OpenGlShaderCompiler::Compile: Failed to compile shader: No info log available");
 			glDeleteShader(shaderId);
-			throw std::runtime_error("OpenGlShaderCompiler::Compile: Failed to compile shader: No info log available");
+			return 0;
 		}
 
 		std::vector<char> infoLog(maxLength);
@@ -48,7 +48,7 @@ u32 OpenGlShaderCompiler::Compile(const char* shader, const Types::ShaderType ty
 
 		CE_CORE_ERROR("OpenGlShaderCompiler::Compile: Failed to compile shader: {0}", infoLog.data());
 
-		throw std::runtime_error("OpenGlShaderCompiler::Compile: Failed to compile shader");
+		return 0;
 	}
 
 	return shaderId;

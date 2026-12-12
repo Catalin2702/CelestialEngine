@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-05-31
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-12
 //
 
 #include "CelestialEngine/RHI/Shader/Platforms/Mac/Metal/MetalShaderLibrary.hpp"
@@ -13,7 +13,6 @@
 
 #include <Metal/Metal.hpp>
 
-#include <format>
 #include <ranges>
 
 
@@ -29,7 +28,7 @@ constexpr auto DefaultLibraryPath = "engine://Shaders/Metal/Main.metallib";
  * @details Through the file system, like every other shipped file, rather than through NSBundle: the mount already
  *			knows where the packaging put the engine's files, and it was made absolute at startup, so launching from an IDE
  *			or a debugger with another working directory changes nothing. An unresolvable path comes back empty rather
- *			than guessed at: _LoadLibrary then fails and reports it, which is the message worth reading
+ *			than guessed at, and _LoadLibrary then loads nothing
  */
 std::string ResolveDefaultMetalLibraryPath() {
 	const auto path = IO::FileSystem::ToNativePath(DefaultLibraryPath);
@@ -46,11 +45,6 @@ std::string ResolveDefaultMetalLibraryPath() {
 MetalShaderLibrary::MetalShaderLibrary(MTL::Device* device, const std::string& path):
 	_device(NS::RetainPtr(device)), _path(path.empty() ? ResolveDefaultMetalLibraryPath() : path) {
 	_LoadLibrary();
-
-	if (not IsValid()) [[unlikely]] {
-		CE_CORE_ERROR("MetalShaderLibrary::MetalShaderLibrary: Failed to load default shader library from device.");
-		throw std::runtime_error("Failed to load default shader library from device.");
-	}
 }
 
 MetalShaderLibrary::MetalShaderLibrary(MetalShaderLibrary&& other) noexcept:
@@ -117,13 +111,16 @@ bool MetalShaderLibrary::IsValid() const {
 }
 
 void MetalShaderLibrary::_LoadLibrary() {
+	// Already reported by ResolveDefaultMetalLibraryPath
+	if (_path.empty()) [[unlikely]]
+		return;
+
 	auto* const url = NS::URL::fileURLWithPath(NS::String::string(_path.c_str(), NS::UTF8StringEncoding));
 	NS::Error* error = nullptr;
 	auto* const library = _device->newLibrary(url, &error);
 	if (not library) [[unlikely]] {
-		const auto errorMessage = std::format("MetalShaderLibrary::_LoadLibrary: Failed to load Metal shader library from path: {}. Error: {}", _path, error ? error->localizedDescription()->utf8String() : "Unknown error");
-		CE_CORE_ERROR(errorMessage);
-		throw std::runtime_error(errorMessage);
+		CE_CORE_ERROR("MetalShaderLibrary::_LoadLibrary: Failed to load Metal shader library from path: {}. Error: {}", _path, error ? error->localizedDescription()->utf8String() : "Unknown error");
+		return;
 	}
 	_library = NS::RetainPtr(library);
 
@@ -136,9 +133,7 @@ void MetalShaderLibrary::_LoadLibrary() {
 			_functions[functionNameStr] = function;
 		}
 		else {
-			const auto errorMessage = std::format("MetalShaderLibrary::_LoadLibrary: Failed to load shader function '{}' from library.", functionNameStr);
-			CE_CORE_ERROR(errorMessage);
-			throw std::runtime_error(errorMessage);
+			CE_CORE_ERROR("MetalShaderLibrary::_LoadLibrary: Failed to load shader function '{}' from library.", functionNameStr);
 		}
 	}
 }

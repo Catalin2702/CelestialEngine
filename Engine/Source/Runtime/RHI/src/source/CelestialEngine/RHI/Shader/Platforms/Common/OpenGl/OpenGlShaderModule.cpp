@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-12
 //
 
 #include "CelestialEngine/RHI/Shader/Platforms/Common/OpenGl/OpenGlShaderModule.hpp"
@@ -60,20 +60,18 @@ OpenGlShaderModule::OpenGlShaderModule(const ShaderModuleDescriptor& descriptor)
 		throw std::runtime_error(message);
 	}
 
-	// A missing file is the same class of failure as a missing artifact on a backend that compiles ahead of time: the
-	// packaging is broken, and a module that cannot be built is reported the way this constructor reports everything
+	// A missing file is the same class of failure as a missing artifact on a backend that compiles ahead of time: logged,
+	// and the module stays without a shader
 	const auto path = ResolveSourcePath(name);
 	const auto source = IO::FileSystem::ReadText(path);
 	if (not source) [[unlikely]] {
-		const auto error = std::format("OpenGlShaderModule::OpenGlShaderModule: Cannot read the GLSL of module '{}' from '{}' ({})", name, path, source.error());
-		CE_CORE_ERROR(error);
-		throw std::runtime_error(error);
+		CE_CORE_ERROR("OpenGlShaderModule::OpenGlShaderModule: Cannot read the GLSL of module '{}' from '{}' ({})", name, path, source.error());
+		return;
 	}
 
 	if (source->empty()) [[unlikely]] {
-		const auto message = std::format("OpenGlShaderModule: the GLSL file of module '{}' is empty.", name);
-		CE_CORE_ERROR(message);
-		throw std::runtime_error(message);
+		CE_CORE_ERROR("OpenGlShaderModule: the GLSL file of module '{}' is empty.", name);
+		return;
 	}
 
 	_shaderId = OpenGlShaderCompiler::Compile(source->c_str(), descriptor.stage);

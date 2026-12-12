@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-12
 //
 
 #pragma once
@@ -45,8 +45,8 @@ public:
 	 * @details Resolving the name is done here rather than by the caller: it becomes `<name>Main` in the language's
 	 *			own casing, and nothing is compiled - the .metallib was built ahead of time.
 	 *
-	 *			Throws std::runtime_error when the stage is one Metal does not have, when the name is empty, or when
-	 *			the library holds no function under the resolved name
+	 *			A library that holds no function under the resolved name is logged and leaves the module invalid (IsValid).
+	 *			Throws std::runtime_error only for a caller's mistake: a stage Metal does not have, or an empty name
 	 */
 	MetalShaderModule(const MetalShaderLibrary& library, const ShaderModuleDescriptor& descriptor);
 

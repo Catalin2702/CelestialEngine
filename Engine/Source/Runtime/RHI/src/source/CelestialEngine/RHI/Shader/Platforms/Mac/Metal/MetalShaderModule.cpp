@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-12
 //
 
 #include "CelestialEngine/RHI/Shader/Platforms/Mac/Metal/MetalShaderModule.hpp"
@@ -62,9 +62,8 @@ MetalShaderModule::MetalShaderModule(const MetalShaderLibrary& library, const Sh
 
 	auto* const function = library.GetShaderFunction(_entryPoint);
 	if (not function) [[unlikely]] {
-		const auto message = std::format("MetalShaderModule: module '{}' resolves to '{}', and the shader library holds no function under that name.", name, _entryPoint);
-		CE_CORE_ERROR(message);
-		throw std::runtime_error(message);
+		CE_CORE_ERROR("MetalShaderModule: module '{}' resolves to '{}', and the shader library holds no function under that name.", name, _entryPoint);
+		return;
 	}
 
 	// The library hands out non-owning pointers and releases them in its own destructor; retaining decouples the two

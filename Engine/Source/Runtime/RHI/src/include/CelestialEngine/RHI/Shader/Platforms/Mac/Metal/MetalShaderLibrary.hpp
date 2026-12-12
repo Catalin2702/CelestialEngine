@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-05-31
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-12
 //
 
 #pragma once
@@ -52,6 +52,8 @@ public:
 	 * @brief Constructor - loads the shader library
 	 * @param device Metal device the library is created on (retained)
 	 * @param path Optional explicit path to the .metallib; empty resolves the bundled Shaders/Metal/Main.metallib
+	 * @details A file that is missing or is no Metal library is logged and leaves this one empty: IsValid is false and
+	 *			no function is found in it
 	 */
 	explicit MetalShaderLibrary(MTL::Device* device, const std::string& path = "");
 
@@ -107,13 +109,14 @@ public:
 	[[nodiscard]] const MTL::Library* GetLibrary() const { return _library.get(); }
 
 	/**
-	 * @brief Checks whether the library was loaded successfully and contains at least one function
+	 * @brief Checks whether the library was loaded
+	 * @return bool False on a default-built or moved-from library, and on one whose file could not be loaded
 	 */
 	[[nodiscard]] bool IsValid() const;
 
 private:
 	/**
-	 * @brief Loads the .metallib from disk and caches its functions
+	 * @brief Loads the .metallib from disk and caches its functions; what cannot be loaded is logged and left out
 	 */
 	void _LoadLibrary();
 

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-12
 //
 
 #pragma once
@@ -57,6 +57,8 @@ public:
 public:
 	/**
 	 * @brief Produces one shader stage from the engine's name for it
+	 * @param descriptor The stage and the engine's name for the shader
+	 * @return std::shared_ptr<I_ShaderModule> The module; null - logged - when the shader is missing or does not compile
 	 * @details Compiles it or looks it up, whichever the backend needs, and finds the artifact itself - which is why
 	 *			the descriptor carries a name and not a source or a path. Shared, so the same module can back several
 	 *			pipelines without paying for the compile again
@@ -65,7 +67,8 @@ public:
 	/**
 	 * @brief Creates a pipeline state
 	 * @param descriptor The shaders, vertex layout, blending and depth state
-	 * @return std::shared_ptr<I_PipelineState> The pipeline
+	 * @return std::shared_ptr<I_PipelineState> The pipeline; null - logged - when a shader is null, so the answer of a
+	 *			CreateShaderModule that failed can be passed on unchecked and only the pipeline has to be looked at
 	 */
 	[[nodiscard]] virtual std::shared_ptr<I_PipelineState> CreatePipelineState(const PipelineDescriptor& descriptor) = 0;
 	/**

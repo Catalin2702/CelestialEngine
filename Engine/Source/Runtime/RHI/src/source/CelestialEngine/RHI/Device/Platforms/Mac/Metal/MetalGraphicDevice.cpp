@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-11
+// Updated: 2026-12-12
 //
 
 #include "CelestialEngine/RHI/Buffer/Platforms/Mac/Metal/MetalBuffer.hpp"
@@ -61,7 +61,7 @@ MetalGraphicDevice::MetalGraphicDevice() {
 		frameConstantBuffer->setLabel(NS::String::string("FrameConstants", NS::UTF8StringEncoding));
 	}
 
-	// Throws on its own if the bundled Main.metallib is missing or unreadable
+	// Left empty, and logged, if the bundled Main.metallib is missing or unreadable: every CreateShaderModule answers null
 	_shaderLibrary = MetalShaderLibrary(_nativeDevice.get());
 
 	_uploadQueue = MetalUploadQueue(_nativeDevice.get());
@@ -89,10 +89,20 @@ std::shared_ptr<I_ShaderModule> MetalGraphicDevice::CreateShaderModule(const Sha
 	// A lookup, not a compiled: the .metallib was built by CMake, so the module turns the descriptor's name into the
 	// entry point that implements it. The OpenGL device does the opposite with the same descriptor - which is the
 	// point of the descriptor carrying neither
-	return std::make_shared<MetalShaderModule>(_shaderLibrary, descriptor);
+	// The module has logged why when it is not valid: the caller only has to know there is none
+	auto shaderModule{std::make_shared<MetalShaderModule>(_shaderLibrary, descriptor)};
+	if (not shaderModule->IsValid()) [[unlikely]]
+		return nullptr;
+
+	return shaderModule;
 }
 
 std::shared_ptr<I_PipelineState> MetalGraphicDevice::CreatePipelineState(const PipelineDescriptor& descriptor) {
+	if (not descriptor.HasShaders()) [[unlikely]] {
+		CE_CORE_ERROR("MetalGraphicDevice::CreatePipelineState: A shader is missing, so there is no pipeline to build");
+		return nullptr;
+	}
+
 	return std::make_shared<MetalPipelineState>(_nativeDevice.get(), descriptor);
 }
 

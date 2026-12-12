@@ -464,9 +464,9 @@ public:
 
 	/**
 	 * @brief Unreachable: SupportsFileUploads says no
-	 * @return TextureUpload Never returns
+	 * @return std::optional<TextureUpload> Never returns
 	 */
-	[[nodiscard]] TextureUpload UploadTextureFromFile(const TextureDescriptor&, const TextureFileSource&) override {
+	[[nodiscard]] std::optional<TextureUpload> UploadTextureFromFile(const TextureDescriptor&, const TextureFileSource&) override {
 		throw std::logic_error("FakeUploadQueue has no file uploads");
 	}
 
@@ -791,8 +791,8 @@ TEST_F(ForwardRendererTest, Construction_AsksForTheCompositeShadersByName) {
 
 /**
  * @brief Test that a renderer that cannot composite refuses to exist
- * @details The composite is the only pass that writes the back buffer, so there is no degraded mode to fall back to.
- *			Failing in the constructor reports it once, at startup, instead of once per frame forever
+ * @details What a package without the composite's shaders gives. The composite is the only pass that writes the back
+ *			buffer, so there is nothing to fall back to: the application logs it and exits at startup
  */
 TEST_F(ForwardRendererTest, Construction_ThrowsWhenTheCompositePipelineCannotBeBuilt) {
 	recorder.failPipelineCreation = true;

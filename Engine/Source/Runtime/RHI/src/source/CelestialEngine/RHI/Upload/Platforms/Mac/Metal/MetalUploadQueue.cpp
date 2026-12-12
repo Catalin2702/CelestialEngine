@@ -181,7 +181,7 @@ TextureUpload MetalUploadQueue::UploadTexture(const TextureDescriptor& descripto
 	};
 }
 
-TextureUpload MetalUploadQueue::UploadTextureFromFile(const TextureDescriptor& descriptor, const TextureFileSource& source) {
+std::optional<TextureUpload> MetalUploadQueue::UploadTextureFromFile(const TextureDescriptor& descriptor, const TextureFileSource& source) {
 	assert(_nativeCommandQueue and "MetalUploadQueue: The queue was moved from, or never built!");
 
 	if (not SupportsFileUploads()) [[unlikely]] {
@@ -200,9 +200,8 @@ TextureUpload MetalUploadQueue::UploadTextureFromFile(const TextureDescriptor& d
 	// Metal opens the file itself: it needs the operating system's path, the one case ToNativePath exists for
 	const auto nativePath = IO::FileSystem::ToNativePath(source.virtualPath);
 	if (not nativePath) [[unlikely]] {
-		const auto error = std::format("MetalUploadQueue::UploadTextureFromFile: Cannot resolve '{}' ({})", source.virtualPath, nativePath.error());
-		CE_CORE_ERROR(error);
-		throw std::runtime_error(error);
+		CE_CORE_ERROR("MetalUploadQueue::UploadTextureFromFile: Cannot resolve '{}' ({})", source.virtualPath, nativePath.error());
+		return std::nullopt;
 	}
 
 	// Every level has to be inside the file. The GPU does not check it: a load past the end completes as if nothing were
@@ -219,7 +218,7 @@ TextureUpload MetalUploadQueue::UploadTextureFromFile(const TextureDescriptor& d
 			? std::format("MetalUploadQueue::UploadTextureFromFile: Cannot open '{}' ({})", source.virtualPath, sizeError.message())
 			: std::format("MetalUploadQueue::UploadTextureFromFile: '{}' is {} bytes, shorter than its levels!", source.virtualPath, fileSize);
 		CE_CORE_ERROR(error);
-		throw std::runtime_error(error);
+		return std::nullopt;
 	}
 
 	const Native::NsAutoreleasePool autoreleasePool;
@@ -228,10 +227,9 @@ TextureUpload MetalUploadQueue::UploadTextureFromFile(const TextureDescriptor& d
 	NS::Error* fileError = nullptr;
 	auto file = NS::TransferPtr(_nativeDevice->newIOFileHandle(url, &fileError));
 	if (not file) [[unlikely]] {
-		const auto error = std::format("MetalUploadQueue::UploadTextureFromFile: Cannot open '{}' ({})", source.virtualPath,
+		CE_CORE_ERROR("MetalUploadQueue::UploadTextureFromFile: Cannot open '{}' ({})", source.virtualPath,
 			fileError ? fileError->localizedDescription()->utf8String() : "no reason given");
-		CE_CORE_ERROR(error);
-		throw std::runtime_error(error);
+		return std::nullopt;
 	}
 
 	auto nativeTexture = _CreatePrivateTexture(descriptor);
@@ -251,7 +249,7 @@ TextureUpload MetalUploadQueue::UploadTextureFromFile(const TextureDescriptor& d
 
 	_nativeIoBatchFiles.push_back(std::move(file));
 
-	return {
+	return TextureUpload{
 		.texture = std::make_shared<MetalTexture>(std::move(nativeTexture), descriptor),
 		.ticket = {
 			.value = _batchValue,

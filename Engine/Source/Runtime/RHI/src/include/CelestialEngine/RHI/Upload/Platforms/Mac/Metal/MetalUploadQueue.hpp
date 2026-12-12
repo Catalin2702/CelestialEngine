@@ -100,9 +100,10 @@ public:
 	 * @brief Allocates a private texture and records a load of each level from the file into it, on the I/O queue
 	 * @param descriptor The texture, without initial data
 	 * @param source The file and its levels
-	 * @return TextureUpload The texture and the ticket of the open batch
+	 * @return std::optional<TextureUpload> The texture and the ticket of the open batch; nothing when the file is missing,
+	 *			cannot be opened or is shorter than its levels
 	 */
-	[[nodiscard]] TextureUpload UploadTextureFromFile(const TextureDescriptor& descriptor, const TextureFileSource& source) override;
+	[[nodiscard]] std::optional<TextureUpload> UploadTextureFromFile(const TextureDescriptor& descriptor, const TextureFileSource& source) override;
 
 public:
 	/**

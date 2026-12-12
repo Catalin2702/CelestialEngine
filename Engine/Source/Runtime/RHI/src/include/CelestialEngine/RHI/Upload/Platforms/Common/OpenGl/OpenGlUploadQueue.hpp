@@ -43,9 +43,9 @@ public:
 
 	/**
 	 * @brief Refuses: see SupportsFileUploads. Throws std::runtime_error
-	 * @return TextureUpload Never returns
+	 * @return std::optional<TextureUpload> Never returns
 	 */
-	[[nodiscard]] TextureUpload UploadTextureFromFile(const TextureDescriptor&, const TextureFileSource&) override;
+	[[nodiscard]] std::optional<TextureUpload> UploadTextureFromFile(const TextureDescriptor&, const TextureFileSource&) override;
 
 public:
 	/**

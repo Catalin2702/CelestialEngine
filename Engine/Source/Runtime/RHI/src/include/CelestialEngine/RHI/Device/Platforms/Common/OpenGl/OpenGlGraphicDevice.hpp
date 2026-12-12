@@ -41,13 +41,13 @@ public:
 	/**
 	 * @brief Creates a shader module
 	 * @param descriptor The stage and the engine's name for the shader
-	 * @return std::shared_ptr<I_ShaderModule> The module; null when it does not compile
+	 * @return std::shared_ptr<I_ShaderModule> The module; null when its file is missing or does not compile
 	 */
 	[[nodiscard]] std::shared_ptr<I_ShaderModule> CreateShaderModule(const ShaderModuleDescriptor& descriptor) override;
 	/**
 	 * @brief Creates a pipeline state
 	 * @param descriptor The shaders, vertex layout, blending and depth state
-	 * @return std::shared_ptr<I_PipelineState> The pipeline; null when it cannot be built
+	 * @return std::shared_ptr<I_PipelineState> The pipeline; null when a shader is null
 	 */
 	[[nodiscard]] std::shared_ptr<I_PipelineState> CreatePipelineState(const PipelineDescriptor& descriptor) override;
 	/**

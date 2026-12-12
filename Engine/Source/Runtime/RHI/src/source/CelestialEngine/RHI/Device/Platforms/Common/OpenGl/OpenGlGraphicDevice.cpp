@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-11
+// Updated: 2026-12-12
 //
 
 #include "CelestialEngine/RHI/Device/Platforms/Common/OpenGl/OpenGlGraphicDevice.hpp"
@@ -103,10 +103,20 @@ OpenGlGraphicDevice::~OpenGlGraphicDevice() {
 }
 
 std::shared_ptr<I_ShaderModule> OpenGlGraphicDevice::CreateShaderModule(const ShaderModuleDescriptor& descriptor) {
-	return std::make_shared<OpenGlShaderModule>(descriptor);
+	// The module has logged why when it is not valid: the caller only has to know there is none
+	auto shaderModule{std::make_shared<OpenGlShaderModule>(descriptor)};
+	if (not shaderModule->IsValid()) [[unlikely]]
+		return nullptr;
+
+	return shaderModule;
 }
 
 std::shared_ptr<I_PipelineState> OpenGlGraphicDevice::CreatePipelineState(const PipelineDescriptor& descriptor) {
+	if (not descriptor.HasShaders()) [[unlikely]] {
+		CE_CORE_ERROR("OpenGlGraphicDevice::CreatePipelineState: A shader is missing, so there is no pipeline to build");
+		return nullptr;
+	}
+
 	return std::make_shared<OpenGlPipelineState>(descriptor);
 }
 

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-12
 //
 
 #pragma once
@@ -72,6 +72,12 @@ struct CE_RHI_API PipelineDescriptor {
 	DepthState depthState;
 	BlendState blendState;
 	RenderTargetFormats formats;
+
+	/**
+	 * @brief Whether both stages are there: a module is null when its shader could not be loaded
+	 * @return bool True when neither module is null
+	 */
+	[[nodiscard]] bool HasShaders() const { return vertexShader and fragmentShader; }
 };
 
 }
