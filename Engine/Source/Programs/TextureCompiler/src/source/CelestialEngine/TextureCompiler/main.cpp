@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-08
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-11
+// Updated: 2026-12-12
 //
 
 #include "CelestialEngine/TextureCompiler/Ktx2Writer.hpp"
@@ -77,10 +77,14 @@ std::optional<Arguments> ParseArguments(const std::span<char*> args) {
 		else if (option == "--color-space") {
 			if (const auto it = validColorSpaces.find(value); it != validColorSpaces.end())
 				arguments.colorSpace = it->second;
+			else
+				return std::nullopt;
 		}
 		else if (option == "--encoding") {
 			if (const auto it = validEncodings.find(value); it != validEncodings.end())
 				arguments.encoding = it->second;
+			else
+				return std::nullopt;
 		}
 		else
 			return std::nullopt;
