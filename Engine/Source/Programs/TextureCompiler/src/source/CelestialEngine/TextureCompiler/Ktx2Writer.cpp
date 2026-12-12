@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-08
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-11
+// Updated: 2026-12-12
 //
 
 #include "CelestialEngine/TextureCompiler/Ktx2Writer.hpp"
@@ -63,9 +63,6 @@ std::expected<void, std::string> EncodeUastc(ktxTexture2* texture) {
 
 	if (const auto result = ktxTexture2_CompressBasisEx(texture, &params); result != KTX_SUCCESS)
 		return std::unexpected(std::format("cannot encode the levels to UASTC ({})", ktxErrorString(result)));
-
-	if (const auto result = ktxTexture2_DeflateZstd(texture, ZstdLevel); result != KTX_SUCCESS)
-		return std::unexpected(std::format("cannot compress the levels with zstd ({})", ktxErrorString(result)));
 
 	return {};
 }
@@ -128,7 +125,7 @@ std::expected<void, std::string> WriteKtx2(const std::filesystem::path& path, co
 
 	// After the levels and before the metadata: the encoder replaces the levels and the data format descriptor, and
 	// reads and removes keys of its own (KTXswizzle); ours are added to the texture as it will be written
-	if (encoding == Encoding::Raw) {
+	if (encoding != Encoding::Raw) {
 		if (const auto encoded = EncodeUastc(texture.get()); not encoded)
 			return encoded;
 		if (const auto finished = FinishUastc(texture.get(), encoding); not finished)

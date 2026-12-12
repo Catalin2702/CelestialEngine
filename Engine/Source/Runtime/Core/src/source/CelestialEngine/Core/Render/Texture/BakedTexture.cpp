@@ -278,8 +278,8 @@ std::optional<BakedTextureLayout> BakedTextureLayout::Read(const std::span<const
 	// The index lists level 0 first, whatever order the levels are stored in: the file keeps the smallest first
 	layout.levels.reserve(layout.mipLevelCount);
 	for (u32 level = 0; level < layout.mipLevelCount; ++level) {
-		const std::size_t entry = HeadSize + level * LevelIndexEntrySize;
-		const RHI::TextureFileLevel fileLevel {
+		const std::size_t entry = HeaderSize + level * LevelIndexEntrySize;
+		const RHI::TextureFileLevel fileLevel{
 			.offset = ReadField<u64>(head, entry),
 			.size = ReadField<u64>(head, entry + sizeof(u64)),
 		};

@@ -93,7 +93,7 @@ MetalUploadQueue::MetalUploadQueue(MTL::Device* nativeDevice): _nativeDevice(nat
 	// The process's one I/O queue, and an event of this queue's own: the I/O half of each batch signals it. Without
 	// either, file uploads are off and everything else works as before
 	_nativeIoCommandQueue = GetIoCommandQueue(_nativeDevice);
-	_nativeTimeline = NS::TransferPtr(_nativeDevice->newSharedEvent());
+	_nativeIoTimeline = NS::TransferPtr(_nativeDevice->newSharedEvent());
 	if (not _nativeIoCommandQueue or not _nativeIoTimeline) [[unlikely]] {
 		_nativeIoCommandQueue.reset();
 		_nativeIoTimeline.reset();

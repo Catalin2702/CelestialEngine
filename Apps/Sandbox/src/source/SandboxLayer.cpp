@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-09
+// Updated: 2026-12-12
 //
 
 #include "SandboxLayer.hpp"
@@ -194,8 +194,43 @@ void SandboxLayer::_CreateTexturedQuad(CE::RHI::I_GraphicDevice& graphicDevice) 
 CE::Async::Task SandboxLayer::_LoadLogo() {
 	using namespace CE;
 
-	// Baked from Apps/Sandbox/Content/Textures/Logo.png by CONTENT in this directory's CMakeLists.txt, as UASTC
+	// Baked from Apps/Sandbox/Content/Textures/Logo.png by CONTENT in this directory's CMakeLists.txt, as UASTC, and
+	// once more as ASTC (TEXTURE_FORMATS)
 	auto path = IO::VirtualPath::Compose(IO::Mount::Resources, "Textures/Logo.ktx2");
+	auto& graphicDevice = _renderer.get().GetGraphicDevice();
+
+	// First choice: the copy already in a format this GPU samples, loaded by the GPU itself - ASTC on Metal. Only its
+	// head is read here, on the reader's threads; the levels go from the disk to the texture. A copy that is missing or
+	// unusable is not an error: the UASTC file below serves every device
+	if (const auto readyFormat = Core::BakedTexture::ChooseGpuReadyFormat(graphicDevice)) {
+		const auto readyPath = Core::BakedTexture::GetGpuReadyPath(path, *readyFormat);
+		const auto head = co_await _fileReader.get().DeferReadByteRange(readyPath, 0, Core::BakedTextureLayout::HeadSize, Async::JobPriority::Normal);
+
+		std::optional<Core::BakedTextureLayout> layout;
+		if (head)
+			layout = Core::BakedTextureLayout::Read(*head, readyPath);
+
+		if (layout and Types::WithoutSrgb(layout->format) == *readyFormat) {
+			const RHI::TextureFileSource source{
+				.virtualPath = readyPath,
+				.levels = layout->levels
+			};
+			_logoUpload = graphicDevice.GetUploadQueue().UploadTextureFromFile({
+				.width = layout->width,
+				.height = layout->height,
+				.mipLevelCount = layout->mipLevelCount,
+				.mipSource = RHI::MipSource::InitialData,
+				.format = layout->format,
+				.usage = Types::TextureUsage::ShaderRead,
+				.debugName = "Logo.ktx2",
+			}, source);
+
+			CE_INFO("SandboxLayer::_LoadLogo: The logo is {}, loaded by the GPU from {} with its {} levels", layout->format, readyPath, layout->mipLevelCount);
+			co_return;
+		}
+
+		CE_INFO("SandboxLayer::_LoadLogo: No usable {} copy ({}): transcoding the UASTC file", *readyFormat, readyPath);
+	}
 
 	// What the file becomes, asked here, on the main thread that owns the device: BC7 on Metal, BC3 on macOS's OpenGL.
 	// The worker gets the answer, not the device
@@ -223,7 +258,7 @@ CE::Async::Task SandboxLayer::_LoadLogo() {
 
 	// Sampled only: nothing renders into it, and saying so is what lets a backend skip render-target layouts. Every
 	// level comes from the file, so the GPU only copies: nothing is computed at load time
-	_logoUpload = _renderer.get().GetGraphicDevice().GetUploadQueue().UploadTexture({
+	_logoUpload = graphicDevice.GetUploadQueue().UploadTexture({
 		.width = bakedTexture->width,
 		.height = bakedTexture->height,
 		.mipLevelCount = bakedTexture->mipLevelCount,
