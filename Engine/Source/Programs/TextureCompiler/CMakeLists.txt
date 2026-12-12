@@ -4,12 +4,12 @@
 # Created by: Catalin Chirosca
 # Created: 2026-12-08
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-09
+# Updated: 2026-12-12
 #
 
 cmake_minimum_required(VERSION 4.1)
 
-project(CE_TextureCompiler LANGUAGES CXX VERSION 1.0.1)
+project(CE_TextureCompiler LANGUAGES CXX VERSION 1.1.0)
 
 # region Headers
 
