@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-18
+// Updated: 2026-12-19
 //
 
 #pragma once
@@ -25,6 +25,7 @@
 #endif
 
 #if CE_RENDER_METAL
+#include "CelestialEngine/RHI/Pipeline/Platforms/Mac/Metal/MetalPipelineCache.hpp"
 #include "CelestialEngine/RHI/Pipeline/Platforms/Mac/Metal/MetalPipelineState.hpp"
 #endif
 
