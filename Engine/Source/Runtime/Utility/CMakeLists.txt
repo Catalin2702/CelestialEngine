@@ -4,13 +4,16 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-21
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-06
+# Updated: 2026-12-18
 #
 
 set(HEADERS
 	# Delegate
 	src/include/CelestialEngine/Utility/Delegate/Delegate.hpp
 	src/include/CelestialEngine/Utility/Delegate/Dispatcher.hpp
+
+	# Hash
+	src/include/CelestialEngine/Utility/Hash/Fnv1a.hpp
 
 	# Manipulation
 	src/include/CelestialEngine/Utility/Manipulation/String.hpp
