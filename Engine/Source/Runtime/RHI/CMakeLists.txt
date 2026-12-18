@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-24
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-07
+# Updated: 2026-12-18
 #
 
 # The Render Hardware Interface: devices, buffers, textures, pipelines, shaders, command encoders and swapchains, with
@@ -21,6 +21,7 @@ set(BASE_HEADERS
 
 set(BUFFER_HEADERS
 	src/include/CelestialEngine/RHI/Buffer/Buffer.hpp
+
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
 		src/include/CelestialEngine/RHI/Buffer/Platforms/Common/OpenGl/OpenGlBuffer.hpp
 		src/include/CelestialEngine/RHI/Buffer/Platforms/Common/OpenGl/OpenGlVertexArray.hpp
@@ -35,6 +36,7 @@ set(COMMAND_HEADERS
 	src/include/CelestialEngine/RHI/Command/Command.hpp
 	src/include/CelestialEngine/RHI/Command/RenderPassDescriptor.hpp
 	src/include/CelestialEngine/RHI/Command/Viewport.hpp
+
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
 		src/include/CelestialEngine/RHI/Command/Platforms/Common/OpenGl/OpenGlCommandEncoder.hpp
 	>
@@ -56,6 +58,7 @@ set(CONVERSION_HEADERS
 
 set(DEVICE_HEADERS
 	src/include/CelestialEngine/RHI/Device/Device.hpp
+
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
 		src/include/CelestialEngine/RHI/Device/Platforms/Common/OpenGl/OpenGlGraphicDevice.hpp
 	>
@@ -66,13 +69,16 @@ set(DEVICE_HEADERS
 )
 
 set(PIPELINE_HEADERS
+	src/include/CelestialEngine/RHI/Pipeline/NullPipelineCache.hpp
 	src/include/CelestialEngine/RHI/Pipeline/Pipeline.hpp
 	src/include/CelestialEngine/RHI/Pipeline/PipelineDescriptor.hpp
+
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
 		src/include/CelestialEngine/RHI/Pipeline/Platforms/Common/OpenGl/OpenGlPipelineState.hpp
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
+		src/include/CelestialEngine/RHI/Pipeline/Platforms/Mac/Metal/MetalPipelineCache.hpp
 		src/include/CelestialEngine/RHI/Pipeline/Platforms/Mac/Metal/MetalPipelineState.hpp
 	>
 )
@@ -80,6 +86,7 @@ set(PIPELINE_HEADERS
 set(SHADER_HEADERS
 	src/include/CelestialEngine/RHI/Shader/Shader.hpp
 	src/include/CelestialEngine/RHI/Shader/ShaderModuleDescriptor.hpp
+
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
 		src/include/CelestialEngine/RHI/Shader/Platforms/Common/OpenGl/OpenGlShaderCompiler.hpp
 		src/include/CelestialEngine/RHI/Shader/Platforms/Common/OpenGl/OpenGlShaderModule.hpp
@@ -97,6 +104,7 @@ set(SURFACE_HEADERS
 
 set(SWAPCHAIN_HEADERS
 	src/include/CelestialEngine/RHI/Swapchain/Swapchain.hpp
+
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
 		src/include/CelestialEngine/RHI/Swapchain/Platforms/Common/OpenGl/OpenGlSwapchain.hpp
 	>
@@ -108,6 +116,7 @@ set(SWAPCHAIN_HEADERS
 
 set(TEXTURE_HEADERS
 	src/include/CelestialEngine/RHI/Texture/Texture.hpp
+
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
 		src/include/CelestialEngine/RHI/Texture/Platforms/Common/OpenGl/OpenGlSampler.hpp
 		src/include/CelestialEngine/RHI/Texture/Platforms/Common/OpenGl/OpenGlTexture.hpp
@@ -149,6 +158,7 @@ set(DEVICE_INTERFACES
 )
 
 set(PIPELINE_INTERFACES
+	src/interface/CelestialEngine/RHI/Pipeline/I_PipelineCache.hpp
 	src/interface/CelestialEngine/RHI/Pipeline/I_PipelineState.hpp
 )
 
@@ -158,6 +168,7 @@ set(SHADER_INTERFACES
 
 set(SURFACE_INTERFACES
 	src/interface/CelestialEngine/RHI/Surface/I_Surface.hpp
+
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
 		src/interface/CelestialEngine/RHI/Surface/Common/OpenGl/I_OpenGlSurface.hpp
 	>
@@ -186,6 +197,7 @@ set(UPLOAD_INTERFACES
 
 set(BUFFER_SOURCES
 	src/source/CelestialEngine/RHI/Buffer/Buffer.cpp
+
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
 		src/source/CelestialEngine/RHI/Buffer/Platforms/Common/OpenGl/OpenGlBuffer.cpp
 		src/source/CelestialEngine/RHI/Buffer/Platforms/Common/OpenGl/OpenGlVertexArray.cpp
@@ -218,6 +230,7 @@ set(CONVERSION_SOURCES
 
 set(DEVICE_SOURCES
 	src/source/CelestialEngine/RHI/Device/GraphicDeviceFactory.cpp
+
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
 		src/source/CelestialEngine/RHI/Device/Platforms/Common/OpenGl/OpenGlGraphicDevice.cpp
 	>
@@ -233,6 +246,7 @@ set(PIPELINE_SOURCES
 	>
 
 	$<$<BOOL:${CE_RENDER_METAL}>:
+		src/source/CelestialEngine/RHI/Pipeline/Platforms/Mac/Metal/MetalPipelineCache.cpp
 		src/source/CelestialEngine/RHI/Pipeline/Platforms/Mac/Metal/MetalPipelineState.cpp
 	>
 )
@@ -251,6 +265,7 @@ set(SHADER_SOURCES
 
 set(SWAPCHAIN_SOURCES
 	src/source/CelestialEngine/RHI/Swapchain/SwapchainFactory.cpp
+
 	$<$<BOOL:${CE_RENDER_OPENGL}>:
 		src/source/CelestialEngine/RHI/Swapchain/Platforms/Common/OpenGl/OpenGlSwapchain.cpp
 	>

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-11-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-07
+// Updated: 2026-12-18
 //
 
 #pragma once
@@ -14,7 +14,10 @@
 
 #include "CelestialEngine/Define/Config.hpp"
 
+#include "CelestialEngine/RHI/Pipeline/I_PipelineCache.hpp"
 #include "CelestialEngine/RHI/Pipeline/I_PipelineState.hpp"
+
+#include "CelestialEngine/RHI/Pipeline/NullPipelineCache.hpp"
 #include "CelestialEngine/RHI/Pipeline/PipelineDescriptor.hpp"
 
 #if CE_RENDER_OPENGL
