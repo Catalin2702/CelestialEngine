@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-29
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-12
+// Updated: 2026-12-19
 //
 
 #pragma once
@@ -41,6 +41,8 @@ struct SamplerDescriptor;
 class I_Sampler;
 
 class I_UploadQueue;
+
+class I_PipelineCache;
 
 class I_GraphicDevice {
 public:
@@ -116,6 +118,13 @@ public:
 	 *			Submit per frame sends them all
 	 */
 	[[nodiscard]] virtual I_UploadQueue& GetUploadQueue() = 0;
+
+	/**
+	 * @brief The cache CreatePipelineState takes compiled pipelines from, and adds the new ones to
+	 * @return I_PipelineCache& The device's cache: owned by the device, alive as long as it is
+	 * @details Asked for only to save it or to read its counts: the pipelines go through it on their own
+	 */
+	[[nodiscard]] virtual I_PipelineCache& GetPipelineCache() = 0;
 
 public:
 	/**

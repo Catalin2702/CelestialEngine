@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-12
+// Updated: 2026-12-19
 //
 
 #pragma once
@@ -14,8 +14,8 @@
 
 #include "CelestialEngine/RHI/Device/I_GraphicDevice.hpp"
 #include "CelestialEngine/RHI/Shader/Platforms/Mac/Metal/MetalShaderLibrary.hpp"
+#include "CelestialEngine/RHI/Pipeline/Platforms/Mac/Metal/MetalPipelineCache.hpp"
 #include "CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalSampler.hpp"
-#include "CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalTexture.hpp"
 #include "CelestialEngine/RHI/Upload/Platforms/Mac/Metal/MetalUploadQueue.hpp"
 #include "CelestialEngine/Define/DynamicLinker.hpp"
 #include "CelestialEngine/Types/Types.hpp"
@@ -165,6 +165,12 @@ public:
 	 */
 	[[nodiscard]] I_UploadQueue& GetUploadQueue() override { return _uploadQueue; }
 
+	/**
+	 * @brief The cache of compiled pipelines: MTL::BinaryArchives kept in cache://
+	 * @return I_PipelineCache& The device's MetalPipelineCache
+	 */
+	[[nodiscard]] I_PipelineCache& GetPipelineCache() override { return _pipelineCache; }
+
 public:
 	/**
 	 * @brief Clip space runs from 0 at the near plane to 1 at the far one here; the projection matrix has to be built
@@ -248,6 +254,9 @@ private:
 	NS::SharedPtr<MTL::Device> _nativeDevice;
 	NS::SharedPtr<MTL::CommandQueue> _nativeCommandQueue;
 	MetalShaderLibrary _shaderLibrary;
+
+	/// After the device it borrows, as the upload queue below
+	MetalPipelineCache _pipelineCache;
 
 	/// After the device it borrows, so it is destroyed - and has waited for its last batch - while the device is alive
 	MetalUploadQueue _uploadQueue;

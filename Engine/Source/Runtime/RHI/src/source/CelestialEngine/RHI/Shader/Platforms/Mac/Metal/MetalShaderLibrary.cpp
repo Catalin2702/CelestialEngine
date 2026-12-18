@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-05-31
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-12
+// Updated: 2026-12-19
 //
 
 #include "CelestialEngine/RHI/Shader/Platforms/Mac/Metal/MetalShaderLibrary.hpp"
@@ -20,9 +20,6 @@ namespace CE::RHI {
 
 namespace {
 
-/// The library the build links every .metal file into (Engine/Shaders), in the engine's own read-only mount
-constexpr auto DefaultLibraryPath = "engine://Shaders/Metal/Main.metallib";
-
 /**
  * @brief Resolves the bundled library to the native path Metal's loader opens itself
  * @details Through the file system, like every other shipped file, rather than through NSBundle: the mount already
@@ -31,9 +28,9 @@ constexpr auto DefaultLibraryPath = "engine://Shaders/Metal/Main.metallib";
  *			than guessed at, and _LoadLibrary then loads nothing
  */
 std::string ResolveDefaultMetalLibraryPath() {
-	const auto path = IO::FileSystem::ToNativePath(DefaultLibraryPath);
+	const auto path = IO::FileSystem::ToNativePath(MetalShaderLibrary::DEFAULT_PATH);
 	if (not path) [[unlikely]] {
-		CE_CORE_ERROR("ResolveDefaultMetalLibraryPath: Cannot resolve '{}' ({})", DefaultLibraryPath, path.error());
+		CE_CORE_ERROR("ResolveDefaultMetalLibraryPath: Cannot resolve '{}' ({})", MetalShaderLibrary::DEFAULT_PATH, path.error());
 		return {};
 	}
 
@@ -41,6 +38,8 @@ std::string ResolveDefaultMetalLibraryPath() {
 }
 
 }
+
+std::string MetalShaderLibrary::DEFAULT_PATH = IO::VirtualPath::Compose(IO::Mount::Engine, "Shaders/Metal/Main.metallib");
 
 MetalShaderLibrary::MetalShaderLibrary(MTL::Device* device, const std::string& path):
 	_device(NS::RetainPtr(device)), _path(path.empty() ? ResolveDefaultMetalLibraryPath() : path) {

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-08-30
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-12
+// Updated: 2026-12-19
 //
 
 #pragma once
@@ -14,6 +14,7 @@
 
 #include "CelestialEngine/RHI/Device/I_GraphicDevice.hpp"
 #include "CelestialEngine/RHI/Conversion/Platforms/Common/OpenGl/OpenGlConversion.hpp"
+#include "CelestialEngine/RHI/Pipeline/NullPipelineCache.hpp"
 #include "CelestialEngine/RHI/Upload/Platforms/Common/OpenGl/OpenGlUploadQueue.hpp"
 #include "CelestialEngine/Define/DynamicLinker.hpp"
 
@@ -93,6 +94,12 @@ public:
 	 */
 	[[nodiscard]] I_UploadQueue& GetUploadQueue() override { return _uploadQueue; }
 
+	/**
+	 * @brief A cache that keeps nothing: every program is linked at every run
+	 * @return I_PipelineCache& The device's NullPipelineCache
+	 */
+	[[nodiscard]] I_PipelineCache& GetPipelineCache() override { return _pipelineCache; }
+
 public:
 	/**
 	 * @brief Clip space runs from -1 at the near plane to 1 at the far one here; the projection matrix has to be built
@@ -112,6 +119,7 @@ private:
 	std::array<u32, OPENGL_UNIFORM_BUFFER_BINDINGS> _uniformBuffers{};
 
 	OpenGlUploadQueue _uploadQueue;
+	NullPipelineCache _pipelineCache;
 
 	u32 _frameBuffer = 0;
 

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-05-31
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-12
+// Updated: 2026-12-19
 //
 
 #pragma once
@@ -45,6 +45,10 @@ struct ShaderProgram {
  *			its entry-point name. Non-copyable and non-movable: it owns retained Metal objects
  */
 class CE_RHI_API MetalShaderLibrary {
+public:
+	/// The library the build links every .metal file into (Engine/Shaders), in the engine's own read-only mount
+	static std::string DEFAULT_PATH;
+
 public:
 	MetalShaderLibrary() = default;
 

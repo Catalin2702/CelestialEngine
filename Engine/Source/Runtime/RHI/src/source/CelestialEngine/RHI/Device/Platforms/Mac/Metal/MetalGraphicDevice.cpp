@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-12
+// Updated: 2026-12-19
 //
 
 #include "CelestialEngine/RHI/Buffer/Platforms/Mac/Metal/MetalBuffer.hpp"
@@ -14,18 +14,50 @@
 #include "CelestialEngine/RHI/Shader/Platforms/Mac/Metal/MetalShaderModule.hpp"
 #include "CelestialEngine/RHI/Pipeline/Platforms/Mac/Metal/MetalPipelineState.hpp"
 #include "CelestialEngine/RHI/Texture/Platforms/Mac/Metal/MetalTexture.hpp"
+#include "CelestialEngine/IO/FileSystem/FileSystem.hpp"
+#include "CelestialEngine/Native/Platforms/Apple/MetalCpp/Foundation/NsAutoreleasePool.hpp"
 #include "CelestialEngine/Tools/Tools.hpp"
 #include "CelestialEngine/Types/Types.hpp"
+#include "CelestialEngine/Utility/Hash/Fnv1a.hpp"
 
 #include <Metal/Metal.hpp>
 
 #include <cassert>
+#include <format>
+#include <string>
 #include <utility>
 
 #include "QuartzCore/CAMetalDrawable.hpp"
 
 
 namespace CE::RHI {
+
+namespace {
+
+
+/**
+ * @brief What the GPU code of a pipeline depends on besides the pipeline: the shaders, the GPU, and the compiler
+ * @param nativeDevice The device
+ * @return std::string The three in one line; empty when the shader library cannot be read, so there is nothing to cache
+ * @details The compiler is part of macOS, so the system's version and build stand for it. Written out rather than
+ *			hashed whole: opening the manifest says what changed
+ */
+std::string MakePipelineCacheKey(const MTL::Device* nativeDevice) {
+	// MetalShaderLibrary has already logged a library that is missing
+	const auto library = IO::FileSystem::ReadBytes(MetalShaderLibrary::DEFAULT_PATH);
+	if (not library) [[unlikely]]
+		return {};
+
+	const Native::NsAutoreleasePool autoreleasePool;
+
+	return std::format("shaders {:16x}, {}, macOS {}",
+		Utility::Fnv1a(*library),
+		nativeDevice->architecture()->name()->utf8String(),
+		NS::ProcessInfo::processInfo()->operatingSystemVersionString()->utf8String()
+	);
+}
+
+}
 
 MetalGraphicDevice::MetalGraphicDevice() {
 	_nativeDevice = NS::TransferPtr(MTL::CreateSystemDefaultDevice());
@@ -62,9 +94,11 @@ MetalGraphicDevice::MetalGraphicDevice() {
 	}
 
 	// Left empty, and logged, if the bundled Main.metallib is missing or unreadable: every CreateShaderModule answers null
-	_shaderLibrary = MetalShaderLibrary(_nativeDevice.get());
+	_shaderLibrary = MetalShaderLibrary{_nativeDevice.get()};
 
-	_uploadQueue = MetalUploadQueue(_nativeDevice.get());
+	_pipelineCache = MetalPipelineCache{_nativeDevice.get(), MakePipelineCacheKey(_nativeDevice.get())};
+
+	_uploadQueue = MetalUploadQueue{_nativeDevice.get()};
 }
 
 MetalGraphicDevice::~MetalGraphicDevice() {

@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-18
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-18
+// Updated: 2026-12-19
 //
 
 #pragma once
@@ -16,8 +16,6 @@
 
 #include <cstddef>
 #include <span>
-
-#include <assert.h>
 
 namespace CE::Utility {
 
