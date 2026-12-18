@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-04
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-19
 //
 
 #pragma once
@@ -26,6 +26,8 @@ class RenderPipelineState;
 }
 
 namespace CE::RHI {
+
+class MetalPipelineCache;
 
 /**
  * @class MetalPipelineState
@@ -50,13 +52,14 @@ public:
 	/**
 	 * @brief Compiles the descriptor into a Metal render pipeline state and a depth/stencil state
 	 * @param nativeDevice The device to compile on
+	 * @param pipelineCache Where the compiled pipeline is looked up first, and added when it was not there
 	 * @param descriptor The state to bake; its shader modules must be MetalShaderModule instances
 	 * @details Throws std::runtime_error when a stage is missing, is not a Metal module, carries the wrong stage,
 	 *			when a destination blend factor is one no API accepts, when an attribute type has no single vertex
 	 *			format, or when Metal rejects the pipeline - its error text is logged before rethrowing, and it is
 	 *			worth reading: it names the mismatched attachment format or vertex attribute outright
 	 */
-	MetalPipelineState(MTL::Device* nativeDevice, PipelineDescriptor descriptor);
+	MetalPipelineState(MTL::Device* nativeDevice, MetalPipelineCache& pipelineCache, PipelineDescriptor descriptor);
 
 	MetalPipelineState(const MetalPipelineState&) = delete;
 	MetalPipelineState(MetalPipelineState&&) noexcept = default;

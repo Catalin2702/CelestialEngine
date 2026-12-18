@@ -4,10 +4,11 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-04
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-19
 //
 
 #include "CelestialEngine/RHI/Pipeline/Platforms/Mac/Metal/MetalPipelineState.hpp"
+#include "CelestialEngine/RHI/Pipeline/Platforms/Mac/Metal/MetalPipelineCache.hpp"
 #include "CelestialEngine/RHI/Conversion/Platforms/Mac/Metal/MetalConversion.hpp"
 #include "CelestialEngine/RHI/Shader/Platforms/Mac/Metal/MetalShaderModule.hpp"
 #include "CelestialEngine/Tools/Tools.hpp"
@@ -116,7 +117,7 @@ void ConfigureColorAttachment(MTL::RenderPipelineColorAttachmentDescriptor* atta
 
 }
 
-MetalPipelineState::MetalPipelineState(MTL::Device* nativeDevice, PipelineDescriptor descriptor): _descriptor(std::move(descriptor)) {
+MetalPipelineState::MetalPipelineState(MTL::Device* nativeDevice, MetalPipelineCache& pipelineCache, PipelineDescriptor descriptor): _descriptor(std::move(descriptor)) {
 	if (not nativeDevice) [[unlikely]] {
 		constexpr auto error = "MetalPipelineState::MetalPipelineState: No device to compile the pipeline on!";
 		CE_CORE_ERROR(error);
@@ -163,8 +164,9 @@ MetalPipelineState::MetalPipelineState(MTL::Device* nativeDevice, PipelineDescri
 		}
 	}
 
+	// Last, with the descriptor complete: every field set above is part of what the cache looks the pipeline up by
 	NS::Error* errorPtr = nullptr;
-	_nativePipelineState = NS::TransferPtr(nativeDevice->newRenderPipelineState(pipelineDescriptor.get(), &errorPtr));
+	_nativePipelineState = pipelineCache.MakeRenderPipeline(pipelineDescriptor.get(), &errorPtr);
 	if (not _nativePipelineState) [[unlikely]] {
 		const auto error = std::format("MetalPipelineState::MetalPipelineState: The pipeline creation failed to compile. Error: {}", errorPtr ? errorPtr->localizedDescription()->utf8String() : "Unknown");
 		CE_CORE_ERROR(error);

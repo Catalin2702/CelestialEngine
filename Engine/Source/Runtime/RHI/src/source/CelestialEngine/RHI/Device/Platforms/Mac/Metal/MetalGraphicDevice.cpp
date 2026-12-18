@@ -137,7 +137,7 @@ std::shared_ptr<I_PipelineState> MetalGraphicDevice::CreatePipelineState(const P
 		return nullptr;
 	}
 
-	return std::make_shared<MetalPipelineState>(_nativeDevice.get(), descriptor);
+	return std::make_shared<MetalPipelineState>(_nativeDevice.get(), _pipelineCache, descriptor);
 }
 
 std::shared_ptr<I_IndexBuffer> MetalGraphicDevice::CreateIndexBuffer(const std::span<const u32> indices) {
