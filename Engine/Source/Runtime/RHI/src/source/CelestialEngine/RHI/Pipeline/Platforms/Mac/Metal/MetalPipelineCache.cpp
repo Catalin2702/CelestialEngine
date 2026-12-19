@@ -59,7 +59,7 @@ u32 ReadArchiveCount(const std::string_view key) {
 
 	const std::string_view text{*manifest};
 	const auto keyEnd = text.find('\n');
-	if (keyEnd != std::string_view::npos or text.substr(0, keyEnd) != key)
+	if (keyEnd == std::string_view::npos or text.substr(0, keyEnd) != key)
 		return 0;
 
 	// from_chars leaves the count alone when there is no number to read

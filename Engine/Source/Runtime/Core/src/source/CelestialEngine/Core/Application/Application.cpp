@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-19
 //
 
 #include "CelestialEngine/Core/Application/Application.hpp"
@@ -13,6 +13,8 @@
 #include "CelestialEngine/Core/Config/Config.hpp"
 #include "CelestialEngine/Core/Core.hpp"
 #include "CelestialEngine/IO/Async/AsyncFileReader.hpp"
+#include "CelestialEngine/RHI/Device/I_GraphicDevice.hpp"
+#include "CelestialEngine/RHI/Pipeline/I_PipelineCache.hpp"
 #include "CelestialEngine/Tools/Tools.hpp"
 #include "CelestialEngine/Utility/Utility.hpp"
 
@@ -190,6 +192,10 @@ void Application::End() {
 
 	// Detaches every remaining layer while the window, and whatever device state hangs off it, is still alive
 	_layerStack.Clear();
+
+	// The pipelines built since the startup. No renderer when the application ends before its platform was ready
+	if (_renderer)
+		_renderer->GetGraphicDevice().GetPipelineCache().Save();
 }
 
 void Application::Tick(const f32 deltaTime) {
@@ -381,6 +387,10 @@ void Application::_OnPlatformReady() {
 
 	if (std::exchange(_imguiLayerRequested, false))
 		_MakeImGuiLayer();
+
+	// The renderer's pipelines and the client's are built, and no frame has started: writing them down now delays
+	// nothing on screen, and they survive a run that never reaches End - a crash, or the debugger's stop button
+	_renderer->GetGraphicDevice().GetPipelineCache().Save();
 }
 
 void Application::_InitRenderer() {
