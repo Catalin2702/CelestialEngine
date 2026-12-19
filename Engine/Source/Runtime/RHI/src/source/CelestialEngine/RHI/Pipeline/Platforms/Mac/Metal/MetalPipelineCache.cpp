@@ -25,9 +25,6 @@ namespace CE::RHI {
 
 namespace {
 
-/// Two lines: the key, then how many archives were saved for it
-const auto ManifestPath = IO::VirtualPath::Compose(IO::Mount::Cache, "MetalPipelines.manifest");
-
 /**
  * @brief The virtual path of a saved archive
  * @param index Its number, from 0
@@ -44,29 +41,6 @@ std::string GetArchivePath(const u32 index) {
  */
 const char* Describe(const NS::Error* error) {
 	return error ? error->localizedDescription()->utf8String() : "no reason given";
-}
-
-/**
- * @brief Reads how many archives the manifest names
- * @param key Today's key
- * @return u32 The count; 0 when there is no manifest, when it is for another key or when it makes no sense
- */
-u32 ReadArchiveCount(const std::string_view key) {
-	// No manifest is the first run, or a cache the system has emptied: not worth a line in the log
-	const auto manifest = IO::FileSystem::ReadText(ManifestPath);
-	if (not manifest)
-		return 0;
-
-	const std::string_view text{*manifest};
-	const auto keyEnd = text.find('\n');
-	if (keyEnd == std::string_view::npos or text.substr(0, keyEnd) != key)
-		return 0;
-
-	// from_chars leaves the count alone when there is no number to read
-	const auto number = text.substr(keyEnd + 1);
-	u32 count = 0;
-	std::from_chars(number.data(), number.data() + number.size(), count);
-	return count;
 }
 
 /**
@@ -100,6 +74,36 @@ NS::SharedPtr<MTL::BinaryArchive> OpenArchive(MTL::Device* nativeDevice, const N
 	}
 
 	return archive;
+}
+
+}
+
+namespace Detail {
+
+std::string GetMetalPipelineManifestPath() {
+	return IO::VirtualPath::Compose(IO::Mount::Cache, "MetalPipelines.manifest");
+}
+
+std::string MakeMetalPipelineManifest(const std::string_view key, const u32 archiveCount) {
+	return std::format("{}\n{}\n", key, archiveCount);
+}
+
+u32 ReadMetalPipelineArchiveCount(const std::string_view key) {
+	// No manifest is the first run, or a cache the system has emptied: not worth a line in the log
+	const auto manifest = IO::FileSystem::ReadText(GetMetalPipelineManifestPath());
+	if (not manifest)
+		return 0;
+
+	const std::string_view text{*manifest};
+	const auto keyEnd = text.find('\n');
+	if (keyEnd == std::string_view::npos or text.substr(0, keyEnd) != key)
+		return 0;
+
+	// from_chars leaves the count alone when there is no number to read, or one too large for a u32
+	const auto number = text.substr(keyEnd + 1);
+	u32 count = 0;
+	std::from_chars(number.data(), number.data() + number.size(), count);
+	return count;
 }
 
 }
@@ -160,8 +164,9 @@ void MetalPipelineCache::Save() {
 	}
 
 	// The step that makes the archive count. WriteText replaces the file in one go: the old manifest or the new one
-	if (const auto written = IO::FileSystem::WriteText(ManifestPath, std::format("{}\n{}\n", _key, _savedArchiveCount + 1)); not written) [[unlikely]] {
-		CE_CORE_WARN("MetalPipelineCache::Save: '{}' was not written ({})", ManifestPath, written.error());
+	const auto manifestPath = Detail::GetMetalPipelineManifestPath();
+	if (const auto written = IO::FileSystem::WriteText(manifestPath, Detail::MakeMetalPipelineManifest(_key, _savedArchiveCount + 1)); not written) [[unlikely]] {
+		CE_CORE_WARN("MetalPipelineCache::Save: '{}' was not written ({})", manifestPath, written.error());
 		return;
 	}
 
@@ -172,7 +177,7 @@ void MetalPipelineCache::Save() {
 }
 
 void MetalPipelineCache::_OpenSavedArchives() {
-	const auto archiveCount = ReadArchiveCount(_key);
+	const auto archiveCount = Detail::ReadMetalPipelineArchiveCount(_key);
 	if (archiveCount > MAX_ARCHIVES)
 		return;
 

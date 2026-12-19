@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-24
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-12
+# Updated: 2026-12-19
 #
 
 enable_testing()
@@ -31,6 +31,9 @@ set(SOURCES
 
 	# Pipeline
 	src/RHI/Pipeline/PipelineDescriptorTests.cpp
+	$<$<BOOL:${CE_RENDER_METAL}>:
+		src/RHI/Pipeline/Platforms/Mac/Metal/MetalPipelineCacheTests.cpp
+	>
 
 	# Shader: what the compiled shaders declare against the slots and layouts of the C++ side
 	src/RHI/Shader/ShaderReflectionTests.cpp

@@ -4,11 +4,12 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-06
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-12
+// Updated: 2026-12-19
 //
 
 #include <CelestialEngine/Core/Render/Render.hpp>
 #include <CelestialEngine/RHI/RHI.hpp>
+#include <CelestialEngine/RHI/Pipeline/NullPipelineCache.hpp>
 #include <CelestialEngine/Tools/Tools.hpp>
 #include <CelestialEngine/Types/Render/ShaderConstants.hpp>
 
@@ -574,6 +575,12 @@ public:
 	[[nodiscard]] I_UploadQueue& GetUploadQueue() override { return _uploadQueue; }
 
 	/**
+	 * @brief A cache that keeps nothing: the fake compiles no pipeline
+	 * @return I_PipelineCache& The null cache
+	 */
+	[[nodiscard]] RHI::I_PipelineCache& GetPipelineCache() override { return _pipelineCache; }
+
+	/**
 	 * @brief Every format: the fake allocates nothing, so nothing is beyond it
 	 * @return bool True
 	 */
@@ -606,6 +613,7 @@ public:
 private:
 	Recorder* _recorder;
 	FakeUploadQueue _uploadQueue;
+	RHI::NullPipelineCache _pipelineCache;
 };
 
 class FakeSwapchain final: public I_Swapchain {

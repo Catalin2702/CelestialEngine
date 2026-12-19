@@ -24,7 +24,9 @@ An application does not write `main()` (see [Launch](../../Launch/README.md)): i
 the engine calls it at fixed points.
 
 - `GetSpecification()`: in the `Application` constructor, before the window and the renderer exist.
-- `OnInit(app)`: window and renderer are ready. Push the layers here.
+- `OnInit(app)`: window and renderer are ready. Push the layers here. Right after it (and the ImGui layer) the
+  `Application` saves the device's pipeline cache (`RHI::I_PipelineCache::Save`), so the pipelines built at startup are
+  kept even by a run that never reaches `End()`; `End()` saves it again for the ones built later.
 - `OnUpdate(app, dt)`: every `Tick`, after the `MainThreadQueue` has been drained and before the layers. The safe place
   to push or pop layers.
 - `OnShutdown(app)`: in `End()`, with the hub and the renderer still alive.

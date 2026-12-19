@@ -4,11 +4,12 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-08
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-12
+// Updated: 2026-12-19
 //
 
 #include <CelestialEngine/Core/Render/Texture/BakedTexture.hpp>
 #include <CelestialEngine/RHI/RHI.hpp>
+#include <CelestialEngine/RHI/Pipeline/NullPipelineCache.hpp>
 #include <CelestialEngine/Tools/Tools.hpp>
 
 #include <gtest/gtest.h>
@@ -160,6 +161,11 @@ public:
 	[[nodiscard]] RHI::I_UploadQueue& GetUploadQueue() override { return _uploadQueue; }
 
 	/**
+	 * @brief A cache that keeps nothing: these tests create no pipeline
+	 */
+	[[nodiscard]] RHI::I_PipelineCache& GetPipelineCache() override { return _pipelineCache; }
+
+	/**
 	 * @brief Not used by these tests
 	 */
 	[[nodiscard]] Types::GraphicsApi GetGraphicApi() override { throw std::logic_error("unused"); }
@@ -183,6 +189,7 @@ public:
 private:
 	std::vector<PixelFormat> _supported;
 	FakeUploadQueue _uploadQueue;
+	RHI::NullPipelineCache _pipelineCache;
 };
 
 /**

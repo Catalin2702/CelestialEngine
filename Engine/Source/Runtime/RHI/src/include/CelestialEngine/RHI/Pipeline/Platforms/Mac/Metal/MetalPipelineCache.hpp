@@ -18,6 +18,7 @@
 #include <Foundation/Foundation.hpp>
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 
@@ -29,6 +30,33 @@ class RenderPipelineState;
 }
 
 namespace CE::RHI {
+
+namespace Detail {
+
+/**
+ * @brief The virtual path of the manifest that names the saved archives
+ * @return std::string cache://MetalPipelines.manifest
+ */
+[[nodiscard]] CE_RHI_API std::string GetMetalPipelineManifestPath();
+
+/**
+ * @brief The text of a manifest: the key on the first line, the archive count on the second
+ * @param key The key the archives were built for; one line
+ * @param archiveCount How many archives there are
+ * @return std::string What MetalPipelineCache::Save writes, and ReadMetalPipelineArchiveCount reads back
+ */
+[[nodiscard]] CE_RHI_API std::string MakeMetalPipelineManifest(std::string_view key, u32 archiveCount);
+
+/**
+ * @brief Reads how many archives the manifest names
+ * @param key Today's key
+ * @return u32 The count; 0 when there is no manifest, when it is for another key or when it makes no sense
+ * @details Here rather than in the .cpp so it can be tested without a GPU: a manifest written by hand into a cache://
+ *			of the test's own is enough
+ */
+[[nodiscard]] CE_RHI_API u32 ReadMetalPipelineArchiveCount(std::string_view key);
+
+}
 
 /**
  * @class MetalPipelineCache
