@@ -4,10 +4,13 @@
 # Created by: Catalin Chirosca
 # Created: 2026-07-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-06
+# Updated: 2026-12-20
 #
 
 cmake_minimum_required(VERSION 4.1)
+
+# A git submodule: checked before add_subdirectory, which would otherwise stop on a folder without a CMakeLists.txt
+ce_require_submodule("${CMAKE_CURRENT_LIST_DIR}/metal-cpp" CMakeLists.txt)
 
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/metal-cpp metal-cpp)
 

@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-03
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-06
+# Updated: 2026-12-20
 #
 
 cmake_minimum_required(VERSION 4.1)
@@ -15,6 +15,9 @@ cmake_minimum_required(VERSION 4.1)
 # ImGui_ImplMetal_NewFrame, plus the MetalBuffer and MTLRenderPipelineDescriptor allocations. Owning the target is what
 # lets us set that one flag; see IMGUI_OBJCXX_SOURCES below
 set(IMGUI_DIR ${CMAKE_CURRENT_LIST_DIR}/imgui)
+
+# A git submodule: a clone that never fetched it stops here, with the command that does, and not at the first source
+ce_require_submodule("${IMGUI_DIR}" imgui.h)
 
 set(IMGUI_SOURCES
 	${IMGUI_DIR}/imgui.cpp

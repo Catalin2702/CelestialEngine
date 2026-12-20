@@ -15,6 +15,108 @@ and high-performance scripting systems.
 * **Textures loaded by the GPU:** `TEXTURE_FORMATS astc` in the same call ships, beside each baked texture, a copy already in the GPU's format (`Albedo.astc.ktx2`); on Metal `I_UploadQueue::UploadTextureFromFile` loads its levels from the file straight into the texture (`MTLIOCommandQueue`), with no transcoding and no staging buffer. Elsewhere the UASTC file is transcoded as before.
 * **Textures baked at build time:** every image of `CONTENT` (PNG, JPEG, TGA, BMP) goes through `CE_TextureCompiler` where it sits - `Models/Rock/Albedo.png` becomes `resources://Models/Rock/Albedo.ktx2` - and ships as a KTX 2.0 file with the whole mip chain, computed in linear light and in parallel, encoded to UASTC and compressed with zstd (`--encoding raw` keeps RGBA8). An optional `<image>.texture.json` next to the image (`{ "bake": false }`, `{ "colorSpace": "linear" }`) changes how, checked strictly at configure time; `Core::BakedTexture` reads it on a worker and transcodes it to the best block format the device samples (ASTC 4x4, else BC7, else BC3, else RGBA8), and the RHI uploads every level as it is (`MipSource::InitialData`), so no image is decoded and no mip computed when the texture is loaded.
 
+## ⚡ Quick start
+
+### Every platform
+
+- **git**, **CMake 4.1** or later, **Ninja** (the presets use `Ninja Multi-Config`; Visual Studio on Windows) and a
+  **C++23 compiler**.
+- **vcpkg**, which installs the third-party libraries listed in `vcpkg.json` (spdlog, glm, glslang, SPIRV-Cross, libktx,
+  stb, GoogleTest, and glad and GLFW when OpenGL is compiled in) during the configure step, into the build directory:
+
+  ```bash
+  git clone https://github.com/microsoft/vcpkg.git ~/vcpkg
+  ~/vcpkg/bootstrap-vcpkg.sh          # bootstrap-vcpkg.bat on Windows
+  ```
+
+  The presets take vcpkg's toolchain file from the environment (`"toolchainFile": "$env{CMAKE_TOOLCHAIN_FILE}"`), so
+  export it in your shell profile (`~/.zshrc`, `~/.bashrc`; the user environment variables on Windows):
+
+  ```bash
+  export VCPKG_ROOT="$HOME/vcpkg"
+  export CMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
+  ```
+
+  An IDE started from the Dock or the Start menu does not read the shell profile: set the same variable in its CMake
+  profile too (CLion: *Settings > Build, Execution, Deployment > CMake > Environment*), or it configures without vcpkg
+  and finds none of the libraries.
+- The **git submodules**: Dear ImGui on every platform, metal-cpp on macOS. A plain `git clone` leaves their folders
+  empty, so clone with them or fetch them afterwards:
+
+  ```bash
+  git clone --recurse-submodules <repository-url>
+  # or, in an existing clone
+  git submodule update --init
+  ```
+
+  Both check out the revisions the repository records, which are the ones pinned in `Engine/ThirdParty/submodules.txt`
+  (`Scripts/Maintenance/update_submodules.sh` is what moves a pin). A submodule that is missing stops the configure step
+  with the command that fetches it.
+- Optional, once per clone: `git config core.hooksPath Scripts/Maintenance/git-hooks` (see [Git hooks](#-git-hooks)).
+
+Every build goes to `.exclude/build/<preset>/`, with the executables in `Out/<config>/`; the configurations are `Debug`,
+`Release` and `Dist`, chosen at build time with `--config` / `-C`.
+
+### macOS
+
+- An **Apple Silicon** Mac with **macOS 27** or later: the configure step refuses an Intel Mac and a CMake running
+  under Rosetta.
+- **Xcode** (the Command Line Tools alone are not enough: the build uses `actool` and `xcrun metal`), plus the **Metal
+  Toolchain**, which Xcode downloads separately: `xcodebuild -downloadComponent MetalToolchain`.
+- **metal-cpp**: always, also in a build without Metal (`-DCE_RENDER_BACKENDS=OpenGL`), because the macOS platform layer
+  (`CE_Apple`) reaches AppKit and QuartzCore through it.
+- `brew install cmake ninja`.
+
+```bash
+cmake --preset config-preset-appleclang
+cmake --build --preset build-preset-appleclang-multi --config Debug
+ctest --preset test-preset-appleclang-multi -C Debug
+open .exclude/build/appleclang/Out/Debug/CelestialSandbox.app
+```
+
+Both backends are compiled in, OpenGL + GLFW is the default; to pick one, start the executable inside the bundle:
+`./.exclude/build/appleclang/Out/Debug/CelestialSandbox.app/Contents/MacOS/CelestialSandbox -g metal -wa cocoa`.
+
+The Metal HUD and GPU capture keys (`MetalHudEnabled`, `MetalCaptureEnabled`) go into the bundles of the
+configurations listed in `CE_METAL_TOOLING_CONFIGS`, `Debug` alone by default, because capture intercepts every Metal
+call and a Release measured with it measures the capture layer: `-DCE_METAL_TOOLING_CONFIGS="Debug,Release"` adds
+Release, an empty value removes them everywhere. For one launch, `MTL_HUD_ENABLED=1` / `MTL_CAPTURE_ENABLED=1` do the
+same without rebuilding.
+
+The other presets: `config-preset-xcode` writes an Xcode project
+(`./Scripts/Build/Platforms/Mac/create_xcode_proj.sh --open`), and `config-preset-clang` uses Homebrew's LLVM
+(`brew install llvm`) once `CLANG_CMAKE_C_COMPILER=/opt/homebrew/opt/llvm/bin/clang` and
+`CLANG_CMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm/bin/clang++` are exported.
+
+### Linux
+
+- OpenGL + GLFW: `CE_RENDER_BACKENDS=All` resolves to OpenGL alone (Vulkan is not implemented yet).
+- Only the ImGui submodule is used; `git submodule update --init -- Engine/ThirdParty/ImGui/imgui` skips metal-cpp,
+  which `git submodule update --init` would download and the build would ignore.
+- A C++23 Clang or GCC, given to the `config-preset-clang` preset through `CLANG_CMAKE_C_COMPILER` /
+  `CLANG_CMAKE_CXX_COMPILER`.
+- vcpkg builds GLFW from source, which needs the system's X11 / Wayland development packages; vcpkg names the missing
+  ones when it stops.
+
+```bash
+cmake --preset config-preset-clang
+cmake --build --preset build-preset-clang-multi --config Debug
+ctest --preset test-preset-clang-multi -C Debug
+./.exclude/build/clang/Out/Debug/CelestialSandbox
+```
+
+### Windows
+
+- **Visual Studio 2022** with the *Desktop development with C++* workload; the `config-preset-vs` preset.
+- OpenGL + GLFW (DirectX is not implemented yet), and only the ImGui submodule, as on Linux.
+- The scripts under `Scripts/` run in Git Bash.
+
+```bash
+cmake --preset config-preset-vs
+cmake --build --preset build-preset-vs-multi --config Debug
+ctest --preset test-preset-vs-multi -C Debug
+```
+
 ## 🧩 Modules
 Every module has its own README: what it holds, its usage rules and its dependencies. Each test folder's README says
 what its tests cover.
@@ -53,7 +155,7 @@ Tests overview, commands and executables: [Engine/Tests](Engine/Tests/README.md)
 ## 🛠 Tech Stack
 * **Language:** C++23
 * **Graphics API:** OpenGL, Metal
-* **Build System:** CMake.
+* **Build System:** CMake, with vcpkg for the third-party libraries and git submodules for ImGui and metal-cpp.
 * **Third Party:** metal-cpp, spdlog, glfw3, glad, glm, Dear ImGui, stb, glslang, SPIRV-Cross, libktx, GoogleTest
 
 ## 📂 Project Structure

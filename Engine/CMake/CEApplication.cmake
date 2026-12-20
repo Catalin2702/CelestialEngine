@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-11-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-12
+# Updated: 2026-12-20
 #
 
 # ce_configure_application(<target>
@@ -34,9 +34,9 @@
 #   - links CE_Engine (and CE_Config);
 #   - adds the engine's main() (Engine/Source/Launch/src/source/CelestialEngine/EntryPoint.cpp) to the executable's sources, unless NO_ENTRY_POINT:
 #     the application only defines CE::CreateApplicationClient();
-#   - macOS: makes the target a MACOSX_BUNDLE - a self-contained .app with Info.plist (two variants, Dist without the
-#     Metal tooling keys), asset catalog, embedded module dylibs in Contents/Frameworks, ad-hoc signature with the
-#     entitlements;
+#   - macOS: makes the target a MACOSX_BUNDLE - a self-contained .app with Info.plist (two variants: the Metal tooling
+#     keys only in the configurations of CE_METAL_TOOLING_CONFIGS), asset catalog, embedded module dylibs in
+#     Contents/Frameworks, ad-hoc signature with the entitlements;
 #   - bundles the shaders of every compiled-in backend (CE_RENDER_BACKENDS): as bundle resources on macOS, copied into
 #     Resources/Engine/Shaders/<API>/ next to the executable elsewhere - Resources/Engine is the engine's, mounted as
 #     engine://, and Resources/Content the application's, mounted as resources:// (IO::FileSystem::Initialize);
@@ -59,6 +59,77 @@
 # includes this file) and the engine targets to exist
 
 set(CE_APPLICATION_TEMPLATES_DIR "${CMAKE_CURRENT_LIST_DIR}/templates")
+
+# The configurations whose application bundles carry the Metal developer tooling keys (MetalHudEnabled,
+# MetalCaptureEnabled) in their Info.plist. Debug only by default: MetalCaptureEnabled loads GPUToolsCapture into the
+# process, which intercepts every Metal call - and OpenGL's, which runs on Metal - so a Release measured with it
+# measures the capture layer. A configuration left out still gets the HUD or a capture for one launch, from the
+# environment: MTL_HUD_ENABLED=1, MTL_CAPTURE_ENABLED=1. A list, ';' or ',' between the names; empty for none
+set(CE_METAL_TOOLING_CONFIGS "Debug" CACHE STRING
+	"Configurations whose app bundles carry MetalHudEnabled / MetalCaptureEnabled: Debug, \"Debug,Release\", or empty for none"
+)
+
+# ce_get_metal_tooling_condition(<out_var>)
+#
+# Turns CE_METAL_TOOLING_CONFIGS into the condition of a generator expression, true in the configurations that get the
+# keys: $<CONFIG:Debug,Release>, or 0 when the list is empty. Each name must be a configuration of this build
+# (CMAKE_CONFIGURATION_TYPES; Debug, Release and Dist when there is none, as in a script), compared without case as
+# $<CONFIG> does, and written back in the build's own spelling. Anything else stops the configure step: a misspelt
+# "Relase" would match no configuration, and the keys would silently go nowhere. A function of its own so the rule can
+# be tested without configuring an application (Engine/Tests/CMake/Applications)
+function (ce_get_metal_tooling_condition out_var)
+	set(_ce_known ${CMAKE_CONFIGURATION_TYPES})
+	if (NOT _ce_known)
+		set(_ce_known Debug Release Dist)
+	endif ()
+
+	list(TRANSFORM _ce_known TOLOWER OUTPUT_VARIABLE _ce_known_lower)
+
+	string(REPLACE "," ";" _ce_configs "${CE_METAL_TOOLING_CONFIGS}")
+
+	set(_ce_matched "")
+	foreach (_ce_config IN LISTS _ce_configs)
+		string(STRIP "${_ce_config}" _ce_config)
+		if (_ce_config STREQUAL "")
+			continue()
+		endif ()
+
+		string(TOLOWER "${_ce_config}" _ce_config_lower)
+		list(FIND _ce_known_lower "${_ce_config_lower}" _ce_index)
+		if (_ce_index EQUAL -1)
+			list(JOIN _ce_known ", " _ce_known_text)
+			message(FATAL_ERROR "CE_METAL_TOOLING_CONFIGS: '${_ce_config}' is not a configuration of this build (known: ${_ce_known_text})")
+		endif ()
+
+		list(GET _ce_known ${_ce_index} _ce_spelled)
+		list(APPEND _ce_matched "${_ce_spelled}")
+	endforeach ()
+
+	list(REMOVE_DUPLICATES _ce_matched)
+	if ("${_ce_matched}" STREQUAL "")
+		set(${out_var} "0" PARENT_SCOPE)
+		return()
+	endif ()
+
+	list(JOIN _ce_matched "," _ce_condition)
+	set(${out_var} "$<CONFIG:${_ce_condition}>" PARENT_SCOPE)
+endfunction ()
+
+# ce_get_metal_tooling_keys(<out_var>)
+#
+# The Info.plist fragment the configurations of CE_METAL_TOOLING_CONFIGS get in place of @CE_APP_METAL_TOOLING_KEYS@:
+# MetalHudEnabled and MetalCaptureEnabled, both true, indented with one tab like the template's own keys. No line break
+# after the last line: the template's own follows the placeholder. A function of its own so the test configures the
+# template with the very text the bundles get, instead of a copy of it that could drift
+function (ce_get_metal_tooling_keys out_var)
+	string(CONCAT _ce_keys
+		"\t<key>MetalHudEnabled</key>\n"
+		"\t<true/>\n"
+		"\t<key>MetalCaptureEnabled</key>\n"
+		"\t<true/>"
+	)
+	set(${out_var} "${_ce_keys}" PARENT_SCOPE)
+endfunction ()
 
 # ce_collect_application_content(<dir> <out_var>)
 #
@@ -581,22 +652,21 @@ function (ce_configure_application target)
 		# Two of them, because the Metal tooling keys are gated per configuration and configure_file runs ONCE for all
 		# three under a multi-config generator - it cannot see $<CONFIG>. Writing the genex into the plist instead is
 		# not an option either: a generator expression ends at the first '>', which every XML tag in the fragment
-		# contains. So the variant is chosen at build time, by the POST_BUILD copy below, out of two files configured here
-		set(CE_APP_METAL_TOOLING_KEYS
-			"	<key>MetalHudEnabled</key>
-	<true/>
-	<key>MetalCaptureEnabled</key>
-	<true/>")
+		# contains. So the variant is chosen at build time, by the POST_BUILD copy below, out of two files configured here.
+		#
+		# The plain one first: it is the bundle's default (MACOSX_BUNDLE_INFO_PLIST below), so a build that never reached
+		# the copy ships without the keys rather than with them
+		set(CE_APP_METAL_TOOLING_KEYS "	<!-- Metal HUD and GPU capture: not in this configuration, see CE_METAL_TOOLING_CONFIGS. -->")
 
 		set(_ce_info_plist "${CMAKE_CURRENT_BINARY_DIR}/${target}.Info.plist")
 		configure_file("${ARG_INFO_PLIST}" "${_ce_info_plist}" @ONLY)
 
-		# Dist ships without them: MetalHudEnabled alone maps libMTLHud.dylib into every user's process, idle but
-		# present, and MetalCaptureEnabled opens the app to GPU capture
-		set(CE_APP_METAL_TOOLING_KEYS "	<!-- Metal HUD and GPU capture are Debug/Release only. -->")
+		ce_get_metal_tooling_keys(CE_APP_METAL_TOOLING_KEYS)
 
-		set(_ce_info_plist_dist "${CMAKE_CURRENT_BINARY_DIR}/${target}.Info.Dist.plist")
-		configure_file("${ARG_INFO_PLIST}" "${_ce_info_plist_dist}" @ONLY)
+		set(_ce_info_plist_tooling "${CMAKE_CURRENT_BINARY_DIR}/${target}.Info.MetalTooling.plist")
+		configure_file("${ARG_INFO_PLIST}" "${_ce_info_plist_tooling}" @ONLY)
+
+		ce_get_metal_tooling_condition(_ce_metal_tooling)
 
 		set_target_properties(${target} PROPERTIES
 			MACOSX_BUNDLE_BUNDLE_NAME "${ARG_BUNDLE_NAME}"
@@ -610,11 +680,19 @@ function (ce_configure_application target)
 			XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${ARG_BUNDLE_ID}"
 		)
 
+		# CMake also writes the bundle's Info.plist itself, from MACOSX_BUNDLE_INFO_PLIST, at every generate step whose
+		# result differs from the file there - the regeneration a build starts after an edited CMakeLists.txt or a new
+		# file in a globbed folder. Nothing relinks then, so the POST_BUILD copy below does not run, and the bundle is
+		# left with the plain plist (the keys gone in Debug) and a broken signature ("invalid Info.plist"). A file
+		# touched at every configure, which the link depends on, makes the next build relink and put the right one back
+		set(_ce_generated_stamp "${CMAKE_CURRENT_BINARY_DIR}/${target}.Generated.stamp")
+		file(TOUCH "${_ce_generated_stamp}")
+
 		# Same reasoning as the shaders above: the plists are only ever installed by a POST_BUILD step, and POST_BUILD
 		# steps run only when the target relinks. Without this, editing the template reconfigured and rewrote the file
 		# in the build tree but left the .app holding the previous one until something unrelated forced a relink
 		set_property(TARGET ${target} APPEND PROPERTY
-			LINK_DEPENDS "${_ce_info_plist}" "${_ce_info_plist_dist}"
+			LINK_DEPENDS "${_ce_info_plist}" "${_ce_info_plist_tooling}" "${_ce_generated_stamp}"
 		)
 
 		# Copies the CONFIGURED plist, not the raw template: copying the template verbatim would overwrite the
@@ -622,11 +700,11 @@ function (ce_configure_application target)
 		#
 		# This is also where the per-configuration choice is made. MACOSX_BUNDLE_INFO_PLIST above takes no generator
 		# expression - it is consumed when the bundle skeleton is generated, before any configuration is picked - so the
-		# skeleton always gets the Debug/Release plist and this step, which runs before the signing step below, puts the
-		# right one in place
+		# skeleton always gets the plain plist and this step, which runs before the signing step below, puts the right
+		# one in place. Changing CE_METAL_TOOLING_CONFIGS changes this command, and so relinks the target
 		add_custom_command(TARGET ${target} POST_BUILD
 			COMMAND ${CMAKE_COMMAND} -E copy_if_different
-			"$<IF:$<CONFIG:Dist>,${_ce_info_plist_dist},${_ce_info_plist}>"
+			"$<IF:${_ce_metal_tooling},${_ce_info_plist_tooling},${_ce_info_plist}>"
 			"$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Info.plist"
 			COMMENT "Copying Info.plist to the ${target} bundle"
 		)

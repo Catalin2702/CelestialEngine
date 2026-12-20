@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-02-15
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-08
+# Updated: 2026-12-20
 #
 
 # The engine's build entry point: CE_Config and CE_Internal, the output layout (Out/, Modules/), the module
@@ -512,3 +512,6 @@ endfunction()
 
 # ce_configure_application(), the one call an executable built on the engine needs after add_executable()
 include("${CMAKE_CURRENT_LIST_DIR}/CEApplication.cmake")
+
+# ce_require_submodule(), which the wrappers of the libraries taken as git submodules call before reading them
+include("${CMAKE_CURRENT_LIST_DIR}/CESubmodules.cmake")
