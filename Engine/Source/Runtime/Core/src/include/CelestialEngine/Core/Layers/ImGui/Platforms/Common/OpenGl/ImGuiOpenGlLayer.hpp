@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-24
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-22
 //
 
 #pragma once
@@ -66,8 +66,8 @@ public:
 	// Disable copy and move to prevent issues with cached window pointers
 	ImGuiOpenGlLayer(const ImGuiOpenGlLayer&) = delete;
 	ImGuiOpenGlLayer& operator = (const ImGuiOpenGlLayer&) = delete;
-	ImGuiOpenGlLayer(ImGuiOpenGlLayer&&) = delete;
-	ImGuiOpenGlLayer& operator = (ImGuiOpenGlLayer&&) = delete;
+	ImGuiOpenGlLayer(ImGuiOpenGlLayer&&) noexcept = delete;
+	ImGuiOpenGlLayer& operator = (ImGuiOpenGlLayer&&) noexcept = delete;
 
 public:
 	/**

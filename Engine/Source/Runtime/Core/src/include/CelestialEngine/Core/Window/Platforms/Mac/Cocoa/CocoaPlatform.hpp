@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-22
 //
 
 #pragma once
@@ -53,7 +53,7 @@ public:
 
 	CocoaPlatform(const CocoaPlatform&) = delete;
 
-	CocoaPlatform(CocoaPlatform&&) = delete;
+	CocoaPlatform(CocoaPlatform&&) noexcept = delete;
 
 	/**
 	 * @brief Detaches the delegate before it can outlive this object
@@ -62,7 +62,7 @@ public:
 
 public:
 	CocoaPlatform& operator = (const CocoaPlatform&) = delete;
-	CocoaPlatform& operator = (CocoaPlatform&&) = delete;
+	CocoaPlatform& operator = (CocoaPlatform&&) noexcept = delete;
 
 public:
 	/**

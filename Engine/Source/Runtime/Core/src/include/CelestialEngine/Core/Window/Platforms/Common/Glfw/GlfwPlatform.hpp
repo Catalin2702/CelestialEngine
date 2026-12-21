@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-09-02
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-22
 //
 
 #pragma once
@@ -42,7 +42,7 @@ public:
 
 	GlfwPlatform(const GlfwPlatform&) = delete;
 
-	GlfwPlatform(GlfwPlatform&&) = delete;
+	GlfwPlatform(GlfwPlatform&&) noexcept = delete;
 
 	/**
 	 * @brief Terminates GLFW, destroying any window still open
@@ -51,7 +51,7 @@ public:
 
 public:
 	GlfwPlatform& operator = (const GlfwPlatform&) = delete;
-	GlfwPlatform& operator = (GlfwPlatform&&) = delete;
+	GlfwPlatform& operator = (GlfwPlatform&&) noexcept = delete;
 
 public:
 	/**

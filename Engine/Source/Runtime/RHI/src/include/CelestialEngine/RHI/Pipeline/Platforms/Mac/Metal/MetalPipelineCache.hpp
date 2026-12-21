@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-18
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-19
+// Updated: 2026-12-22
 //
 
 #pragma once
@@ -96,7 +96,7 @@ public:
 	MetalPipelineCache(MTL::Device* nativeDevice, std::string key);
 
 	MetalPipelineCache(const MetalPipelineCache&) = delete;
-	MetalPipelineCache(MetalPipelineCache&&) = default;
+	MetalPipelineCache(MetalPipelineCache&&) noexcept = default;
 
 	/**
 	 * @brief Releases the archives without writing anything: see Save
@@ -106,7 +106,7 @@ public:
 
 public:
 	MetalPipelineCache& operator = (const MetalPipelineCache&) = delete;
-	MetalPipelineCache& operator = (MetalPipelineCache&&) = default;
+	MetalPipelineCache& operator = (MetalPipelineCache&&) noexcept = default;
 
 public:
 	/**

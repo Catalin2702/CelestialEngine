@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-12-03
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-22
 //
 
 #pragma once
@@ -49,7 +49,7 @@ public:
 
 public:
 	TaskScope& operator = (const TaskScope&) = delete;
-	TaskScope& operator = (TaskScope&&) = delete;
+	TaskScope& operator = (TaskScope&&) noexcept = delete;
 
 public:
 	/**
