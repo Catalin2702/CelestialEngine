@@ -71,7 +71,7 @@ struct LinkState {
 		_state->last = {
 			.vsync = link.timestamp,
 			.target = link.targetTimestamp
-		}
+		};
 	}
 	_state->ticked.notify_one();
 }

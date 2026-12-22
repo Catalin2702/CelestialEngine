@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-17
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-22
 //
 
 #include "CelestialEngine/Core/Window/Platforms/Common/Glfw/GlfwWindow.hpp"
@@ -26,6 +26,7 @@
 #if CE_PLATFORM_MACOS
 	#define GLFW_EXPOSE_NATIVE_COCOA
 	#include "CelestialEngine/Native/Platforms/Apple/MetalCpp/AppKit/NsWindowColorSpace.hpp"
+	#include "CelestialEngine/Native/Platforms/Apple/QuartzCore/ViewDisplayLink.hpp"
 
 	#include <GLFW/glfw3native.h>
 
@@ -34,6 +35,7 @@
 
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <utility>
 
 
@@ -111,14 +113,22 @@ GlfwWindow::GlfwWindow(GlfwWindow&& other) noexcept:
 	_frameWidth(other._frameWidth),
 	_frameHeight(other._frameHeight),
 	_pressedMouseButtons(other._pressedMouseButtons),
-	_cursorMode(other._cursorMode) {
-#if not CE_PLATFORM_MACOS
-	_windowedX = other._windowedX;
-	_windowedY = other._windowedY;
-	_windowedWidth = other._windowedWidth;
-	_windowedHeight = other._windowedHeight;
-#endif
+	_cursorMode(other._cursorMode)
 
+#if CE_RENDER_OPENGL and CE_PLATFORM_MACOS
+	,
+	_displayLink(std::move(other._displayLink)),
+	_displayPacing(other._displayPacing)
+
+#elif not CE_PLATFORM_MACOS
+	,
+	_windowedX(other._windowedX),
+	_windowedY(other._windowedY),
+	_windowedWidth(other._windowedWidth),
+	_windowedHeight(other._windowedHeight)
+
+#endif
+{
 	_AdoptNativeWindow();
 }
 
@@ -142,11 +152,18 @@ GlfwWindow& GlfwWindow::operator = (GlfwWindow&& other) noexcept {
 	_pressedMouseButtons = other._pressedMouseButtons;
 	_cursorMode = other._cursorMode;
 
-#if not CE_PLATFORM_MACOS
+#if CE_RENDER_OPENGL and CE_PLATFORM_MACOS
+
+	_displayLink = std::move(other._displayLink);
+	_displayPacing = other._displayPacing;
+
+#elif not CE_PLATFORM_MACOS
+
 	_windowedX = other._windowedX;
 	_windowedY = other._windowedY;
 	_windowedWidth = other._windowedWidth;
 	_windowedHeight = other._windowedHeight;
+
 #endif
 
 	_AdoptNativeWindow();
@@ -155,14 +172,14 @@ GlfwWindow& GlfwWindow::operator = (GlfwWindow&& other) noexcept {
 }
 
 void GlfwWindow::Show() {
-	if (auto* const window = _Native()) [[likely]]
+	if (auto const window = _Native()) [[likely]]
 		glfwShowWindow(window);
 }
 
 void GlfwWindow::ConnectToEventHub(I_EventHubDispatcher& eventHub) {
 	// See GlfwPlatform::ConnectToEventHub: the Receive* methods take GLFW's own argument shapes, so they are reachable
 	// only from the concrete hub
-	auto* const hub = dynamic_cast<GlfwEventHubDispatcher*>(&eventHub);
+	auto const hub = dynamic_cast<GlfwEventHubDispatcher*>(&eventHub);
 	if (not hub) [[unlikely]] {
 		constexpr auto error = "GlfwWindow::ConnectToEventHub: a GLFW window needs a GLFW event hub!";
 		CE_CORE_ERROR(error);
@@ -190,24 +207,24 @@ void GlfwWindow::ConnectToEventHub(I_EventHubDispatcher& eventHub) {
 }
 
 void GlfwWindow::Miniaturize() {
-	if (auto* const window = _Native()) [[likely]]
+	if (auto const window = _Native()) [[likely]]
 		glfwIconifyWindow(window);
 }
 
 void GlfwWindow::Deminiaturize() {
-	if (auto* const window = _Native()) [[likely]]
+	if (auto const window = _Native()) [[likely]]
 		glfwRestoreWindow(window);
 }
 
 void GlfwWindow::ToggleFullScreen() {
-	auto* const window = _Native();
+	auto const window = _Native();
 	if (not window) [[unlikely]]
 		return;
 
 #if CE_PLATFORM_MACOS
 	// GLFW hosts a real NSWindow on macOS: use the native (Spaces) fullscreen so the transition animates and keeps the
 	// title-bar controls, instead of the exclusive glfwSetWindowMonitor fullscreen that covers them and hides the traffic lights
-	auto* const nsWindow = reinterpret_cast<NS::Window*>(glfwGetCocoaWindow(window));
+	auto const nsWindow = reinterpret_cast<NS::Window*>(glfwGetCocoaWindow(window));
 	if (not nsWindow) [[unlikely]] {
 		CE_CORE_WARN("GlfwWindow::ToggleFullScreen: Cannot toggle fullscreen because the native Cocoa window is unavailable");
 		return;
@@ -245,23 +262,31 @@ void GlfwWindow::ToggleFullScreen() {
 
 #if CE_RENDER_OPENGL
 void GlfwWindow::MakeContextCurrent() {
-	if (auto* const window = _Native()) [[likely]]
+	if (auto const window = _Native()) [[likely]]
 		glfwMakeContextCurrent(window);
 }
 
 void GlfwWindow::SwapBuffers() {
-	if (auto* const window = _Native()) [[likely]]
-		glfwSwapBuffers(window);
+	auto const window = _Native();
+	if (not window) [[unlikely]]
+		return;
+
+#if CE_PLATFORM_MACOS
+	if (_displayPacing)
+		_WaitForPresentSlot();
+#endif
+
+	glfwSwapBuffers(window);
 }
 #endif
 
 void GlfwWindow::SetWindowSize(const u32 width, const u32 height) {
-	if (auto* const window = _Native()) [[likely]]
+	if (auto const window = _Native()) [[likely]]
 		glfwSetWindowSize(window, static_cast<int>(width), static_cast<int>(height));
 }
 
 void GlfwWindow::SetTitle(const std::string_view title) {
-	auto* const window = _Native();
+	auto const window = _Native();
 	if (not window) [[unlikely]]
 		return;
 
@@ -280,7 +305,7 @@ void GlfwWindow::SetCursorMode(const Types::CursorMode cursorMode) {
 		return;
 	}
 
-	auto* const window = _Native();
+	auto const window = _Native();
 	if (not window) [[unlikely]]
 		return;
 
@@ -303,17 +328,28 @@ void GlfwWindow::SetCursorMode(const Types::CursorMode cursorMode) {
 
 #if CE_RENDER_OPENGL
 void GlfwWindow::SetSwapInterval(const i32 interval) {
-	auto* const window = _Native();
+	auto const window = _Native();
 	if (not window) [[unlikely]]
 		return;
 
 	glfwMakeContextCurrent(window);
+
+#if CE_PLATFORM_MACOS
+	// The context's VSync (NSOpenGLContextParameterSwapInterval) releases each flush right at the refresh, the moment
+	// WindowServer composes the screen: the frame races the composition, and on a 120 Hz display one in three loses
+	// and is replaced before it is shown.
+	// The display link presents later in the interval instead, and the context must not wait on top of it - a CADisplayLink
+	// on the view also turns the context's own wait off
+	glfwSwapInterval(0);
+	_SetDisplayPacing(interval != 0);
+#else
 	glfwSwapInterval(interval);
+#endif
 }
 #endif
 
 std::string GlfwWindow::GetTitle() const {
-	auto* const window = _Native();
+	auto const window = _Native();
 	if (not window) [[unlikely]] {
 		return "";
 	}
@@ -322,7 +358,7 @@ std::string GlfwWindow::GetTitle() const {
 }
 
 f32 GlfwWindow::GetContentScale() const {
-	auto* const window = _Native();
+	auto const window = _Native();
 	if (not window) [[unlikely]]
 		return 1.0f;
 
@@ -335,7 +371,7 @@ f32 GlfwWindow::GetContentScale() const {
 }
 
 u32 GlfwWindow::GetRefreshRate() const {
-	auto* const window = _Native();
+	auto const window = _Native();
 	if (not window) [[unlikely]]
 		return 0;
 
@@ -346,7 +382,7 @@ u32 GlfwWindow::GetRefreshRate() const {
 	if (not monitor) [[unlikely]]
 		return 0;
 
-	const auto* const mode = glfwGetVideoMode(monitor);
+	auto const mode = glfwGetVideoMode(monitor);
 	return mode ? static_cast<u32>(mode->refreshRate) : 0;
 }
 
@@ -372,9 +408,9 @@ void GlfwWindow::_InitWindow(const GlfwPlatform& platform) {
 	_CacheSizes();
 
 #if CE_PLATFORM_MACOS
-	// The renderer writes sRGB pixels; without this macOS sends them to the display as they are, and the same colour
+	// The renderer writes sRGB pixels; without this macOS sends them to the display as they are, and the same color
 	// comes out more saturated on a wide-gamut panel than it does through the Cocoa window, whose layer is tagged
-	if (auto* const nsWindow = reinterpret_cast<NS::Window*>(glfwGetCocoaWindow(_glfwWindow.get()))) [[likely]]
+	if (auto const nsWindow = reinterpret_cast<NS::Window*>(glfwGetCocoaWindow(_glfwWindow.get()))) [[likely]]
 		Native::SetSrgbColorSpace(*nsWindow);
 #endif
 
@@ -396,6 +432,13 @@ void GlfwWindow::_InitWindow(const GlfwPlatform& platform) {
 }
 
 void GlfwWindow::_Shutdown() {
+
+#if CE_RENDER_OPENGL and CE_PLATFORM_MACOS
+	// Before the window: the link belongs to the window's view
+	_displayLink.reset();
+	_displayPacing = false;
+#endif
+
 	_glfwWindow.reset();
 }
 
@@ -416,7 +459,7 @@ GLFWwindow* GlfwWindow::_Native(const std::source_location& location) const {
 }
 
 int GlfwWindow::_CurrentModifiers() const {
-	auto* const window = _Native();
+	auto const window = _Native();
 	if (not window) [[unlikely]]
 		return 0;
 
@@ -438,23 +481,59 @@ int GlfwWindow::_CurrentModifiers() const {
 	return modifiers;
 }
 
+#if CE_RENDER_OPENGL and CE_PLATFORM_MACOS
+
+void GlfwWindow::_SetDisplayPacing(bool enabled) {
+	_displayPacing = enabled;
+
+	if (_displayLink) {
+		_displayLink->SetPaused(not enabled);
+		return;
+	}
+
+	if (not enabled)
+		return;
+
+	auto const window = _Native();
+	if (not window) [[unlikely]]
+		return;
+
+	auto const view = static_cast<NS::View*>(glfwGetCocoaView(window));
+	_displayLink = std::make_unique<Native::ViewDisplayLink>(*view);
+}
+
+void GlfwWindow::_WaitForPresentSlot() const {
+	const auto frame = _displayLink->WaitForNextFrame(_displayLinkTimeout);
+	if (not frame) [[unlikely]]
+		return;
+
+	// A late frame - one whose refresh had already ticked and passed its slot when the work ended - is presented at
+	// once: waiting for the next slot would cost a whole refresh to save one that is late already
+	// ReSharper disable once CppTooWideScopeInitStatement
+	const auto wait = Native::TimeIntoFrame(*frame, _presentSlot) - Native::ViewDisplayLink::Now();
+	if (wait > 0.0_f64)
+		std::this_thread::sleep_for(std::chrono::duration<f64>{wait});
+}
+
+#endif
+
 void GlfwWindow::_SetIOEventCallbacks() const {
-	auto* const window = _Native();
+	auto const window = _Native();
 	if (not window) [[unlikely]]
 		return;
 
 	glfwSetKeyCallback(window, [](GLFWwindow* nativeWindow, const int key, const int scancode, const int action, const int mods) {
-		if (auto* const self = WindowFrom(nativeWindow)) [[likely]]
+		if (auto const self = WindowFrom(nativeWindow)) [[likely]]
 			self->windowEventHandler.DispatchKeyEvent(key, action, scancode, mods);
 	});
 
 	glfwSetCharCallback(window, [](GLFWwindow* nativeWindow, const unsigned int codepoint) {
-		if (auto* const self = WindowFrom(nativeWindow)) [[likely]]
+		if (auto const self = WindowFrom(nativeWindow)) [[likely]]
 			self->windowEventHandler.DispatchCharEvent(codepoint);
 	});
 
 	glfwSetMouseButtonCallback(window, [](GLFWwindow* nativeWindow, const int button, const int action, const int mods) {
-		auto* const self = WindowFrom(nativeWindow);
+		auto const self = WindowFrom(nativeWindow);
 		if (not self) [[unlikely]]
 			return;
 
@@ -470,7 +549,7 @@ void GlfwWindow::_SetIOEventCallbacks() const {
 	});
 
 	glfwSetCursorPosCallback(window, [](GLFWwindow* nativeWindow, const f64 xPos, const f64 yPos) {
-		auto* const self = WindowFrom(nativeWindow);
+		auto const self = WindowFrom(nativeWindow);
 		if (not self) [[unlikely]]
 			return;
 
@@ -488,18 +567,18 @@ void GlfwWindow::_SetIOEventCallbacks() const {
 	});
 
 	glfwSetScrollCallback(window, [](GLFWwindow* nativeWindow, const f64 xOffset, const f64 yOffset) {
-		if (auto* const self = WindowFrom(nativeWindow)) [[likely]]
+		if (auto const self = WindowFrom(nativeWindow)) [[likely]]
 			self->windowEventHandler.DispatchMouseWheelScrollEvent(xOffset, yOffset);
 	});
 }
 
 void GlfwWindow::_SetWindowEventCallbacks() const {
-	auto* const window = _Native();
+	auto const window = _Native();
 	if (not window) [[unlikely]]
 		return;
 
 	glfwSetWindowSizeCallback(window, [](GLFWwindow* nativeWindow, const int width, const int height) {
-		auto* const self = WindowFrom(nativeWindow);
+		auto const self = WindowFrom(nativeWindow);
 		if (not self) [[unlikely]]
 			return;
 
@@ -514,7 +593,7 @@ void GlfwWindow::_SetWindowEventCallbacks() const {
 	// The framebuffer has a callback of its own because it can change without the window size changing - dragging the
 	// window onto a display with a different scale factor resizes the drawable and nothing else
 	glfwSetFramebufferSizeCallback(window, [](GLFWwindow* nativeWindow, const int width, const int height) {
-		if (auto* const self = WindowFrom(nativeWindow)) [[likely]] {
+		if (auto const self = WindowFrom(nativeWindow)) [[likely]] {
 			self->_frameWidth = static_cast<u32>(width);
 			self->_frameHeight = static_cast<u32>(height);
 
@@ -523,18 +602,18 @@ void GlfwWindow::_SetWindowEventCallbacks() const {
 	});
 
 	glfwSetWindowCloseCallback(window, [](GLFWwindow* nativeWindow) {
-		if (auto* const self = WindowFrom(nativeWindow)) [[likely]]
+		if (auto const self = WindowFrom(nativeWindow)) [[likely]]
 			self->windowEventHandler.DispatchCloseEvent();
 	});
 
 	glfwSetWindowFocusCallback(window, [](GLFWwindow* nativeWindow, const int focused) {
-		if (auto* const self = WindowFrom(nativeWindow)) [[likely]]
+		if (auto const self = WindowFrom(nativeWindow)) [[likely]]
 			self->windowEventHandler.DispatchFocusEvent(focused);
 	});
 }
 
 void GlfwWindow::_CacheSizes() {
-	auto* const window = _Native();
+	auto const window = _Native();
 	if (not window) [[unlikely]]
 		return;
 

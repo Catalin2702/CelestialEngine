@@ -4,7 +4,7 @@
 // Created by: Catalin Chirosca
 // Created: 2026-02-17
 // Updated by: Catalin Chirosca
-// Updated: 2026-12-06
+// Updated: 2026-12-22
 //
 
 #pragma once
@@ -23,12 +23,20 @@
 #include "CelestialEngine/RHI/Surface/Common/OpenGl/I_OpenGlSurface.hpp"
 #endif
 
+#include <chrono>
+#include <memory>
 #include <source_location>
 #include <string_view>
 #include <utility>
 
 
 struct GLFWwindow;
+
+#if CE_RENDER_OPENGL and CE_PLATFORM_MACOS
+namespace CE::Native {
+class ViewDisplayLink;
+}
+#endif
 
 namespace CE::Core {
 
@@ -198,6 +206,8 @@ public:
 
 	/**
 	 * @brief Presents the back buffer
+	 * @details On macOS, with VSync on, first waits for the present slot of the next display refresh
+	 *			(_WaitForPresentSlot): the context's own swap interval is left at 0 there, see SetSwapInterval
 	 */
 	void SwapBuffers() override;
 #endif
@@ -223,7 +233,11 @@ public:
 	/**
 	 * @brief Sets the swap interval on this window's context
 	 * @details Makes the context current first: glfwSwapInterval takes no window and applies to whichever context is
-	 *			current on the calling thread, so without that the setting could land on another window entirely
+	 *			current on the calling thread, so without that the setting could land on another window entirely.
+	 *
+	 *			On macOS the context's interval stays 0 and a non-zero one turns on the display link instead: the
+	 *			context's own VSync releases each swap right at the refresh, while WindowServer is composing, and one
+	 *			frame in three never reaches the screen on a 120 Hz display (80 shown out of 120 drawn)
 	 */
 	void SetSwapInterval(i32 interval) override;
 #endif
@@ -331,6 +345,22 @@ private:
 	 */
 	[[nodiscard]] int _CurrentModifiers() const;
 
+#if CE_RENDER_OPENGL and CE_PLATFORM_MACOS
+	/**
+	 * @brief Turns the display link pacing on or off, creating the link the first time it is needed
+	 * @param enabled True while VSync is on
+	 */
+	void _SetDisplayPacing(bool enabled);
+
+	/**
+	 * @brief Waits for the next display refresh, then until the present slot inside it
+	 * @details The slot is _presentSlot of the way into the refresh interval: late enough to miss WindowServer's
+	 *			composition at the vsync, early enough to make the next one. When the link stays silent - the window
+	 *			is hidden or minimised - it gives up after _displayLinkTimeout and the frame is presented unpaced
+	 */
+	void _WaitForPresentSlot() const;
+#endif
+
 private:
 	/**
 	 * @brief Registers the GLFW callbacks for keyboard, mouse button, cursor and scroll input
@@ -352,6 +382,13 @@ public:
 	GlfwWindowEventHandler windowEventHandler;
 
 private:
+#if CE_RENDER_OPENGL and CE_PLATFORM_MACOS
+	/// Where in the refresh interval a paced frame is presented: 0 is the vsync, 1 the next one
+	static constexpr f64 _presentSlot = 0.25;
+	/// How long a swap waits for a refresh before presenting unpaced: the link is silent while the window is hidden
+	static constexpr std::chrono::milliseconds _displayLinkTimeout{50};
+#endif
+
 	GlfwWindowPtr _glfwWindow = nullptr; ///< Smart pointer managing the GLFW window lifetime
 
 	u32 _width = 0;        ///< Cached window width, in screen coordinates
@@ -366,6 +403,11 @@ private:
 	u8 _pressedMouseButtons = 0;
 
 	Types::CursorMode _cursorMode = Types::CursorMode::Normal; ///< Last mode applied through SetCursorMode
+
+#if CE_RENDER_OPENGL and CE_PLATFORM_MACOS
+	std::unique_ptr<Native::ViewDisplayLink> _displayLink; ///< The refreshes of the window's screen; created on first VSync
+	bool _displayPacing = false; ///< Whether SwapBuffers waits for the present slot
+#endif
 
 #if not CE_PLATFORM_MACOS
 	/// @brief Windowed-mode placement saved when entering fullscreen, so ToggleFullScreen can restore it on exit.
