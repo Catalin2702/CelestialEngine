@@ -3,7 +3,7 @@
 **CelestialEngine** is an amateur 3D game engine written in **C++23**, built to explore modern rendering architectures
 and high-performance scripting systems.
 
-## 🔖 Version: 0.6.2
+## 🔖 Version: 0.6.3
 
 ## 🚀 Key Features
 * **Modern C++ Core:** memory managed through smart pointers and custom allocators.
