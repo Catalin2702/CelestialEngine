@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-06
+# Updated: 2026-12-22
 #
 
 enable_testing()
@@ -15,6 +15,7 @@ set(SOURCES
 	src/Apple/MetalCpp/AppKit/NsViewEventDispatcherTests.cpp
 	src/Apple/MetalCpp/AppKit/NsWindowEventDispatcherTests.cpp
 	src/Apple/MetalCpp/MetalKit/MtkViewDelegateTests.cpp
+	src/Apple/QuartzCore/ViewDisplayLinkTests.cpp
 )
 
 add_executable(CE_TestsNative

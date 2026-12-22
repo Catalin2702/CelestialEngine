@@ -11,7 +11,7 @@ Umbrella: `<CelestialEngine/Core/Core.hpp>`, plus one per sub-module (`Core/Rend
 |--------|---------------|
 | `Application/` | `Application`, the only one whatever the platform; `I_ApplicationClient`, which every executable implements and returns from `CE::CreateApplicationClient()`; `ApplicationSpecification`. |
 | `CMD/`, `Config/` | `InitFromCommandLine` (window options: `-g`, `-wa`, `-w`, `-h`), `ValidateWindowProps`, and the thread-safe `Config`. |
-| `Window/` | `I_Window` and its implementations `GlfwWindow` (`Platforms/Common/Glfw`) and `CocoaWindow` (`Platforms/Mac/Cocoa`); `MacMenuBar`. The windows implement `RHI::I_Surface`. |
+| `Window/` | `I_Window` and its implementations `GlfwWindow` (`Platforms/Common/Glfw`) and `CocoaWindow` (`Platforms/Mac/Cocoa`); `MacMenuBar`. The windows implement `RHI::I_Surface`. On macOS, with VSync on, `GlfwWindow` keeps the OpenGL context's swap interval at 0 and paces `SwapBuffers` itself: it waits for the next refresh of a `Native::ViewDisplayLink` on its view (created on the first VSync request, paused when VSync goes off) and presents a quarter of the way into the interval (`_presentSlot`). The context's own VSync released every swap right at the refresh and lost one frame in three on a 120 Hz display. |
 | `RunLoop/` | `I_RunLoop`, `PacedRunLoop`. |
 | `Hub/` | The event hubs: they turn GLFW's and Cocoa's events into `CE_Events` (with the key code tables). |
 | `Input/` | `Input`, `InputState`, `KeyShortcut`: the input state, updated by the hub's events. |

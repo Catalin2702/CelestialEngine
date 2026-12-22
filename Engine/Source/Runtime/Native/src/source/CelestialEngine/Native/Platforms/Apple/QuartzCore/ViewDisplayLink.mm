@@ -58,7 +58,7 @@ struct LinkState {
 }
 
 - (instancetype)initWithState:(LinkState*)state {
-	if ((self) = [super init])
+	if ((self = [super init]))
 		_state = state;
 
 	return self;
