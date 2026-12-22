@@ -4,7 +4,7 @@
 # Created by: Catalin Chirosca
 # Created: 2026-03-02
 # Updated by: Catalin Chirosca
-# Updated: 2026-12-06
+# Updated: 2026-12-22
 #
 
 cmake_minimum_required(VERSION 4.1)
@@ -21,7 +21,7 @@ if(APPLE)
 	# CE_Apple is the platform layer - AppKit, Foundation, MetalKit, QuartzCore through metal-cpp, and metal-cpp's own
 	# implementation - built whatever the backends. It knows no ImGui: the bridge to ImGui's Metal backend lives in Core,
 	# beside the layer that uses it, so the RHI (which links CE_Apple for metal-cpp) does not drag ImGui along
-	set(METALCPP_HEADERS
+	set(APPLE_METALCPP_HEADERS
 		src/include/CelestialEngine/Native/Platforms/Apple/MetalCpp/MetalCpp.hpp
 
 		# AppKit
@@ -40,7 +40,13 @@ if(APPLE)
 		src/include/CelestialEngine/Native/Platforms/Apple/MetalCpp/QuartzCore/CaMetalDisplayLinkDelegate.hpp
 	)
 
-	set(METALCPP_SOURCES
+	# Objective-C++, for the Apple APIs metal-cpp does not wrap: CADisplayLink on an NSView (macOS 14). Compiled with
+	# ARC, which the sources are written for: without it, every object they create would leak
+	set(APPLE_QUARTZCORE_HEADERS
+		src/include/CelestialEngine/Native/Platforms/Apple/QuartzCore/ViewDisplayLink.hpp
+	)
+
+	set(APPLE_METALCPP_SOURCES
 		# AppKit
 		src/source/CelestialEngine/Native/Platforms/Apple/MetalCpp/AppKit/NsApplicationDelegate.cpp
 		src/source/CelestialEngine/Native/Platforms/Apple/MetalCpp/AppKit/NsViewEventDispatcher.cpp
@@ -57,13 +63,23 @@ if(APPLE)
 		src/source/CelestialEngine/Native/Platforms/Apple/MetalCpp/QuartzCore/CaMetalDisplayLinkDelegate.cpp
 	)
 
+	set(APPLE_QUARTZCORE_SOURCES
+		src/source/CelestialEngine/Native/Platforms/Apple/QuartzCore/ViewDisplayLink.mm
+	)
+
+	set_source_files_properties(${APPLE_QUARTZCORE_SOURCES} PROPERTIES
+		COMPILE_OPTIONS -fobjc-arc
+	)
+
 	set(HEADERS
 		${APPLE_HEADERS}
-		${METALCPP_HEADERS}
+		${APPLE_METALCPP_HEADERS}
+		${APPLE_QUARTZCORE_HEADERS}
 	)
 
 	set(SOURCES
-		${METALCPP_SOURCES}
+		${APPLE_METALCPP_SOURCES}
+		${APPLE_QUARTZCORE_SOURCES}
 	)
 
 	# Create the CE_Apple library (interface library since it aggregates platform-specific APIs)
