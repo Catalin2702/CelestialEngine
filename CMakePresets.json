@@ -11,7 +11,7 @@
 		"Created by: Catalin Chirosca",
 		"Created: 2026-08-13",
 		"Updated by: Catalin Chirosca",
-		"Updated: 2026-11-24",
+		"Updated: 2026-12-22",
 		"",
 		"All generators are multi-config, so the build type lives in the build/test presets",
 		"(via 'configuration') instead of in a configure preset per type. That keeps the",
@@ -34,7 +34,10 @@
 			"name": "config-preset-ninja-multi",
 			"hidden": true,
 			"inherits": "config-preset-base",
-			"generator": "Ninja Multi-Config"
+			"generator": "Ninja Multi-Config",
+			"cacheVariables": {
+				"CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+			}
 		},
 		{
 			"name": "config-preset-clang",

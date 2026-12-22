@@ -1,0 +1,16 @@
+#
+# Module: CelestialEngine
+# File: .clangd
+# Created by: Catalin Chirosca
+# Created: 2026-12-22
+# Updated by: Catalin Chirosca
+# Updated: 2026-12-22
+# Comment: clangd configuration, for editors that use clangd directly (VS Code, Zed, Neovim).
+#   The build trees live in .exclude/build/<toolchain>, where clangd does not look by itself: without this file it
+#   finds no compile_commands.json, guesses the flags and reports every engine include as missing. The database is
+#   written at configure time by the Ninja Multi-Config presets (CMAKE_EXPORT_COMPILE_COMMANDS), so a new source file
+#   appears in it only after the next configure. It lists each file once per configuration (Debug, Release, Dist).
+#
+
+CompileFlags:
+  CompilationDatabase: .exclude/build/clang
